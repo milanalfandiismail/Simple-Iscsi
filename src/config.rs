@@ -213,6 +213,8 @@ pub struct WindowsConfig {
     pub ram_cache_mb: Option<u64>,
     #[serde(default)]
     pub client_cache_enabled: bool,
+    #[serde(default)]
+    pub esp_overlay: String,
 }
 
 #[derive(Serialize, Debug, Clone)]

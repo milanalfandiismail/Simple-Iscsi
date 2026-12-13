@@ -316,6 +316,25 @@ impl Session {
                     } else if !gamedisk_paths.contains(&cache_dir) {
                         gamedisk_paths.push(cache_dir);
                     }
+                    if self.is_imagedisk {
+                        let spec = self
+                            .config
+                            .read()
+                            .windows
+                            .as_ref()
+                            .map(|w| w.esp_overlay.clone())
+                            .unwrap_or_default();
+                        if !spec.trim().is_empty() {
+                            match crate::esp_overlay::load(backend.as_ref(), &spec) {
+                                Ok(Some(ov)) => match ov.seed_into(backend.as_ref(), &cache) {
+                                    Ok(n) => info!("ESP patch ditulis ke .bin: {} byte", n),
+                                    Err(e) => tracing::warn!("ESP patch gagal ditulis ke .bin: {}", e),
+                                },
+                                Ok(None) => {}
+                                Err(e) => tracing::warn!("ESP overlay dilewati: {}", e),
+                            }
+                        }
+                    }
                     self.client_caches.insert(*lun_id, Arc::new(cache));
                 }
 

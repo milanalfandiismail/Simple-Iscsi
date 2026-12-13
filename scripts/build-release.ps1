@@ -15,6 +15,12 @@ try {
     $dst = Join-Path $root "target\release\ui"
     if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
     Copy-Item $src $dst -Recurse
+    $bootSrc = Join-Path $root "Boot Manager"
+    if (Test-Path $bootSrc) {
+        $bootDst = Join-Path $root "target\release\Boot Manager"
+        if (Test-Path $bootDst) { Remove-Item $bootDst -Recurse -Force }
+        Copy-Item $bootSrc $bootDst -Recurse
+    }
     $staleConfig = Join-Path $root "target\release\config.toml"
     if (Test-Path $staleConfig) {
         Write-Warning "target\release\config.toml ada; jangan sertakan file itu saat distribusi (biarkan exe membuat default)."

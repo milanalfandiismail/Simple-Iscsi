@@ -121,6 +121,7 @@ pub struct Backend {
     pub product_id: String,
     pub product_revision: String,
     pub read_cache: RwLock<Option<Arc<ReadAheadCache>>>,
+    pub overlay: RwLock<Option<Arc<crate::esp_overlay::EspOverlay>>>,
     pub io_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
@@ -195,6 +196,7 @@ impl Backend {
             product_id: product.to_string(),
             product_revision: rev.to_string(),
             read_cache: RwLock::new(read_cache),
+            overlay: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -252,6 +254,7 @@ impl Backend {
             product_id: product.to_string(),
             product_revision: rev.to_string(),
             read_cache: RwLock::new(shared_cache),
+            overlay: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -360,6 +363,7 @@ impl Backend {
             product_id: product.to_string(),
             product_revision: rev.to_string(),
             read_cache: RwLock::new(shared_cache),
+            overlay: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -371,6 +375,16 @@ impl Backend {
 
     pub fn new_vhd_diff(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, read_cache_gb: u64) -> io::Result<Self> {
         Self::new_vhd_diff_mb(child_path, parent_path, block_size, vendor, product, rev, read_cache_gb * 1024)
+    }
+
+    fn apply_overlay(&self, lba: u64, buf: &mut [u8]) {
+        if let Some(ov) = self.overlay.read().as_ref() {
+            ov.apply(lba, buf);
+        }
+    }
+
+    pub fn set_overlay(&self, ov: Arc<crate::esp_overlay::EspOverlay>) {
+        *self.overlay.write() = Some(ov);
     }
 
     pub fn block_size(&self) -> u64 {
@@ -450,7 +464,9 @@ impl Backend {
             Some(c) => c,
             None => {
                 let inner = self.inner.read();
-                return inner.backend.read_exact_at(lba, bs, &mut buf[..actual_len as usize]);
+                inner.backend.read_exact_at(lba, bs, &mut buf[..actual_len as usize])?;
+                self.apply_overlay(lba, &mut buf[..actual_len as usize]);
+                return Ok(());
             }
         };
 
@@ -494,6 +510,8 @@ impl Backend {
             buf[buf_offset..buf_offset + bytes_to_copy].copy_from_slice(&chunk_data[offset_in_chunk..offset_in_chunk + bytes_to_copy]);
             buf_offset += bytes_to_copy;
         }
+
+        self.apply_overlay(lba, &mut buf[..actual_len as usize]);
 
         Ok(())
     }
@@ -599,6 +617,7 @@ impl Backend {
             product_id: product.to_string(),
             product_revision: rev.to_string(),
             read_cache: RwLock::new(None),
+            overlay: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         }
     }

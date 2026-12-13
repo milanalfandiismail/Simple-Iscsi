@@ -37,6 +37,9 @@ super_client_action = "none"
 # 0 = cache RAM untuk base image dimatikan.
 ram_cache_mb = 0
 client_cache_enabled = false
+# Folder berisi bootx64.efi pengganti (mis. 'Boot Manager\23H2'); kosong = mati.
+# Path relatif dihitung dari folder exe.
+esp_overlay = ""
 
 [writeback]
 writeback_dirs = []

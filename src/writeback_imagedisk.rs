@@ -106,6 +106,24 @@ pub fn init_child_vhd(
         })?;
 
         info!("Super VHD siap: {} (base: {})", super_path, base_path);
+        let spec = config
+            .windows
+            .as_ref()
+            .map(|w| w.esp_overlay.clone())
+            .unwrap_or_default();
+        match crate::esp_overlay::load(&backend, &spec) {
+            Ok(Some(ov)) => match ov.write_into(&backend) {
+                Ok(n) if n > 0 => info!(
+                    "Super VHD dipatch: BOOTX64.EFI versi overlay ditulis permanen ({} byte)",
+                    n
+                ),
+                Ok(_) => {}
+                Err(e) => tracing::warn!("Patch super VHD gagal: {}", e),
+            },
+            Ok(None) => {}
+            Err(e) => tracing::warn!("ESP overlay super dilewati: {}", e),
+        }
+        backend.sync()?;
 
         Ok(ChildVhdResult {
             backend: Arc::new(backend),
@@ -136,6 +154,14 @@ pub fn init_child_vhd(
                 &effective_rev,
                 shared,
             )?;
+            match crate::esp_overlay::load(&backend, &win.esp_overlay) {
+                Ok(Some(ov)) => {
+                    backend.set_overlay(Arc::new(ov));
+                    info!("ESP overlay aktif: BOOTX64.EFI versi ESP overlay terpasang");
+                }
+                Ok(None) => {}
+                Err(e) => tracing::warn!("ESP overlay dilewati: {}", e),
+            }
             info!(
                 "ImageDisk normal memakai base VHD + .bin: {} (base: {})",
                 client_ip, base_path
@@ -348,6 +374,7 @@ mod tests {
             super_client_action: "".to_string(),
             ram_cache_mb: Some(0),
             client_cache_enabled: false,
+            esp_overlay: String::new(),
         });
 
         crate::config::test_support::with_clients_file(
@@ -401,6 +428,7 @@ mod tests {
             super_client_action: "".to_string(),
             ram_cache_mb: Some(0),
             client_cache_enabled: false,
+            esp_overlay: String::new(),
         });
         let mut img_map = std::collections::HashMap::new();
         img_map.insert("w11".to_string(), vhd_path.to_str().unwrap().to_string());
