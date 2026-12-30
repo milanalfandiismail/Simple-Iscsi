@@ -3,6 +3,8 @@ use std::io::{self, Read, Seek, SeekFrom};
 use tracing::info;
 use crate::fs_utils::{file_read_exact_at, file_write_all_at};
 
+static VHD_BITMAP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[allow(dead_code)]
 pub struct VhdBackend {
     pub file: File,
@@ -182,7 +184,8 @@ impl VhdBackend {
 
         let parent = VhdBackend::open(parent_file)?;
 
-        let max_table_entries = parent.bat.len() as u32;
+        let child_block_size = parent.vhd_block_size.min(128 * 1024);
+        let max_table_entries = ((parent.current_size + child_block_size as u64 - 1) / child_block_size as u64) as u32;
         let table_offset: u64 = 1536;
         let bat_size = max_table_entries as u64 * 4;
         let data_start = table_offset + bat_size;
@@ -215,7 +218,7 @@ impl VhdBackend {
         header[0..8].copy_from_slice(b"cxsparse");
         header[16..24].copy_from_slice(&table_offset.to_be_bytes());
         header[28..32].copy_from_slice(&max_table_entries.to_be_bytes());
-        header[32..36].copy_from_slice(&parent.vhd_block_size.to_be_bytes());
+        header[32..36].copy_from_slice(&child_block_size.to_be_bytes());
         // Parent UUID (own UUID, from footer)
         header[40..56].copy_from_slice(&parent_uuid);
         header[64..576].copy_from_slice(&parent_name_bytes);
@@ -414,92 +417,80 @@ impl VhdBackend {
             Ok(())
         }
 
+    fn read_parent_range(parent: &Option<VhdBackend>, byte_offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        if let Some(p) = parent {
+            let aligned = (byte_offset / 512) * 512;
+            let skip = (byte_offset - aligned) as usize;
+            let need = skip + buf.len();
+            let aligned_len = ((need + 511) / 512) * 512;
+            if skip == 0 && aligned_len == buf.len() {
+                return p.read_blocks(aligned / 512, 512, buf);
+            }
+            let mut tmp = vec![0u8; aligned_len];
+            p.read_blocks(aligned / 512, 512, &mut tmp)?;
+            buf.copy_from_slice(&tmp[skip..skip + buf.len()]);
+            Ok(())
+        } else {
+            buf.fill(0);
+            Ok(())
+        }
+    }
+
     /// Read from differencing disk: child first with sector bitmap check, fallback to parent, fallback to zeros
         pub fn diff_read_blocks(&self, parent: &Option<VhdBackend>, lba: u64, block_size: u64, buf: &mut [u8]) -> io::Result<()> {
             if self.disk_type == 2 {
                 let offset = lba * block_size;
                 return file_read_exact_at(&self.file, offset, buf);
             }
-            let mut buf_offset = 0;
+            let mut buf_offset = 0usize;
             let mut current_byte_offset = lba * block_size;
             let vhd_block_size = self.vhd_block_size as u64;
-    
+            let bitmap_size = self.sector_bitmap_size as usize;
+
             while buf_offset < buf.len() {
                 let vhd_block_idx = current_byte_offset / vhd_block_size;
                 let offset_in_vhd_block = current_byte_offset % vhd_block_size;
-    
                 let bytes_to_read = std::cmp::min(
                     buf.len() - buf_offset,
-                    (vhd_block_size - offset_in_vhd_block) as usize
+                    (vhd_block_size - offset_in_vhd_block) as usize,
                 );
-    
                 let child_bat = *self.bat.get(vhd_block_idx as usize).unwrap_or(&0xFFFFFFFF);
-                if child_bat != 0xFFFFFFFF {
-                    // Check sector bitmap in child: only sectors with bit 1 are valid in child.
-                    // Sectors with bit 0 must be read from parent (per Microsoft VHD spec).
+
+                if child_bat == 0xFFFFFFFF {
+                    Self::read_parent_range(parent, current_byte_offset, &mut buf[buf_offset..buf_offset + bytes_to_read])?;
+                } else {
                     let sec_start = (offset_in_vhd_block / 512) as usize;
-                    let sec_count = ((bytes_to_read + 511) / 512) as usize;
+                    let sec_count = (bytes_to_read + 511) / 512;
+                    let mut bitmap = vec![0u8; bitmap_size];
                     let bitmap_phys = (child_bat as u64) * 512;
-                    let bm_len = (self.sector_bitmap_size as usize).min(512);
-                    let mut bitmap = [0u8; 512];
-                    file_read_exact_at(&self.file, bitmap_phys, &mut bitmap[..bm_len])?;
+                    file_read_exact_at(&self.file, bitmap_phys, &mut bitmap)?;
 
                     let mut all_set = true;
                     let mut all_clear = true;
                     for s in sec_start..(sec_start + sec_count) {
                         let bit_set = (bitmap[s / 8] & (0x80 >> (s % 8))) != 0;
-                        if bit_set {
-                            all_clear = false;
-                        } else {
-                            all_set = false;
-                        }
+                        if bit_set { all_clear = false; } else { all_set = false; }
                     }
 
                     if all_set {
-                        let physical_offset = (child_bat as u64) * 512 + (self.sector_bitmap_size as u64) + offset_in_vhd_block;
+                        let physical_offset = (child_bat as u64) * 512 + bitmap_size as u64 + offset_in_vhd_block;
                         file_read_exact_at(&self.file, physical_offset, &mut buf[buf_offset..buf_offset + bytes_to_read])?;
                     } else if all_clear {
-                        let cur_lba = current_byte_offset / block_size;
-                        let _cur_blocks = (bytes_to_read as u64 + block_size - 1) / block_size;
-                        if let Some(ref p) = parent {
-                            p.read_blocks(cur_lba, block_size, &mut buf[buf_offset..buf_offset + bytes_to_read])?;
-                        } else {
-                            for b in &mut buf[buf_offset..buf_offset + bytes_to_read] { *b = 0; }
-                        }
+                        Self::read_parent_range(parent, current_byte_offset, &mut buf[buf_offset..buf_offset + bytes_to_read])?;
                     } else {
-                        // Mixed: resolve sector by sector
                         for s_idx in 0..sec_count {
                             let s = sec_start + s_idx;
-                            let bit_set = (bitmap[s / 8] & (0x80 >> (s % 8))) != 0;
-                            let sec_buf_start = buf_offset + s_idx * 512;
-                            let sec_buf_len = 512.min(buf.len() - sec_buf_start);
-                            if bit_set {
-                                let phys_sec = (child_bat as u64) * 512 + (self.sector_bitmap_size as u64) + (s as u64) * 512;
-                                file_read_exact_at(&self.file, phys_sec, &mut buf[sec_buf_start..sec_buf_start + sec_buf_len])?;
+                            let sec_off = s_idx * 512;
+                            if sec_off >= bytes_to_read { break; }
+                            let sec_len = 512.min(bytes_to_read - sec_off);
+                            let dst_start = buf_offset + sec_off;
+                            if (bitmap[s / 8] & (0x80 >> (s % 8))) != 0 {
+                                let phys_sec = (child_bat as u64) * 512 + bitmap_size as u64 + (s as u64) * 512;
+                                file_read_exact_at(&self.file, phys_sec, &mut buf[dst_start..dst_start + sec_len])?;
                             } else {
-                                let cur_lba = (current_byte_offset + s_idx as u64 * 512) / block_size;
-                                if let Some(ref p) = parent {
-                                    p.read_blocks(cur_lba, block_size, &mut buf[sec_buf_start..sec_buf_start + sec_buf_len])?;
-                                } else {
-                                    for b in &mut buf[sec_buf_start..sec_buf_start + sec_buf_len] { *b = 0; }
-                                }
+                                Self::read_parent_range(parent, current_byte_offset + sec_off as u64, &mut buf[dst_start..dst_start + sec_len])?;
                             }
                         }
-                    }
-                } else if let Some(ref parent) = parent {
-                    let parent_bat = *parent.bat.get(vhd_block_idx as usize).unwrap_or(&0xFFFFFFFF);
-                    if parent_bat != 0xFFFFFFFF {
-                        // Read from parent
-                        let physical_offset = (parent_bat as u64) * 512 + (parent.sector_bitmap_size as u64) + offset_in_vhd_block;
-                        file_read_exact_at(&parent.file, physical_offset, &mut buf[buf_offset..buf_offset + bytes_to_read])?;
-                    } else {
-                        for i in 0..bytes_to_read {
-                            buf[buf_offset + i] = 0;
-                        }
-                    }
-                } else {
-                    for i in 0..bytes_to_read {
-                        buf[buf_offset + i] = 0;
                     }
                 }
                 buf_offset += bytes_to_read;
@@ -509,71 +500,50 @@ impl VhdBackend {
         }
 
     /// copy parent data first, then overlay write data.
-        pub fn diff_write_blocks(&mut self, parent: &Option<VhdBackend>, lba: u64, block_size: u64, buf: &[u8]) -> io::Result<()> {
+        pub fn diff_write_blocks(&mut self, _parent: &Option<VhdBackend>, lba: u64, block_size: u64, buf: &[u8]) -> io::Result<()> {
+            if buf.is_empty() { return Ok(()); }
+            if self.disk_type == 2 {
+                return file_write_all_at(&self.file, lba * block_size, buf);
+            }
             let vhd_block_size = self.vhd_block_size as u64;
-            let bitmap_size = self.sector_bitmap_size as u64;
-            let start_block = (lba * block_size) / vhd_block_size;
-            let end_block = ((lba * block_size + buf.len() as u64 - 1) / vhd_block_size) + 1;
-    
-            // Bitmap 0xFF = semua sektor pada 2MB blok terisi data valid
-            let full_bitmap = vec![0xFFu8; bitmap_size as usize];
-            let mut block_data = vec![0u8; vhd_block_size as usize];
-            let mut bat_updates: Vec<(u64, u32)> = Vec::new();
-    
-            // Phase 1: Allocate + CoW copy — batch BAT updates
-            for block_idx in start_block..end_block.min(self.bat.len() as u64) {
-                if self.bat[block_idx as usize] == 0xFFFFFFFF {
-                    let mut eof = self.file.metadata()?.len();
-                    let bat_entry = (eof / 512) as u32;
-    
-                    // Write sector bitmap (0xFF = valid sectors)
-                    file_write_all_at(&self.file, eof, &full_bitmap)?;
-                    eof += full_bitmap.len() as u64;
-    
-                    // COPY-ON-WRITE: read full block from parent
-                    if let Some(ref p) = parent {
-                        let parent_bat = *p.bat.get(block_idx as usize).unwrap_or(&0xFFFFFFFF);
-                        if parent_bat != 0xFFFFFFFF {
-                            let parent_offset = (parent_bat as u64) * 512 + (p.sector_bitmap_size as u64);
-                            file_read_exact_at(&p.file, parent_offset, &mut block_data)?;
-                        } else {
-                            block_data.fill(0);
-                        }
-                    } else {
-                        block_data.fill(0);
-                    }
-    
-                    file_write_all_at(&self.file, eof, &block_data)?;
-    
-                    // Buffer BAT update
-                    self.bat[block_idx as usize] = bat_entry;
-                    bat_updates.push((block_idx, bat_entry));
-                }
-            }
-    
-            // Batch write all BAT updates at exact table_offset
-            for (blk_idx, entry) in &bat_updates {
-                let off = self.table_offset + (*blk_idx * 4) as u64;
-                file_write_all_at(&self.file, off, &entry.to_be_bytes())?;
-            }
-    
-            // Phase 2: Overlay write data — contiguous blocks = 1 seek
-            let mut buf_offset = 0;
+            let bitmap_size = self.sector_bitmap_size as usize;
+            let mut buf_offset = 0usize;
             let mut current_byte_offset = lba * block_size;
+
             while buf_offset < buf.len() {
-                let vhd_block_idx = current_byte_offset / vhd_block_size;
-                let offset_in_vhd_block = current_byte_offset % vhd_block_size;
-                let chunk = std::cmp::min(
-                    buf.len() - buf_offset,
-                    (vhd_block_size - offset_in_vhd_block) as usize
-                );
-                let bat_val = self.bat[vhd_block_idx as usize];
-                let physical_offset = (bat_val as u64) * 512 + bitmap_size + offset_in_vhd_block;
-                file_write_all_at(&self.file, physical_offset, &buf[buf_offset..buf_offset + chunk])?;
-                buf_offset += chunk;
-                current_byte_offset += chunk as u64;
+                let vhd_block_idx = (current_byte_offset / vhd_block_size) as usize;
+                let offset_in_vhd_block = (current_byte_offset % vhd_block_size) as usize;
+                if vhd_block_idx >= self.bat.len() {
+                    return Err(io::Error::new(io::ErrorKind::InvalidInput, "LBA write melebihi ukuran disk"));
+                }
+                let bytes = std::cmp::min(buf.len() - buf_offset, (vhd_block_size as usize) - offset_in_vhd_block);
+                let mut bitmap = vec![0u8; bitmap_size];
+                let bat_val = if self.bat[vhd_block_idx] == 0xFFFFFFFF {
+                    let eof = self.file.metadata()?.len();
+                    let new_bat = (eof / 512) as u32;
+                    self.bat[vhd_block_idx] = new_bat;
+                    file_write_all_at(&self.file, self.table_offset + (vhd_block_idx as u64) * 4, &new_bat.to_be_bytes())?;
+                    self.file.set_len(eof + bitmap_size as u64 + vhd_block_size)?;
+                    new_bat
+                } else {
+                    let existing = self.bat[vhd_block_idx];
+                    file_read_exact_at(&self.file, existing as u64 * 512, &mut bitmap)?;
+                    existing
+                };
+
+                let sec_start = offset_in_vhd_block / 512;
+                let sec_count = (bytes + 511) / 512;
+                for s in sec_start..(sec_start + sec_count) {
+                    if s / 8 < bitmap.len() {
+                        bitmap[s / 8] |= 0x80 >> (s % 8);
+                    }
+                }
+                file_write_all_at(&self.file, bat_val as u64 * 512, &bitmap)?;
+                let physical_offset = (bat_val as u64) * 512 + bitmap_size as u64 + offset_in_vhd_block as u64;
+                file_write_all_at(&self.file, physical_offset, &buf[buf_offset..buf_offset + bytes])?;
+                buf_offset += bytes;
+                current_byte_offset += bytes as u64;
             }
-            
             Ok(())
         }
 
@@ -751,28 +721,35 @@ impl VhdBackend {
                 return file_write_all_at(&self.file, offset, buf);
             }
             let vhd_block_size = self.vhd_block_size as u64;
-            let bitmap_size = self.sector_bitmap_size as u64;
-            let mut buf_offset = 0;
+            let bitmap_size = self.sector_bitmap_size as usize;
+            let mut buf_offset = 0usize;
             let mut current_byte_offset = lba * block_size;
-            
+
             while buf_offset < buf.len() {
-                let vhd_block_idx = current_byte_offset / vhd_block_size;
-                let offset_in_vhd_block = current_byte_offset % vhd_block_size;
-                let chunk = std::cmp::min(
-                    buf.len() - buf_offset,
-                    (vhd_block_size - offset_in_vhd_block) as usize
-                );
-                
-                let bat_val = self.bat[vhd_block_idx as usize];
+                let vhd_block_idx = (current_byte_offset / vhd_block_size) as usize;
+                let offset_in_vhd_block = (current_byte_offset % vhd_block_size) as usize;
+                let bytes = std::cmp::min(buf.len() - buf_offset, (vhd_block_size as usize) - offset_in_vhd_block);
+                let bat_val = *self.bat.get(vhd_block_idx).unwrap_or(&0xFFFFFFFF);
                 if bat_val == 0xFFFFFFFF {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "concurrent write hit unallocated block"));
                 }
-                
-                let physical_offset = (bat_val as u64) * 512 + bitmap_size + offset_in_vhd_block;
-                file_write_all_at(&self.file, physical_offset, &buf[buf_offset..buf_offset + chunk])?;
-                
-                buf_offset += chunk;
-                current_byte_offset += chunk as u64;
+                {
+                    let _guard = VHD_BITMAP_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                    let mut bitmap = vec![0u8; bitmap_size];
+                    file_read_exact_at(&self.file, bat_val as u64 * 512, &mut bitmap)?;
+                    let sec_start = offset_in_vhd_block / 512;
+                    let sec_count = (bytes + 511) / 512;
+                    for s in sec_start..(sec_start + sec_count) {
+                        if s / 8 < bitmap.len() {
+                            bitmap[s / 8] |= 0x80 >> (s % 8);
+                        }
+                    }
+                    file_write_all_at(&self.file, bat_val as u64 * 512, &bitmap)?;
+                }
+                let physical_offset = (bat_val as u64) * 512 + bitmap_size as u64 + offset_in_vhd_block as u64;
+                file_write_all_at(&self.file, physical_offset, &buf[buf_offset..buf_offset + bytes])?;
+                buf_offset += bytes;
+                current_byte_offset += bytes as u64;
             }
             Ok(())
         }
