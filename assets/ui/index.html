@@ -436,6 +436,10 @@
                                         <input type="checkbox" id="set-dhcp-auto-add" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
                                         <span>Auto-Add</span>
                                     </label>
+                                    <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Rename in Booting: Klien baru otomatis masuk menu Rename in Booting">
+                                        <input type="checkbox" id="set-dhcp-rename-boot" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
+                                        <span>Rename in Booting</span>
+                                    </label>
                                     <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">
                                         <input type="checkbox" id="set-dhcp-enabled" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
                                         <span>Aktif</span>
@@ -630,6 +634,11 @@
                         <option value="ccboot">CCBootPNPX (Compatibility Driver)</option>
                     </select>
                 </div>
+
+                <label class="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                    <input type="checkbox" id="client-rename-boot" class="rounded border-zinc-300 dark:border-zinc-700">
+                    <span>Rename in Booting</span>
+                </label>
 
                 <div id="client-ccachex-section" class="hidden border border-zinc-200 dark:border-zinc-800 rounded-md p-3.5 space-y-3">
                     <div class="flex items-center justify-between gap-3">

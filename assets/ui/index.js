@@ -1171,6 +1171,7 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-driver').value = client.driver || 'native';
         document.getElementById('client-cache-enabled').checked = !!client.cache_enabled;
         document.getElementById('client-cache-size-mb').value = client.cache_size_mb || 0;
+        document.getElementById('client-rename-boot').checked = !!client.rename_boot;
         onClientDriverChange();
         const delBtn = document.getElementById('btn-client-delete');
         delBtn.style.display = 'inline-flex';
@@ -1192,6 +1193,7 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-driver').value = 'native';
         document.getElementById('client-cache-enabled').checked = false;
         document.getElementById('client-cache-size-mb').value = '0';
+        document.getElementById('client-rename-boot').checked = !!(configObj && configObj.dhcp && configObj.dhcp.rename_boot_default);
         onClientDriverChange();
         const delBtn = document.getElementById('btn-client-delete');
         delBtn.style.display = 'none';
@@ -1238,7 +1240,8 @@ async function saveClientAction(e) {
         dns: document.getElementById('client-dns').value.trim(),
         next_server: document.getElementById('client-next-server').value.trim(),
         pxe: document.getElementById('client-pxe').value.trim(),
-        image_manager: document.getElementById('client-image-manager').value.trim()
+        image_manager: document.getElementById('client-image-manager').value.trim(),
+        rename_boot: document.getElementById('client-rename-boot')?.checked ?? false
     };
 
     const driver = document.getElementById('client-driver').value;
@@ -2096,6 +2099,8 @@ async function loadConfigJson() {
             if (enabledEl) enabledEl.checked = !!currentCfg.dhcp.enabled;
             const autoAddEl = document.getElementById('set-dhcp-auto-add');
             if (autoAddEl) autoAddEl.checked = currentCfg.dhcp.auto_add_client !== false;
+            const renameEl = document.getElementById('set-dhcp-rename-boot');
+            if (renameEl) renameEl.checked = !!currentCfg.dhcp.rename_boot_default;
             const nextEl = document.getElementById('set-dhcp-next');
             if (nextEl) nextEl.value = currentCfg.dhcp.next_server || '';
             const startIpEl = document.getElementById('set-dhcp-start-ip');
@@ -2222,9 +2227,12 @@ async function saveConfigJson(e) {
     const dnsVal = document.getElementById('set-dhcp-dns')?.value?.trim() || '8.8.8.8';
     const subnetMaskVal = document.getElementById('set-dhcp-mask')?.value?.trim() || '255.255.255.0';
 
+    const existingPxePort = (configObj.dhcp && Number(configObj.dhcp.pxe_http_port)) || 8081;
     configObj.dhcp = {
         enabled: dhcpEnabled,
         auto_add_client: document.getElementById('set-dhcp-auto-add')?.checked ?? true,
+        rename_boot_default: document.getElementById('set-dhcp-rename-boot')?.checked ?? false,
+        pxe_http_port: existingPxePort,
         next_server: nextServerVal,
         start_ip: startIpVal,
         end_ip: endIpVal,
