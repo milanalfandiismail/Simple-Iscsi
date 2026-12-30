@@ -1634,6 +1634,7 @@ function renderDiskGrid(drives) {
         if (letter === 'C') return; // Eksklusi mutlak Drive C:
         window._systemDrivesMap[letter] = drive;
         let currentRole = 'none';
+        let gamediskClientDrive = '';
 
         const drivePhysNorm = normalizeDisk(drive.physical_disk);
         const letterVolNorm = normalizeDisk(`\\\\.\\${letter}:`);
@@ -1648,16 +1649,20 @@ function renderDiskGrid(drives) {
                 currentRole = 'writeback';
             }
             // 3. Check Gamedisk physical drives or volume
-            else if (configObj.gamedisk && Array.isArray(configObj.gamedisk) && configObj.gamedisk.some(gd => {
-                if (!gd) return false;
-                if (gd.volume) return String(gd.volume).trim().toUpperCase() === letter + ':';
-                if (!gd.physical_disk) return false;
-                const normGd = normalizeDisk(gd.physical_disk);
-                const matchPhys = drivePhysNorm && normGd === drivePhysNorm;
-                const matchVol = normGd === letterVolNorm || normGd.includes(letter.toLowerCase() + ":");
-                return matchPhys || matchVol;
-            })) {
-                currentRole = 'gamedisk';
+            else if (configObj.gamedisk && Array.isArray(configObj.gamedisk)) {
+                const matchedGd = configObj.gamedisk.find(gd => {
+                    if (!gd) return false;
+                    if (gd.volume) return String(gd.volume).trim().toUpperCase() === letter + ':';
+                    if (!gd.physical_disk) return false;
+                    const normGd = normalizeDisk(gd.physical_disk);
+                    const matchPhys = drivePhysNorm && normGd === drivePhysNorm;
+                    const matchVol = normGd === letterVolNorm || normGd.includes(letter.toLowerCase() + ":");
+                    return matchPhys || matchVol;
+                });
+                if (matchedGd) {
+                    currentRole = 'gamedisk';
+                    gamediskClientDrive = matchedGd.client_drive_letter || '-';
+                }
             }
         }
 
@@ -1727,6 +1732,12 @@ function renderDiskGrid(drives) {
                     <span class="font-medium">Fungsi Disk:</span>
                     <span class="font-medium ${roleConfig.colorAccent}">${roleConfig.desc}</span>
                 </div>
+
+                ${currentRole === 'gamedisk' ? `
+                <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-3.5 flex items-center justify-between px-0.5">
+                    <span class="font-medium">Client drive :</span>
+                    <span class="font-semibold text-emerald-600 dark:text-emerald-400">${escapeHtml(gamediskClientDrive)}</span>
+                </div>` : ''}
 
                 <!-- Interactive Allocation Action Button -->
                 <button type="button" class="w-full px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/50 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 cursor-pointer flex items-center justify-between transition-colors text-left" onclick="openPartitionModal('${letter}', '${currentRole}')">
