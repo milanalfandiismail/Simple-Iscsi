@@ -335,12 +335,14 @@ impl ServiceManager {
         let config_clone = self.config.clone();
         let backends_clone = Arc::clone(&self.backends);
         let stats_clone = Arc::clone(&self.stats);
+        let lifecycle_clone = Arc::clone(&self.lifecycle);
 
         let handle = tokio::spawn(async move {
             if let Err(e) = crate::server::start_server(
                 config_clone,
                 backends_clone,
                 stats_clone,
+                lifecycle_clone,
                 shutdown_rx,
             ).await {
                 error!("iSCSI listener terhenti dengan error: {}", e);

@@ -5,12 +5,14 @@ use crate::backend::Backend;
 use crate::session::Session;
 use crate::config_manager::SharedConfig;
 use crate::stats::ServerStats;
+use crate::writeback_lifecycle::WritebackLifecycle;
 use std::collections::HashMap;
 
 pub async fn start_server(
     config: SharedConfig,
     gamedisk_backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
     stats: Arc<ServerStats>,
+    lifecycle: Arc<WritebackLifecycle>,
     mut shutdown_rx: tokio::sync::broadcast::Receiver<()>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let current_config = config.read();
@@ -53,6 +55,7 @@ pub async fn start_server(
         let gamedisk_backends_clone = Arc::clone(&gamedisk_backends);
         let config_clone = config.clone();
         let stats_clone = Arc::clone(&stats);
+        let lifecycle_clone = Arc::clone(&lifecycle);
         let mut listener_shutdown = shutdown_rx.resubscribe();
 
         let handle = tokio::spawn(async move {
@@ -92,6 +95,7 @@ pub async fn start_server(
                         let session_gamedisk = Arc::clone(&gamedisk_backends_clone);
                         let session_config = config_clone.clone();
                         let session_stats = Arc::clone(&stats_clone);
+                        let session_lifecycle = Arc::clone(&lifecycle_clone);
 
                         tokio::spawn(async move {
                             let session = Session::new(
@@ -100,6 +104,7 @@ pub async fn start_server(
                                 session_gamedisk,
                                 session_config,
                                 session_stats,
+                                session_lifecycle,
                             );
                             
                             if let Err(e) = session.run().await {

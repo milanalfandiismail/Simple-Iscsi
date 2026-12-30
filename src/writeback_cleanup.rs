@@ -21,9 +21,6 @@ pub fn collect_cleanup_paths(
     image_writeback_path: Option<&str>,
     gamedisk_writeback_paths: &[String],
 ) -> Vec<String> {
-    if is_super {
-        return Vec::new();
-    }
     let mut seen = HashSet::new();
     let mut paths = Vec::new();
     let mut push = |path: &str| {
@@ -34,7 +31,7 @@ pub fn collect_cleanup_paths(
     for path in gamedisk_writeback_paths {
         push(path);
     }
-    if is_imagedisk {
+    if is_imagedisk && !is_super {
         if let Some(path) = image_writeback_path {
             push(path);
         }
@@ -85,10 +82,10 @@ mod tests {
     }
 
     #[test]
-    fn superclient_preserves_all_writeback_paths() {
+    fn superclient_preserves_image_but_collects_gamedisk() {
         let game = vec!["C:\\wb\\10.0.0.5-G.vhd".to_string()];
         let paths = collect_cleanup_paths(true, true, Some("C:\\wb\\10.0.0.5-w11_super.vhd"), &game);
-        assert!(paths.is_empty());
+        assert_eq!(paths, game);
     }
 
     #[test]

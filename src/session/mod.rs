@@ -2,6 +2,7 @@ use crate::backend::Backend;
 use crate::cache::SessionCache;
 use crate::writeback_gamedisk::GameDiskWriteback;
 use crate::writeback_cleanup;
+use crate::writeback_lifecycle::{SessionHandle, WritebackLifecycle};
 use crate::writeback_imagedisk;
 use crate::stats::ServerStats;
 use crate::pdu::{
@@ -143,6 +144,36 @@ impl SessionContext {
     }
 }
 
+struct WritebackSessionGuard {
+    lifecycle: Arc<WritebackLifecycle>,
+    handle: Option<SessionHandle>,
+    paths: Vec<String>,
+}
+
+impl WritebackSessionGuard {
+    fn new(lifecycle: Arc<WritebackLifecycle>, handle: SessionHandle) -> Self {
+        Self { lifecycle, handle: Some(handle), paths: Vec::new() }
+    }
+
+    fn push_path(&mut self, path: &str) {
+        if !path.is_empty() && !self.paths.iter().any(|p| p == path) {
+            self.paths.push(path.to_string());
+        }
+    }
+
+    fn set_paths(&mut self, paths: Vec<String>) {
+        self.paths = paths;
+    }
+}
+
+impl Drop for WritebackSessionGuard {
+    fn drop(&mut self) {
+        if let Some(handle) = self.handle.take() {
+            self.lifecycle.end_session(handle, std::mem::take(&mut self.paths));
+        }
+    }
+}
+
 pub struct Session {
     stream: TcpStream,
     peer_addr: std::net::SocketAddr,
@@ -156,6 +187,7 @@ pub struct Session {
     writeback_paths: Vec<String>,
     is_super: bool,
     stats: Arc<ServerStats>,
+    lifecycle: Arc<WritebackLifecycle>,
 
     target_iqn: String,
     initiator_iqn: String,
@@ -176,6 +208,7 @@ impl Session {
         gamedisk_backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
         config: crate::config_manager::SharedConfig,
         stats: Arc<ServerStats>,
+        lifecycle: Arc<WritebackLifecycle>,
     ) -> Self {
         // Konfigurasi TCP: disable Nagle
         let _ = stream.set_nodelay(true);
@@ -196,6 +229,7 @@ impl Session {
             writeback_paths: Vec::new(),
             is_super: false,
             stats,
+            lifecycle,
             target_iqn: String::new(),
             initiator_iqn: String::new(),
             is_discovery: false,
@@ -224,12 +258,15 @@ impl Session {
         self.is_super = is_super;
 
         let target_name: String;
+        let mut wb_guard: Option<WritebackSessionGuard> = None;
 
         if self.is_discovery {
             target_name = "discovery".to_string();
             info!("Sesi adalah Discovery Session. Melewati inisialisasi backend.");
         } else if self.target_iqn == self.config.read().gamedisk_target.target_iqn {
             target_name = "gamedisk".to_string();
+            let handle = self.lifecycle.begin_session(&self.client_ip, &self.target_iqn);
+            let mut guard = WritebackSessionGuard::new(Arc::clone(&self.lifecycle), handle);
             let gamedisks = self.gamedisk_backends.read().unwrap();
             let cfg = self.config.read();
             let dirs = cfg.writeback.writeback_dirs.clone();
@@ -238,9 +275,12 @@ impl Session {
             for (lun_id, backend) in gamedisks.iter() {
                 let name = format!("gamedisk_lun{}", lun_id);
                 let wb = GameDiskWriteback::new(&dirs, &self.client_ip, &name, Arc::clone(backend), max_gb, self.is_super, max_speed)?;
-                self.writeback_paths.push(wb.file_path().to_string_lossy().to_string());
+                let path = wb.file_path().to_string_lossy().to_string();
+                guard.push_path(&path);
+                self.writeback_paths.push(path);
                 self.backends.insert(*lun_id, wb.backend());
             }
+            wb_guard = Some(guard);
         } else if self.config.read().windows.as_ref().map_or(false, |win| self.target_iqn.starts_with(&win.target_iqn_prefix)) {
             let config_guard = self.config.read();
             let win = config_guard.windows.as_ref().unwrap();
@@ -248,6 +288,8 @@ impl Session {
             let raw_suffix = &self.target_iqn[win.target_iqn_prefix.len()..];
             let suffix = strip_ccboot_suffix(raw_suffix).to_string();
             target_name = suffix.clone();
+            let handle = self.lifecycle.begin_session(&self.client_ip, &self.target_iqn);
+            let mut guard = WritebackSessionGuard::new(Arc::clone(&self.lifecycle), handle);
 
             match writeback_imagedisk::init_child_vhd(
                 &config_guard,
@@ -257,13 +299,17 @@ impl Session {
             ) {
                 Ok(result) => {
                     self.backends.insert(0, result.backend);
-                    self.image_writeback_path = result.writeback_path;
+                    if let Some(path) = result.writeback_path {
+                        guard.push_path(&path);
+                        self.image_writeback_path = Some(path);
+                    }
                 }
                 Err(e) => {
                     error!("Gagal init VHD: {}", e);
                     return Ok(());
                 }
             }
+            wb_guard = Some(guard);
         } else {
             error!("Target IQN tidak valid atau tidak dikenali: {}", self.target_iqn);
             return Ok(());
@@ -287,6 +333,9 @@ impl Session {
             self.image_writeback_path.as_deref(),
             &self.writeback_paths,
         );
+        if let Some(guard) = wb_guard.as_mut() {
+            guard.set_paths(cleanup_paths);
+        }
 
         // Destructure self to allow moving out non-copy fields cleanly
         let Session {
@@ -516,7 +565,7 @@ impl Session {
 
         drop(context);
         let _ = writer_handle.await;
-        writeback_cleanup::remove_writeback_files(&cleanup_paths);
+        drop(wb_guard);
 
         info!("Sesi selesai: durasi={}s read={:.1}MB write={:.2}MB",
               sess_secs, sess_read as f64 / 1048576.0, sess_write as f64 / 1048576.0);
