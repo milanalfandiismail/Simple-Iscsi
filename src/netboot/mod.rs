@@ -1,6 +1,7 @@
 pub mod dhcp;
 pub mod dhcp_packet;
 pub mod tftp;
+pub mod pxe_http;
 
 use std::sync::Arc;
 use crate::service_manager::ServiceManager;

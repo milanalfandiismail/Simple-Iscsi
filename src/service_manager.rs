@@ -33,6 +33,9 @@ pub struct ServiceManager {
     // Task Handles & Sinyal Kontrol
     dhcp_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     dhcp_shutdown_tx: Mutex<Option<tokio::sync::broadcast::Sender<()>>>,
+
+    pxe_http_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    pxe_http_shutdown_tx: Mutex<Option<tokio::sync::broadcast::Sender<()>>>,
     
     tftp_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     tftp_shutdown_tx: Mutex<Option<tokio::sync::broadcast::Sender<()>>>,
@@ -66,6 +69,8 @@ impl ServiceManager {
             clients_path,
             dhcp_task: Mutex::new(None),
             dhcp_shutdown_tx: Mutex::new(None),
+            pxe_http_task: Mutex::new(None),
+            pxe_http_shutdown_tx: Mutex::new(None),
             tftp_task: Mutex::new(None),
             tftp_shutdown_tx: Mutex::new(None),
             iscsi_task: Mutex::new(None),
@@ -153,6 +158,7 @@ impl ServiceManager {
                 *tx_guard = Some(shutdown_tx);
                 self.set_dhcp_status(ServiceState::Running);
                 info!("✅ DHCP Server berhasil dijalankan di 0.0.0.0:67.");
+                self.start_pxe_http_internal().await;
             }
             Err(e) => {
                 error!("❌ Gagal memulai DHCP Server: {}", e);
@@ -174,6 +180,7 @@ impl ServiceManager {
     }
 
     async fn stop_dhcp_internal(&self) {
+        self.stop_pxe_http_internal().await;
         // Kirim sinyal shutdown
         {
             let mut tx_guard = self.dhcp_shutdown_tx.lock().await;
@@ -191,6 +198,30 @@ impl ServiceManager {
                     let _ = handle.await;
                 }
             }
+        }
+    }
+
+    async fn start_pxe_http_internal(&self) {
+        let (shutdown_tx, shutdown_rx) = tokio::sync::broadcast::channel::<()>(1);
+        let handle = crate::netboot::pxe_http::start_pxe_http(
+            self.config.clone(),
+            self.clients_path.clone(),
+            shutdown_tx.clone(),
+            shutdown_rx,
+        ).await;
+        if let Some(handle) = handle {
+            *self.pxe_http_task.lock().await = Some(handle);
+            *self.pxe_http_shutdown_tx.lock().await = Some(shutdown_tx);
+        }
+    }
+
+    async fn stop_pxe_http_internal(&self) {
+        if let Some(tx) = self.pxe_http_shutdown_tx.lock().await.take() {
+            let _ = tx.send(());
+        }
+        if let Some(handle) = self.pxe_http_task.lock().await.take() {
+            handle.abort();
+            let _ = handle.await;
         }
     }
 
