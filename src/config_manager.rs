@@ -181,8 +181,7 @@ pub fn start_config_watcher(
                             if !reused {
                                 let gd_path = crate::config::gamedisk_path(gd_cfg);
                                 info!("Memuat ulang / menambahkan Gamedisk LUN {}: {}", lun_id, gd_path);
-                                let ram_cache_mb = gd_cfg.ram_cache_mb.unwrap_or(0);
-                                match crate::backend::Backend::new_raw_mb(&gd_path, gd_cfg.block_size, &gd_cfg.vendor_id, &gd_cfg.product_id, &gd_cfg.product_revision, ram_cache_mb) {
+                                match crate::backend::Backend::new_raw(&gd_path, gd_cfg.block_size, &gd_cfg.vendor_id, &gd_cfg.product_id, &gd_cfg.product_revision) {
                                     Ok(b) => { new_map.insert(lun_id, Arc::new(b)); info!("Berhasil memuat Gamedisk LUN {}", lun_id); }
                                     Err(e) => error!("Gagal menginisialisasi storage gamedisk ({}): {}", gd_path, e),
                                 }
@@ -272,7 +271,6 @@ mod tests {
 [server]
 address = "127.0.0.1"
 port = 3260
-read_cache_gb = 4
 
 [gamedisk_target]
 target_iqn = "iqn.test:gamedisk"

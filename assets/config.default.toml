@@ -6,7 +6,6 @@ gamedisk = []
 [server]
 address = "0.0.0.0"
 port = 3300
-read_cache_gb = 2
 
 [gamedisk_target]
 target_iqn = "iqn.2024-01.com.tmdebug:gamedisks"
@@ -22,7 +21,6 @@ product_revision = "1.00"
 # vendor_id = "RUSTISCS"
 # product_id = "GameDisk-1"
 # product_revision = "1.00"
-# ram_cache_mb = 0
 
 [windows]
 target_iqn_prefix = "iqn.2024-01.com.tmdebug:vhd-"
@@ -34,18 +32,14 @@ product_revision = "1.00"
 discovery = false
 super_client_ip = ""
 super_client_action = "none"
-# 0 = cache RAM untuk base image dimatikan.
-ram_cache_mb = 0
 client_cache_enabled = false
 
 [writeback]
 writeback_dirs = []
-# Writeback .bin 4KB COW. Tidak ada cap per client.
+# Writeback VHD per client. Tidak ada cap per client.
 max_writeback_per_client_gb = 0
 # 0 = tanpa throttle.
 max_write_speed_mbps = 20
-# 0 = cache writeback RAM dimatikan (tidak dipakai .bin).
-ram_cache_mb = 0
 
 [image_manager]
 # windows_11 = 'D:\VHD\windows_11.vhd'

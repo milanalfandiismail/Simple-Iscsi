@@ -103,14 +103,10 @@ impl SessionContext {
             let backend_clone = backend.clone();
             let itt = req.initiator_task_tag;
             let mut buf = vec![0u8; total_bytes];
-            let res = if backend_clone.try_read_from_cache(lba, num_blocks, &mut buf).is_some() {
-                Ok(buf)
-            } else {
-                tokio::task::spawn_blocking(move || {
-                    backend_clone.read_blocks(lba, num_blocks, &mut buf)?;
-                    Ok::<Vec<u8>, std::io::Error>(buf)
-                }).await.unwrap()
-            };
+            let res = tokio::task::spawn_blocking(move || {
+                backend_clone.read_blocks(lba, num_blocks, &mut buf)?;
+                Ok::<Vec<u8>, std::io::Error>(buf)
+            }).await.unwrap();
 
             match res {
                 Ok(buf) => {

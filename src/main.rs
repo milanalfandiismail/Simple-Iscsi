@@ -6,11 +6,12 @@ mod writeback_gamedisk;
 mod writeback_imagedisk;
 mod writeback_super;
 mod pdu;
+mod cache;
+mod backend_cache;
 mod scsi_gamedisk;
 mod scsi_imagedisk;
 mod server;
 pub mod fs_utils;
-pub mod read_ahead;
 mod session;
 mod config;
 mod vhd;
@@ -221,14 +222,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let gd_path = config::gamedisk_path(gd_cfg);
         info!("Membuka storage backend raw: {}", gd_path);
 
-        let ram_cache_mb = gd_cfg.ram_cache_mb.unwrap_or(0);
-        match Backend::new_raw_mb(
+        match Backend::new_raw(
             &gd_path,
             gd_cfg.block_size,
             &gd_cfg.vendor_id,
             &gd_cfg.product_id,
             &gd_cfg.product_revision,
-            ram_cache_mb,
         ) {
             Ok(b) => {
                 gamedisk_backends_map.insert(lun_id, Arc::new(b));

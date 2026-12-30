@@ -5,7 +5,13 @@ use parking_lot::RwLock;
 use tracing::{info, warn, error};
 
 use crate::fs_utils::{file_read_exact_at, file_write_all_at};
-use crate::read_ahead::ReadAheadCache;
+use crate::cache::{CacheStats, Page, SessionCache, PAGE_SIZE};
+
+#[derive(Clone)]
+pub struct CacheAttachment {
+    pub cache: Arc<SessionCache>,
+    pub disk_id: u64,
+}
 
 use crate::vhd::VhdBackend;
 
@@ -136,12 +142,12 @@ pub struct Backend {
     pub vendor_id: String,
     pub product_id: String,
     pub product_revision: String,
-    pub read_cache: RwLock<Option<Arc<ReadAheadCache>>>,
+    pub cache: RwLock<Option<CacheAttachment>>,
     pub io_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
 impl Backend {
-    pub fn new_raw_mb(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, ram_cache_mb: u64) -> io::Result<Self> {
+    pub fn new_raw(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka storage backend raw: {}", path);
         let mut options = std::fs::OpenOptions::new();
         options.read(true);
@@ -200,8 +206,6 @@ impl Backend {
             backend: BackendType::RawDisk(ov_file),
         };
 
-        let read_cache = ReadAheadCache::new_mb(ram_cache_mb, 256 * 1024).map(Arc::new);
-
         Ok(Backend {
             inner: Arc::new(RwLock::new(inner)),
             block_size,
@@ -210,17 +214,12 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
-            read_cache: RwLock::new(read_cache),
+            cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
 
-    pub fn new_raw(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, read_cache_gb: u64) -> io::Result<Self> {
-        Self::new_raw_mb(path, block_size, vendor, product, rev, read_cache_gb * 1024)
-    }
-
-    #[allow(dead_code)]
-    pub fn new_vhd_with_shared_cache(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, shared_cache: Option<Arc<ReadAheadCache>>) -> io::Result<Self> {
+    pub fn new_vhd(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka storage backend VHD: {}", path);
         let mut options = std::fs::OpenOptions::new();
         options.read(true);
@@ -267,12 +266,12 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
-            read_cache: RwLock::new(shared_cache),
+            cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
 
-    pub fn new_vhd_overlay_with_base(path: &str, base: Arc<Backend>, block_size: u64, vendor: &str, product: &str, rev: &str, shared_cache: Option<Arc<ReadAheadCache>>) -> io::Result<Self> {
+    pub fn new_vhd_overlay_with_base(path: &str, base: Arc<Backend>, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka storage backend VHD overlay: {}", path);
         let mut options = std::fs::OpenOptions::new();
         options.read(true).write(true);
@@ -309,7 +308,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
-            read_cache: RwLock::new(shared_cache),
+            cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -327,16 +326,7 @@ impl Backend {
         }
     }
 
-    pub fn new_vhd_mb(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, ram_cache_mb: u64) -> io::Result<Self> {
-        let read_cache = ReadAheadCache::new_mb(ram_cache_mb, 256 * 1024).map(Arc::new);
-        Self::new_vhd_with_shared_cache(path, block_size, vendor, product, rev, read_cache)
-    }
-
-    pub fn new_vhd(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, read_cache_gb: u64) -> io::Result<Self> {
-        Self::new_vhd_mb(path, block_size, vendor, product, rev, read_cache_gb * 1024)
-    }
-
-    pub fn new_vhd_diff_with_shared_cache(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, shared_cache: Option<Arc<ReadAheadCache>>) -> io::Result<Self> {
+    pub fn new_vhd_diff(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka VHD differencing child: {}, parent: {}", child_path, parent_path);
 
         let mut child_options = std::fs::OpenOptions::new();
@@ -430,18 +420,9 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
-            read_cache: RwLock::new(shared_cache),
+            cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
-    }
-
-    pub fn new_vhd_diff_mb(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, ram_cache_mb: u64) -> io::Result<Self> {
-        let read_cache = ReadAheadCache::new_mb(ram_cache_mb, 256 * 1024).map(Arc::new);
-        Self::new_vhd_diff_with_shared_cache(child_path, parent_path, block_size, vendor, product, rev, read_cache)
-    }
-
-    pub fn new_vhd_diff(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, read_cache_gb: u64) -> io::Result<Self> {
-        Self::new_vhd_diff_mb(child_path, parent_path, block_size, vendor, product, rev, read_cache_gb * 1024)
     }
 
     pub fn block_size(&self) -> u64 {
@@ -452,140 +433,92 @@ impl Backend {
         self.total_size
     }
 
-    pub fn read_cache(&self) -> Option<Arc<ReadAheadCache>> {
-        self.read_cache.read().clone()
+    pub fn attach_cache(&self, cache: Arc<SessionCache>, disk_id: u64) {
+        *self.cache.write() = Some(CacheAttachment { cache, disk_id });
     }
 
-    pub fn set_read_cache(&self, new_cache: Option<Arc<ReadAheadCache>>) {
-        *self.read_cache.write() = new_cache;
+    fn cache_attachment(&self) -> Option<CacheAttachment> {
+        self.cache.read().clone()
     }
 
-    pub fn try_read_from_cache(&self, lba: u64, num_blocks: u32, buf: &mut [u8]) -> Option<()> {
-        let bs = self.block_size;
-        let cache_opt = self.read_cache.read().clone();
-        let cache = cache_opt.as_ref()?;
+    pub fn cache_stats(&self) -> Option<CacheStats> {
+        let att = self.cache_attachment()?;
+        Some(att.cache.stats())
+    }
 
-        let chunk_size_bytes = 256 * 1024;
-        let start_byte = lba * bs;
-        let actual_len = (num_blocks as u64) * bs;
-        let end_byte = start_byte + actual_len;
+    pub fn detach_cache(&self) -> Option<CacheStats> {
+        self.cache.write().take().map(|a| a.cache.stats())
+    }
 
-        let start_chunk = start_byte / chunk_size_bytes;
-        let end_chunk = if end_byte > 0 { (end_byte - 1) / chunk_size_bytes } else { 0 };
-
-        let mut chunks = Vec::with_capacity((end_chunk - start_chunk + 1) as usize);
-        for chunk_id in start_chunk..=end_chunk {
-            if let Some(data) = cache.get(chunk_id) {
-                chunks.push(data);
-            } else {
-                return None; // Cache miss
-            }
+    fn load_page(&self, page_idx: u64) -> io::Result<Page> {
+        let page_start = page_idx * PAGE_SIZE as u64;
+        if page_start >= self.total_size {
+            return Ok(Arc::new(vec![0u8; PAGE_SIZE]));
         }
-
-        let mut buf_offset = 0;
-        for (i, chunk_id) in (start_chunk..=end_chunk).enumerate() {
-            let chunk_start_byte = chunk_id * chunk_size_bytes;
-            let chunk_end_byte = chunk_start_byte + chunk_size_bytes;
-
-            let read_start = start_byte.max(chunk_start_byte);
-            let read_end = end_byte.min(chunk_end_byte);
-            let bytes_to_copy = (read_end - read_start) as usize;
-
-            let chunk_data = &chunks[i];
-            let offset_in_chunk = (read_start - chunk_start_byte) as usize;
-            buf[buf_offset..buf_offset + bytes_to_copy].copy_from_slice(&chunk_data[offset_in_chunk..offset_in_chunk + bytes_to_copy]);
-            buf_offset += bytes_to_copy;
-        }
-
-        Some(())
+        let valid = (self.total_size - page_start).min(PAGE_SIZE as u64) as usize;
+        let blocks = (valid as u64 / self.block_size) as u32;
+        let mut data = vec![0u8; PAGE_SIZE];
+        let inner = self.inner.read();
+        inner.backend.read_exact_at(page_start / self.block_size, self.block_size, &mut data[..blocks as usize * self.block_size as usize])?;
+        Ok(Arc::new(data))
     }
 
     pub fn read_blocks(&self, lba: u64, num_blocks: u32, buf: &mut [u8]) -> io::Result<()> {
         let bs = self.block_size;
         let read_len = (num_blocks as u64) * bs;
-
         if buf.len() < read_len as usize {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "Buffer terlalu kecil"));
         }
-
-        let total_blocks = self.total_blocks;
-        if lba >= total_blocks {
+        if lba >= self.total_blocks {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "LBA melebihi batas"));
         }
-        let max_blocks = (total_blocks - lba) as u32;
-        let num = num_blocks.min(max_blocks);
+        let num = num_blocks.min((self.total_blocks - lba) as u32);
         let actual_len = (num as u64) * bs;
-
-        let cache_opt = self.read_cache.read().clone();
-        let cache = match &cache_opt {
-            Some(c) => c,
-            None => {
+        let attachment = match self.cache_attachment() {
+            Some(a) if PAGE_SIZE as u64 % bs == 0 => a,
+            _ => {
                 let inner = self.inner.read();
                 return inner.backend.read_exact_at(lba, bs, &mut buf[..actual_len as usize]);
             }
         };
-
-        let chunk_size_bytes = 256 * 1024;
-        let blocks_per_chunk = if bs > 0 { chunk_size_bytes / bs } else { 1 };
-
+        let cache = attachment.cache;
+        let disk_id = attachment.disk_id;
         let start_byte = lba * bs;
         let end_byte = start_byte + actual_len;
-
-        let start_chunk = start_byte / chunk_size_bytes;
-        let end_chunk = if end_byte > 0 { (end_byte - 1) / chunk_size_bytes } else { 0 };
-
-        let mut buf_offset = 0;
-
-        for chunk_id in start_chunk..=end_chunk {
-            let chunk_start_byte = chunk_id * chunk_size_bytes;
-            let chunk_end_byte = chunk_start_byte + chunk_size_bytes;
-
-            let read_start = start_byte.max(chunk_start_byte);
-            let read_end = end_byte.min(chunk_end_byte);
-            let bytes_to_copy = (read_end - read_start) as usize;
-
-            let chunk_data = match cache.try_get_or_load(chunk_id, || {
-                let mut chunk_buf = vec![0u8; chunk_size_bytes as usize];
-                let chunk_lba = chunk_start_byte / bs;
-                let chunk_blocks = if chunk_lba + blocks_per_chunk > total_blocks {
-                    (total_blocks - chunk_lba) as u32
-                } else {
-                    blocks_per_chunk as u32
-                };
-
-                let inner = self.inner.read();
-                inner.backend.read_exact_at(chunk_lba, bs, &mut chunk_buf[.. (chunk_blocks as u64 * bs) as usize])?;
-                Ok(Arc::new(chunk_buf))
-            }) {
-                Ok(data) => data,
-                Err(e) => return Err(e),
+        let start_page = start_byte / PAGE_SIZE as u64;
+        let end_page = (end_byte - 1) / PAGE_SIZE as u64;
+        let mut out_off = 0usize;
+        for page_idx in start_page..=end_page {
+            let page_start = page_idx * PAGE_SIZE as u64;
+            let slice_start = start_byte.max(page_start);
+            let slice_end = end_byte.min(page_start + PAGE_SIZE as u64);
+            let len = (slice_end - slice_start) as usize;
+            let in_page = (slice_start - page_start) as usize;
+            let data = if let Some(p) = cache.get_write(disk_id, page_idx) {
+                cache.record_hit();
+                p
+            } else if let Some(p) = cache.get_read(disk_id, page_idx) {
+                cache.record_hit();
+                p
+            } else {
+                cache.record_miss();
+                let p = self.load_page(page_idx)?;
+                cache.put_read(disk_id, page_idx, p.clone());
+                p
             };
-
-            let offset_in_chunk = (read_start - chunk_start_byte) as usize;
-            buf[buf_offset..buf_offset + bytes_to_copy].copy_from_slice(&chunk_data[offset_in_chunk..offset_in_chunk + bytes_to_copy]);
-            buf_offset += bytes_to_copy;
+            buf[out_off..out_off + len].copy_from_slice(&data[in_page..in_page + len]);
+            out_off += len;
         }
-
         Ok(())
     }
 
-    pub fn write_blocks(&self, lba: u64, num_blocks: u32, buf: &[u8]) -> io::Result<()> {
+    fn write_blocks_direct(&self, lba: u64, num_blocks: u32, buf: &[u8]) -> io::Result<()> {
         let bs = self.block_size;
         let write_len = (num_blocks as u64) * bs;
-
-        if buf.len() < write_len as usize {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Buffer terlalu kecil untuk write"));
-        }
-
-        if let Some(ref cache) = self.read_cache.read().clone() {
-            cache.invalidate_range(lba * bs, write_len);
-        }
-
         let needs_alloc = {
             let inner = self.inner.read();
             inner.backend.needs_allocation(lba, bs, write_len as usize)
         };
-
         if !needs_alloc {
             let inner = self.inner.read();
             inner.backend.write_concurrently(lba, bs, &buf[..write_len as usize])?;
@@ -593,12 +526,90 @@ impl Backend {
             let mut inner = self.inner.write();
             inner.backend.write_at(lba, bs, &buf[..write_len as usize])?;
         }
-
         Ok(())
     }
 
-    /// Flush all pending writes to physical disk
+    fn write_blocks_cached(&self, cache: &Arc<SessionCache>, disk_id: u64, lba: u64, write_len: usize, buf: &[u8]) -> io::Result<()> {
+        let bs = self.block_size;
+        let start_byte = lba * bs;
+        let end_byte = start_byte + write_len as u64;
+        let start_page = start_byte / PAGE_SIZE as u64;
+        let end_page = (end_byte - 1) / PAGE_SIZE as u64;
+        let mut in_off = 0usize;
+        for page_idx in start_page..=end_page {
+            let page_start = page_idx * PAGE_SIZE as u64;
+            let slice_start = start_byte.max(page_start);
+            let slice_end = end_byte.min(page_start + PAGE_SIZE as u64);
+            let len = (slice_end - slice_start) as usize;
+            let in_page = (slice_start - page_start) as usize;
+            let mut data = if let Some(p) = cache.get_write(disk_id, page_idx) {
+                (*p).clone()
+            } else if let Some(p) = cache.get_read(disk_id, page_idx) {
+                (*p).clone()
+            } else {
+                (*self.load_page(page_idx)?).clone()
+            };
+            data[in_page..in_page + len].copy_from_slice(&buf[in_off..in_off + len]);
+            cache.remove_read(disk_id, page_idx);
+            cache.put_write(disk_id, page_idx, Arc::new(data));
+            in_off += len;
+            if cache.should_flush() {
+                self.flush_cache_with(cache, disk_id)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn flush_cache_with(&self, cache: &Arc<SessionCache>, disk_id: u64) -> io::Result<()> {
+        let pages = cache.dirty_pages(disk_id);
+        if pages.is_empty() {
+            return Ok(());
+        }
+        let bs = self.block_size;
+        let mut flushed = Vec::with_capacity(pages.len());
+        for (page_idx, data) in pages {
+            flushed.push(page_idx);
+            let page_start = page_idx * PAGE_SIZE as u64;
+            if page_start >= self.total_size {
+                continue;
+            }
+            let len = (self.total_size - page_start).min(PAGE_SIZE as u64) as usize;
+            let blocks = (len as u64 / bs) as u32;
+            if blocks == 0 {
+                continue;
+            }
+            self.write_blocks_direct(page_start / bs, blocks, &data[..blocks as usize * bs as usize])?;
+        }
+        cache.flush_complete(disk_id, &flushed);
+        Ok(())
+    }
+
+    pub fn flush_cache(&self) -> io::Result<()> {
+        match self.cache_attachment() {
+            Some(att) => self.flush_cache_with(&att.cache, att.disk_id),
+            None => Ok(()),
+        }
+    }
+
+    pub fn write_blocks(&self, lba: u64, num_blocks: u32, buf: &[u8]) -> io::Result<()> {
+        let bs = self.block_size;
+        let write_len = (num_blocks as u64) * bs;
+        if buf.len() < write_len as usize {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Buffer terlalu kecil untuk write"));
+        }
+        if lba * bs + write_len > self.total_size {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "Write melebihi ukuran disk"));
+        }
+        if let Some(att) = self.cache_attachment() {
+            if PAGE_SIZE as u64 % bs == 0 {
+                return self.write_blocks_cached(&att.cache, att.disk_id, lba, write_len as usize, &buf[..write_len as usize]);
+            }
+        }
+        self.write_blocks_direct(lba, num_blocks, &buf[..write_len as usize])
+    }
+
     pub fn sync(&self) -> io::Result<()> {
+        self.flush_cache()?;
         let mut inner = self.inner.write();
         inner.backend.sync()
     }
@@ -669,7 +680,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
-            read_cache: RwLock::new(None),
+            cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         }
     }

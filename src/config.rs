@@ -110,8 +110,6 @@ impl Default for AddressConfig {
 pub struct ServerConfig {
     pub address: AddressConfig,
     pub port: u16,
-    #[serde(default)]
-    pub read_cache_gb: u64,
 }
 
 impl Default for ServerConfig {
@@ -119,7 +117,6 @@ impl Default for ServerConfig {
         Self {
             address: AddressConfig::default(),
             port: 3300,
-            read_cache_gb: 2,
         }
     }
 }
@@ -177,8 +174,6 @@ pub struct GamediskConfig {
     pub product_id: String,
     #[serde(default = "default_product_revision")]
     pub product_revision: String,
-    #[serde(default)]
-    pub ram_cache_mb: Option<u64>,
 }
 
 /// Path raw yang dipakai GameDisk. Volume menang atas physical_disk.
@@ -210,8 +205,6 @@ pub struct WindowsConfig {
     #[serde(default)]
     pub super_client_action: String,
     #[serde(default)]
-    pub ram_cache_mb: Option<u64>,
-    #[serde(default)]
     pub client_cache_enabled: bool,
 }
 
@@ -220,7 +213,6 @@ pub struct WritebackConfig {
     pub writeback_dirs: Vec<String>,
     pub max_writeback_per_client_gb: u64,
     pub max_write_speed_mbps: u64,
-    pub ram_cache_mb: Option<u64>,
 }
 
 impl<'de> Deserialize<'de> for WritebackConfig {
@@ -238,8 +230,6 @@ impl<'de> Deserialize<'de> for WritebackConfig {
             max_cache_per_client_gb: Option<u64>,
             #[serde(default)]
             max_write_speed_mbps: u64,
-            #[serde(default)]
-            ram_cache_mb: Option<u64>,
         }
 
         let raw = Raw::deserialize(deserializer)?;
@@ -250,7 +240,6 @@ impl<'de> Deserialize<'de> for WritebackConfig {
                 .or(raw.max_cache_per_client_gb)
                 .unwrap_or(0),
             max_write_speed_mbps: raw.max_write_speed_mbps,
-            ram_cache_mb: raw.ram_cache_mb,
         })
     }
 }
@@ -261,7 +250,6 @@ impl Default for WritebackConfig {
             writeback_dirs: Vec::new(),
             max_writeback_per_client_gb: 0,
             max_write_speed_mbps: 20,
-            ram_cache_mb: None,
         }
     }
 }
@@ -616,8 +604,6 @@ mod tests {
         assert!(cfg.dhcp.is_some());
         assert!(cfg.image_manager.is_some());
         assert_eq!(cfg.writeback.max_writeback_per_client_gb, 0);
-        assert_eq!(cfg.windows.as_ref().unwrap().ram_cache_mb, Some(0));
-        assert_eq!(cfg.writeback.ram_cache_mb, Some(0));
         assert_eq!(cfg.dhcp.as_ref().unwrap().nic_ips, Some(vec![]));
         assert!(cfg.dhcp.as_ref().unwrap().auto_add_client);
         assert_eq!(cfg.gamedisk_target.vendor_id, "RUSTISCS");

@@ -16,7 +16,6 @@ let selectedClientMacs = new Set();
 let clientColumns = null;
 let clientDrag = { active: false, mode: true, moved: false, suppressClickUntil: 0 };
 let tftpFoldersCache = [];
-let currentCacheDisks = [];
 
 // App Lifecycle Initializer
 document.addEventListener('DOMContentLoaded', async () => {
@@ -107,10 +106,6 @@ function switchTab(tabId, btnEl = null) {
         navContainer.classList.add('hidden');
     }
 
-    // 5. Trigger cache stats load on tab switch
-    if (tabId === 'cache') {
-        loadCacheStats();
-    }
     if (tabId === 'logs') {
         startLogsPolling();
     } else {
@@ -196,8 +191,6 @@ function initAutoSyncIntervals() {
     setInterval(() => {
         if (activeTab === 'disk-mgmt') {
             loadDiskPartitions();
-                } else if (activeTab === 'cache') {
-            loadCacheStats();
         }
     }, 2000);
     const levelEl = document.getElementById('logs-level');
@@ -1151,17 +1144,6 @@ function openVhdListModal() {
     openListModal('Semua VHD Mapping', entries.length + ' mapping', simpleListTable(['Image & Path', 'Aksi'], rows));
 }
 
-function openCacheListModal() {
-    const rows = (currentCacheDisks || []).map(d => '<tr><td class="py-2 px-3 min-w-0"><div class="font-medium text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(d.name || '-') + '</div><div class="text-[10px] font-mono text-zinc-500 break-words">' + escapeHtml(d.disk_id || '') + '</div></td>'
-        + '<td class="py-2 px-3 text-[11px] font-mono">' + (d.ram_cache_mb || 0) + ' MB</td><td class="py-2 px-3 text-[11px] font-mono">' + (d.used_cache_mb || 0) + ' MB</td><td class="py-2 px-3 text-[11px] font-mono">' + Number(d.hit_rate_pct || 0).toFixed(1) + '%</td>'
-        + '<td class="py-2 px-3 text-right"><button type="button" data-cache-detail="' + escapeHtml(d.disk_id) + '" class="btn-secondary px-2 py-1 text-[11px] cursor-pointer">Detail</button></td></tr>');
-    openListModal('Semua Cache Disk', (currentCacheDisks || []).length + ' pool', simpleListTable(['Disk', 'Alokasi', 'Terpakai', 'Hit Rate', 'Aksi'], rows));
-    document.querySelectorAll('#list-modal-body [data-cache-detail]').forEach(btn => {
-        btn.addEventListener('click', () => { closeListModal(); openCacheDetailModal(btn.dataset.cacheDetail); });
-    });
-}
-
-
 function openTftpListModal() {
     const rows = (tftpFoldersCache || []).map(f => '<tr><td class="py-2 px-3 font-mono text-xs text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(f) + '</td><td class="py-2 px-3 text-right"><button class="text-rose-600 dark:text-rose-400 text-[11px] font-medium cursor-pointer" onclick="deleteTftpFolderAction(\'' + String(f).replace(/'/g, "\\'") + '\')">Hapus</button></td></tr>');
     openListModal('Semua Folder TFTP', (tftpFoldersCache || []).length + ' folder', simpleListTable(['Nama Folder', 'Aksi'], rows));
@@ -1818,23 +1800,6 @@ async function savePartitionRoleAction() {
     const normTargetPhys = normalizeDisk(physicalDisk);
     const normLetterVol = normalizeDisk(`\\\\.\\${letter}:`);
 
-    // Catat ram_cache_mb existing jika disk ini sudah pernah dialokasikan sebagai gamedisk
-    let previousRamCache = 0;
-    if (configObj.gamedisk && Array.isArray(configObj.gamedisk)) {
-        const existingGd = configObj.gamedisk.find(gd => {
-            if (!gd) return false;
-            if (gd.volume) return String(gd.volume).trim().toUpperCase() === letter + ':';
-            if (!gd.physical_disk) return false;
-            const normGd = normalizeDisk(gd.physical_disk);
-            const matchPhys = normTargetPhys && normGd === normTargetPhys;
-            const matchVol = normGd === normLetterVol || normGd.includes(letter.toLowerCase() + ":");
-            return matchPhys || matchVol;
-        });
-        if (existingGd && existingGd.ram_cache_mb !== undefined && existingGd.ram_cache_mb !== null) {
-            previousRamCache = existingGd.ram_cache_mb;
-        }
-    }
-
     // 1. Clear previous role for this drive letter
     if (configObj.windows && configObj.windows.vhd_dir && configObj.windows.vhd_dir.toUpperCase().startsWith(letter)) {
         configObj.windows.vhd_dir = "";
@@ -1872,8 +1837,7 @@ async function savePartitionRoleAction() {
             block_size: 512,
             vendor_id: defaultVendor,
             product_id: newProduct,
-            product_revision: defaultRev,
-            ram_cache_mb: previousRamCache
+            product_revision: defaultRev
         });
     }
 
@@ -2064,7 +2028,7 @@ async function loadConfigJson() {
             configObj = data;
         } else if (!configObj) {
             configObj = {
-                server: { address: '0.0.0.0', port: 3260, read_cache_gb: 4 },
+                server: { address: '0.0.0.0', port: 3260 },
                 dhcp: { enabled: true, start_ip: '10.10.10.100', end_ip: '10.10.10.200', router: '10.10.10.1', dns: '8.8.8.8', subnet_mask: '255.255.255.0', next_server: '10.10.10.1', nic_ips: [] },
                 image_manager: {}
             };
@@ -2081,8 +2045,6 @@ async function loadConfigJson() {
             }
             const portEl = document.getElementById('set-server-port');
             if (portEl) portEl.value = currentCfg.server.port || 3260;
-            const cacheEl = document.getElementById('set-server-cache');
-            if (cacheEl) cacheEl.value = currentCfg.server.read_cache_gb || 4;
         }
 
         const globalCacheEl = document.getElementById('global-ccachex-enabled');
@@ -2201,13 +2163,11 @@ async function saveConfigJson(e) {
 
     const serverAddrInput = document.getElementById('set-server-address');
     const serverPortInput = document.getElementById('set-server-port');
-    const serverCacheInput = document.getElementById('set-server-cache');
     const gamediskIqnInput = document.getElementById('set-gamedisk-iqn');
 
     configObj.server = {
         address: serverAddrInput ? serverAddrInput.value.trim() : (configObj.server?.address || '0.0.0.0'),
-        port: serverPortInput ? (parseInt(serverPortInput.value, 10) || 3260) : (configObj.server?.port || 3260),
-        read_cache_gb: serverCacheInput ? (parseInt(serverCacheInput.value, 10) || 4) : (configObj.server?.read_cache_gb || 4)
+        port: serverPortInput ? (parseInt(serverPortInput.value, 10) || 3260) : (configObj.server?.port || 3260)
     };
 
     if (configObj.windows) {
@@ -2860,291 +2820,5 @@ async function restartAllServicesAction() {
     } else {
         showToast('Gagal merestart layanan', 'error');
         if (btn) btn.disabled = false;
-    }
-}
-
-
-
-// ==========================================
-// TAB 6: ISCSI RAM CACHE MONITOR & TELEMETRY
-// ==========================================
-
-async function loadCacheStats() {
-    try {
-        const data = await apiGet('/api/cache/stats');
-        if (!data) return;
-
-        // 1. Update Overview Stat Cards
-        const allocMbEl = document.getElementById('cache-stat-total-allocated');
-        const allocGbEl = document.getElementById('cache-stat-total-allocated-gb');
-        const usedMbEl = document.getElementById('cache-stat-total-used');
-        const usedPctEl = document.getElementById('cache-stat-used-pct');
-        const usedBarEl = document.getElementById('cache-used-progress-bar');
-        const hitRateEl = document.getElementById('cache-stat-hit-rate');
-        const totalHitsEl = document.getElementById('cache-stat-total-hits');
-        const totalMissesEl = document.getElementById('cache-stat-total-misses');
-
-        const totalAllocMb = data.total_allocated_mb || 0;
-        const totalUsedMb = data.total_used_mb || 0;
-        const usedPct = totalAllocMb > 0 ? Math.min(100, (totalUsedMb / totalAllocMb * 100)).toFixed(1) : '0';
-
-        if (allocMbEl) allocMbEl.textContent = `${totalAllocMb.toLocaleString()} MB`;
-        if (allocGbEl) allocGbEl.textContent = `(${(totalAllocMb / 1024).toFixed(1)} GB)`;
-        if (usedMbEl) usedMbEl.textContent = `${totalUsedMb.toLocaleString()} MB`;
-        if (usedPctEl) usedPctEl.textContent = `(${usedPct}%)`;
-        if (usedBarEl) usedBarEl.style.width = `${usedPct}%`;
-
-        if (hitRateEl) {
-            const hitRate = Number(data.overall_hit_rate_pct || 0).toFixed(1);
-            hitRateEl.textContent = `${hitRate}%`;
-            if (hitRate >= 90) {
-                hitRateEl.className = 'text-xl sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight';
-            } else if (hitRate >= 70) {
-                hitRateEl.className = 'text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 tracking-tight';
-            } else {
-                hitRateEl.className = 'text-xl sm:text-2xl font-bold font-mono text-zinc-600 dark:text-zinc-400 tracking-tight';
-            }
-        }
-
-        if (totalHitsEl) totalHitsEl.textContent = (data.total_hits || 0).toLocaleString();
-        if (totalMissesEl) totalMissesEl.textContent = (data.total_misses || 0).toLocaleString();
-
-        currentCacheDisks = data.disks || [];
-
-        // 2. Render Per-Disk Cache Table
-        const tbody = document.getElementById('cache-disks-tbody');
-        if (!tbody) return;
-
-        if (!currentCacheDisks.length) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="6" class="px-4 py-8 text-center text-zinc-500">
-                        Belum ada pool cache yang aktif. Boot klien iSCSI atau hubungkan disk untuk memulai pemantauan.
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        tbody.innerHTML = currentCacheDisks.slice(0, 6).map(disk => {
-            const isReadCache = disk.disk_type === 'imagedisk_read' || disk.disk_type === 'gamedisk_read' || disk.disk_type === 'imagedisk' || disk.disk_type === 'gamedisk';
-            const isWriteback = disk.disk_type === 'writeback_write' || disk.disk_type === 'writeback';
-            const isOff = !disk.ram_cache_mb || disk.ram_cache_mb === 0;
-
-            const hitRate = Number(disk.hit_rate_pct || 0);
-            const hitRateStr = hitRate.toFixed(1);
-            let barColor = 'bg-emerald-500';
-            let badgeColor = 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800';
-
-            if (hitRate < 70) {
-                barColor = 'bg-zinc-400 dark:bg-zinc-600';
-                badgeColor = 'text-zinc-700 bg-zinc-50 border-zinc-200 dark:bg-zinc-900/60 dark:text-zinc-400 dark:border-zinc-800';
-            } else if (hitRate < 90) {
-                barColor = 'bg-amber-500';
-                badgeColor = 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800';
-            }
-
-            let typeBadge = '';
-            let diskIcon = '';
-            if (disk.disk_type === 'imagedisk_read' || disk.disk_type === 'imagedisk') {
-                diskIcon = '';
-                typeBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap"> Image Disk (Read)</span>`;
-            } else if (disk.disk_type === 'gamedisk_read' || disk.disk_type === 'gamedisk') {
-                diskIcon = '';
-                typeBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 whitespace-nowrap"> GameDisk (Read)</span>`;
-            } else if (isWriteback) {
-                diskIcon = '';
-                typeBadge = `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 whitespace-nowrap"> Writeback (Write)</span>`;
-            }
-
-            const allocGb = (disk.ram_cache_mb / 1024).toFixed(1);
-
-            return `
-                <tr data-cache-id="${escapeHtml(disk.disk_id)}" class="hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40 transition-colors cursor-pointer">
-                    <td class="px-4 py-3">
-                        <div class="font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 break-words" title="${escapeHtml(disk.name)}">
-
-                            <span class="break-words">${escapeHtml(disk.name)}</span>
-                        </div>
-                        <div class="text-[11px] font-mono text-zinc-400 mt-0.5 break-words">${escapeHtml(disk.disk_id)}</div>
-                    </td>
-                    <td class="px-4 py-3">
-                        <div class="mb-0.5">${typeBadge}</div>
-                        <div class="text-[11px] font-mono font-medium text-zinc-700 dark:text-zinc-300 break-words" title="${escapeHtml(disk.path)}">${escapeHtml(formatDriveDisplay(disk.path))}</div>
-                    </td>
-                    <td class="px-4 py-3 font-mono">
-                        ${isOff
-                            ? `<div class="font-semibold text-zinc-400 dark:text-zinc-500 break-words">0 MB</div>
-                               <div class="text-[10px] text-zinc-400 break-words"> Nonaktif</div>`
-                            : `<div class="font-semibold text-zinc-900 dark:text-zinc-100 break-words">${disk.ram_cache_mb.toLocaleString()} MB</div>
-                               <div class="text-[11px] text-zinc-400 break-words">(${allocGb} GB)</div>`
-                        }
-                    </td>
-                    <td class="px-4 py-3 font-mono">
-                        ${isOff
-                            ? `<div class="text-zinc-400 dark:text-zinc-500 break-words">Direct Disk I/O</div>
-                               <div class="text-[10px] text-zinc-400 break-words">Tanpa Buffer</div>`
-                            : `<div class="text-zinc-800 dark:text-zinc-200 break-words">${(disk.used_cache_mb || 0).toLocaleString()} MB</div>
-                               <div class="text-[10px] text-zinc-400 break-words">${(disk.entry_count || 0).toLocaleString()} chunks</div>`
-                        }
-                    </td>
-                    <td class="px-4 py-3">
-                        ${isOff
-                            ? `<div class="flex items-center gap-1 mb-1">
-                                   <span class="font-mono text-xs text-zinc-400">-</span>
-                                   <span class="text-[9px] px-1 py-0.2 rounded border font-mono text-zinc-400 border-zinc-200 dark:border-zinc-800">DIRECT</span>
-                               </div>
-                               <div class="w-12 sm:w-16 xl:w-20 bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden border border-zinc-200 dark:border-zinc-700">
-                                   <div class="bg-zinc-300 dark:bg-zinc-700 h-1.5 rounded-full" style="width: 0%"></div>
-                               </div>`
-                            : `<div class="flex items-center gap-1 mb-1">
-                                   <span class="font-mono font-semibold text-xs text-zinc-900 dark:text-zinc-100">${hitRateStr}%</span>
-                                   <span class="text-[9px] px-1 py-0.2 rounded border font-mono ${badgeColor}">${isWriteback ? 'BUFFER' : 'RAM'}</span>
-                               </div>
-                               <div class="w-12 sm:w-16 xl:w-20 bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden border border-zinc-200 dark:border-zinc-700">
-                                   <div class="${barColor} h-1.5 rounded-full transition-all duration-300" style="width: ${hitRate}%"></div>
-                               </div>`
-                        }
-                    </td>
-                    <td class="px-4 py-3 font-mono text-[11px]">
-                        ${isOff
-                            ? `<div class="text-zinc-400 dark:text-zinc-500 break-words">Direct I/O</div>`
-                            : isWriteback
-                            ? `<div class="text-amber-600 dark:text-amber-400 font-medium break-words">Write Buffer</div>
-                               <div class="text-zinc-500 dark:text-zinc-400 break-words">Flush Otomatis</div>`
-                            : `<div class="text-emerald-600 dark:text-emerald-400 font-medium break-words">H: ${(disk.hit_count || 0).toLocaleString()}</div>
-                               <div class="text-zinc-500 dark:text-zinc-400 break-words">M: ${(disk.miss_count || 0).toLocaleString()}</div>`
-                        }
-                    </td>
-                </tr>
-            `;
-        }).join('');
-
-        tbody.querySelectorAll('tr[data-cache-id]').forEach(row => {
-            row.addEventListener('click', () => openCacheDetailModal(row.dataset.cacheId));
-        });
-
-    } catch (err) {
-        console.error('loadCacheStats error:', err);
-    }
-}
-
-function openCacheDetailModal(diskId) {
-    const disk = (currentCacheDisks || []).find(d => d.disk_id === diskId);
-    if (!disk) return;
-    const modal = document.getElementById('cache-detail-modal');
-    if (!modal) return;
-    document.getElementById('cache-detail-title').textContent = disk.name || 'Detail Cache';
-    document.getElementById('cache-detail-subtitle').textContent = disk.disk_id || '';
-    const isOff = !disk.ram_cache_mb || disk.ram_cache_mb === 0;
-    const rows = [
-        ['Tipe', disk.disk_type || '-'],
-        ['Path', formatDriveDisplay(disk.path) || '-'],
-        ['Alokasi RAM', isOff ? '0 MB' : (disk.ram_cache_mb || 0).toLocaleString() + ' MB'],
-        ['Terpakai', (disk.used_cache_mb || 0).toLocaleString() + ' MB'],
-        ['Hit Rate', Number(disk.hit_rate_pct || 0).toFixed(1) + '%'],
-        ['Hits / Miss', (disk.hit_count || 0).toLocaleString() + ' / ' + (disk.miss_count || 0).toLocaleString()],
-        ['Entry', (disk.entry_count || 0).toLocaleString() + ' chunks']
-    ];
-    document.getElementById('cache-detail-body').innerHTML = rows.map(r =>
-        '<div class="flex items-start justify-between gap-3 py-1.5 border-b border-zinc-100 dark:border-zinc-800/70"><span class="text-zinc-500 dark:text-zinc-400">' + r[0] + '</span><span class="font-mono text-zinc-900 dark:text-zinc-100 text-right break-all">' + escapeHtml(String(r[1])) + '</span></div>'
-    ).join('');
-    const edit = document.getElementById('cache-detail-edit');
-    const flush = document.getElementById('cache-detail-flush');
-    edit.onclick = () => { closeCacheDetailModal(); openEditCacheModal(disk.disk_id); };
-    flush.disabled = isOff;
-    flush.onclick = () => { if (!isOff) { closeCacheDetailModal(); clearDiskCache(disk.disk_id); } };
-    modal.style.display = 'flex';
-}
-
-function closeCacheDetailModal() {
-    const modal = document.getElementById('cache-detail-modal');
-    if (modal) modal.style.display = 'none';
-}
-
-function openEditCacheModal(diskId) {
-    const disk = currentCacheDisks.find(d => d.disk_id === diskId);
-    const modal = document.getElementById('modal-edit-cache');
-    if (!modal) return;
-
-    const currentMb = disk ? disk.ram_cache_mb : 0;
-    const name = disk ? disk.name : diskId;
-
-    document.getElementById('edit-cache-disk-id').value = diskId;
-    document.getElementById('edit-cache-disk-name').value = `${name} (${diskId})`;
-    document.getElementById('edit-cache-mb-input').value = (currentMb !== undefined && currentMb !== null) ? currentMb : 0;
-    document.getElementById('modal-edit-cache-title').textContent = `Ubah Alokasi RAM Cache: ${name}`;
-
-    modal.style.display = 'flex';
-}
-
-function closeEditCacheModal() {
-    const modal = document.getElementById('modal-edit-cache');
-    if (modal) modal.style.display = 'none';
-}
-
-function setPresetSize(preset) {
-    const input = document.getElementById('edit-cache-mb-input');
-    if (!input) return;
-
-    const map = {
-        '0M': 0,
-        '512M': 512,
-        '1G': 1024,
-        '2G': 2048,
-        '4G': 4096,
-        '8G': 8192,
-        '16G': 16384,
-    };
-    if (map[preset] !== undefined) {
-        input.value = map[preset];
-    }
-}
-
-async function submitEditCache(e) {
-    e.preventDefault();
-    const diskId = document.getElementById('edit-cache-disk-id').value;
-    const mbVal = parseInt(document.getElementById('edit-cache-mb-input').value, 10);
-
-    if (isNaN(mbVal) || mbVal < 0) {
-        showToast('Kapasitas RAM Cache tidak valid', 'error');
-        return;
-    }
-
-    try {
-        const res = await apiPost('/api/cache/config', {
-            disk_id: diskId,
-            ram_cache_mb: mbVal
-        });
-
-        if (res && res.status === 'ok') {
-            showToast(res.message || 'Alokasi RAM cache berhasil diubah!', 'success');
-            closeEditCacheModal();
-            await loadCacheStats();
-        } else {
-            showToast(res ? (res.error || res.message) : 'Gagal memperbarui konfigurasi cache', 'error');
-        }
-    } catch (err) {
-        showToast('Terjadi kesalahan saat menyimpan alokasi cache', 'error');
-    }
-}
-
-async function clearDiskCache(diskId) {
-    const targetLabel = diskId === 'all' ? 'seluruh cache server' : `cache untuk disk ${diskId}`;
-    if (!confirm(`Apakah Anda yakin ingin membersihkan (flush) ${targetLabel}?`)) {
-        return;
-    }
-
-    try {
-        showToast(`Membersihkan ${targetLabel}...`, 'info');
-        const res = await apiPost('/api/cache/clear', { disk_id: diskId });
-        if (res && res.status === 'ok') {
-            showToast(res.message || 'Cache berhasil dibersihkan!', 'success');
-            await loadCacheStats();
-        } else {
-            showToast('Gagal membersihkan cache', 'error');
-        }
-    } catch (err) {
-        showToast('Terjadi kesalahan saat membersihkan cache', 'error');
     }
 }

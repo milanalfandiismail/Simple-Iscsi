@@ -33,12 +33,12 @@ Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-lay
 - **Konfigurasi**: `src/config.rs` (`Config`: `server`, `gamedisk_target`, `gamedisk`, `windows`, `writeback`, `image_manager`, `dhcp`; `ClientsConfig` per-MAC). `config.toml` & `clients.toml` dibaca dari **working directory** proses dan auto-created saat missing. Template default di-embed via `include_str!` dari `assets/config.default.toml` — edit template lalu rebuild. `src/config_manager.rs` untuk baca/tulis/validasi + watcher reload otomatis (config/clients, debounce 300ms, reload gamedisk backend, restart DHCP/TFTP selektif, stop/start sesuai `dhcp.enabled`, muat `writeback_dirs` baru tanpa restart iSCSI).
 - **Storage/Backend**: `src/backend.rs` — abstraksi storage VHD & raw physical drive. `src/vhd.rs` — parser VHD Dynamic (Type 3) & Differencing (Type 4). `src/vhd_merge.rs` — merge/snapshot VHD. `src/fs_utils.rs` — helper filesystem.
 - **iSCSI/PDU**: `src/pdu/` — `mod.rs` (struktur BHS), `builder.rs` (response RFC 7143), `parser.rs` (decoder stream). `src/server.rs` — listener TCP iSCSI. `src/session/` — `mod.rs` (session context & router), `login.rs` (state machine Login Stage 0→1→3), `pdu_io.rs`, `data_in.rs` (framing Data-In), `scsi_handler.rs` (dispatcher & Data-Out slicer), `scsi_handler_gamedisk.rs`, `scsi_handler_imagedisk.rs`.
-- **SCSI layer**: `src/scsi_gamedisk.rs` (SPC-4/SBC-3 GameDisk: INQUIRY, VPD 0xB0 tanpa dukungan UNMAP/WRITE SAME, REPORT LUNS multi-LUN, READ/WRITE; opcode tak didukung → CHECK CONDITION 0x05/0x20/0x00), `src/scsi_imagedisk.rs` (handler Windows Boot Manager / ImageDisk; INQUIRY alloc_len = CDB[4], VPD 0xB0 tanpa UNMAP/WRITE SAME). `src/read_ahead.rs` — read-ahead 256KB.
+- **SCSI layer**: `src/scsi_gamedisk.rs` (SPC-4/SBC-3 GameDisk: INQUIRY, VPD 0xB0 tanpa dukungan UNMAP/WRITE SAME, REPORT LUNS multi-LUN, READ/WRITE; opcode tak didukung → CHECK CONDITION 0x05/0x20/0x00), `src/scsi_imagedisk.rs` (handler Windows Boot Manager / ImageDisk; INQUIRY alloc_len = CDB[4], VPD 0xB0 tanpa UNMAP/WRITE SAME). `src/cache/` (`page.rs`, `mod.rs`, `session.rs`) + `src/backend_cache.rs` — cache per-sesi 20 MB read + 20 MB write, page 64 KB, write-back flush 16 MB/FUA/SYNC/idle/close, semua disk normal; SuperClient dikecualikan.
 - **Writeback**: `src/writeback_gamedisk.rs` (VHD dynamic 2 MB block overlay, file persisten `<ip>-G.vhd`/`<ip>-G-<lun>.vhd`), `src/writeback_imagedisk.rs` (child VHD differencing 2 MB block persisten `<ip>-<target_suffix>.vhd`, fallback child VHD untuk base differencing), `src/writeback_super.rs` (`_super.vhd`). Base VHD selalu read-only; tidak ada `.bin`; writeback size cap sengaja tidak ditegakkan (field config tetap ada).
 - **Netboot**: `src/netboot/` — `dhcp.rs` (DHCP server + opsi SANBOOT/iBFT/BINL), `dhcp_packet.rs` (parser/serializer BOOTP/DHCP), `tftp.rs` (TFTP server), `mod.rs`.
-- **Stats & cache**: `src/stats.rs` — `ServerStats` (counter byte `gamedisk_*` & `imagedisk_*`, SSE). `src/read_ahead.rs`, `src/api/routes_cache.rs` — konfigurasi/clear cache runtime.
-- **API HTTP**: `src/server_api.rs` — router HTTP hand-rolled (bind API dashboard); endpoint baru ditambah di sini plus `src/api/`. Submodul: `src/api/mod.rs`, `routes_cache.rs`, `routes_client.rs`, `routes_disk.rs`, `routes_logs.rs`, `routes_stats.rs`, `routes_tftp.rs`, `routes_vhd.rs`, `static_files.rs`.
-- **Endpoint utama** (`src/server_api.rs`): `GET/POST /api/cache/*`, `GET /api/stats`, `GET /api/logs`, `GET/POST /api/services/{status,restart,stop,start}`, `GET/POST /api/config`, `/api/config/json`, `GET/POST /api/clients`, `/api/clients/json`, `POST /api/clients/autofix`, `GET /api/system/{drives,logical_drives_detail,network_interfaces,tftp_folders,tftp_root,vhds}`, `POST /api/system/{tftp_folders/pick,tftp_folders/create,tftp_folders/delete,select_vhd}`, `GET /api/vhd`, `/api/vhd/backups`, `POST /api/vhd/{restore,merge}`, `GET /api/vhd/merge_status`, `GET /api/superclient/status`, `POST /api/superclient/{set,commit,discard}`, `GET /api/dhcp/leases`, `/api/tftp/files`, `/api/tftp/read`, `POST /api/tftp/write`, `GET /api/writeback/files`, `POST /api/writeback/clear` (`{ip}` atau `{file_path}`); non-`/api/` disajikan `src/api/static_files.rs`.
+- **Stats & cache**: `src/stats.rs` — `ServerStats` (counter byte `gamedisk_*` & `imagedisk_*`, SSE). Cache per-sesi di `src/cache/session.rs` (`SessionCache`, `PageCache`) dan dilampirkan ke `Backend` oleh `src/backend_cache.rs`; tidak ada endpoint cache runtime.
+- **API HTTP**: `src/server_api.rs` — router HTTP hand-rolled (bind API dashboard); endpoint baru ditambah di sini plus `src/api/`. Submodul: `src/api/mod.rs`, `routes_client.rs`, `routes_disk.rs`, `routes_logs.rs`, `routes_stats.rs`, `routes_tftp.rs`, `routes_vhd.rs`, `static_files.rs`.
+- **Endpoint utama** (`src/server_api.rs`): `GET /api/stats`, `GET /api/logs`, `GET/POST /api/services/{status,restart,stop,start}`, `GET/POST /api/config`, `/api/config/json`, `GET/POST /api/clients`, `/api/clients/json`, `POST /api/clients/autofix`, `GET /api/system/{drives,logical_drives_detail,network_interfaces,tftp_folders,tftp_root,vhds}`, `POST /api/system/{tftp_folders/pick,tftp_folders/create,tftp_folders/delete,select_vhd}`, `GET /api/vhd`, `/api/vhd/backups`, `POST /api/vhd/{restore,merge}`, `GET /api/vhd/merge_status`, `GET /api/superclient/status`, `POST /api/superclient/{set,commit,discard}`, `GET /api/dhcp/leases`, `/api/tftp/files`, `/api/tftp/read`, `POST /api/tftp/write`, `GET /api/writeback/files`, `POST /api/writeback/clear` (`{ip}` atau `{file_path}`); non-`/api/` disajikan `src/api/static_files.rs`.
 - **Service/Windows**: `src/service_manager.rs` — kontrol service Windows, `src/tray.rs` — Win32 tray, `src/native_picker.rs` — rfd dialog + topmost watcher. `src/cli.rs` — `--commit` / `--discard` / `--restore[-list]` / `--reload` (VHD commit/discard/restore & config reload).
 - **Log**: `server.log` ditulis **di samping exe** (bukan cwd), rotasi 512 KB × 3. Release build `windows_subsystem = "windows"` (tanpa console). Log policy: hanya INFO penting (service start/stop/restart, client connect/disconnect, VHD create/delete) + WARN/ERROR; jangan log lease DHCP, transfer TFTP, SCSI block, parameter login, dump config, ringkasan stats.
 
@@ -84,7 +84,7 @@ Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-lay
 - `src/session/`: `mod.rs` (session context + state router), `login.rs` (state machine Login Stage 0→1→3), `pdu_io.rs` (I/O PDU), `data_in.rs` (framing Data-In), `scsi_handler.rs` (dispatcher + Data-Out slicer), `scsi_handler_gamedisk.rs`, `scsi_handler_imagedisk.rs`.
 - `src/pdu/`: `mod.rs` (BHS), `builder.rs` (response), `parser.rs` (decoder), `imagedisk.rs`.
 - `src/scsi_gamedisk.rs`, `src/scsi_imagedisk.rs`: emulasi SCSI SPC-4/SBC-3, VPD 0xB0, REPORT LUNS, READ/WRITE.
-- `src/read_ahead.rs`: read-ahead 256KB.
+- `src/cache/` (`page.rs`, `mod.rs`, `session.rs`), `src/backend_cache.rs`: cache per-sesi 20 MB read + 20 MB write untuk semua disk normal; page 64 KB; flush threshold 16 MB dirty; FUA/SYNC/idle/close flush; key `(disk_id, page_idx)`; SuperClient dikecualikan.
 
 #### C. Storage, VHD, Writeback
 - `src/backend.rs`: abstraksi VHD & raw `\\.\PhysicalDriveN` / volume.
@@ -101,7 +101,6 @@ Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-lay
 #### E. HTTP API & Dashboard Backend
 - `src/server_api.rs`: router HTTP hand-rolled, guard & dispatch endpoint.
 - `src/api/mod.rs`: registrasi submodul route.
-- `src/api/routes_cache.rs`: `GET /api/cache/stats`, `POST /api/cache/clear`, `POST /api/cache/config`.
 - `src/api/routes_client.rs`: CRUD & autofix klien (`clients.toml`).
 - `src/api/routes_disk.rs`: drives, logical drives, VHD, network interfaces.
 - `src/api/routes_logs.rs`: `GET /api/logs`.
@@ -126,7 +125,7 @@ Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-lay
 
 | Domain Fitur | Backend Rust | UI / Aset |
 |---|---|---|
-| Cache runtime | `src/api/routes_cache.rs`, `src/read_ahead.rs`, `src/stats.rs` | `assets/ui/index.js` |
+| Cache per-sesi | `src/cache/*`, `src/backend_cache.rs`, `src/backend.rs`, `src/session/mod.rs` | — |
 | Stats & SSE | `src/api/routes_stats.rs`, `src/stats.rs` | `assets/ui/index.js` |
 | Klien & DHCP | `src/api/routes_client.rs`, `src/netboot/dhcp.rs`, `src/config.rs` | `assets/ui/index.js` |
 | TFTP & iPXE | `src/netboot/tftp.rs`, `src/api/routes_tftp.rs`, `src/netboot/dhcp.rs` | `pxe/` |
@@ -185,7 +184,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 - **Setelah mengedit**: validasi sintaks dan jalankan test terkait.
 
 ### 4. Konteks Khusus Simple-Iscsi
-- **Backend**: Rust (tokio, dashmap, parking_lot, tracing, serde, toml, moka, rfd).
+- **Backend**: Rust (tokio, dashmap, parking_lot, tracing, serde, toml, rfd).
 - **Frontend**: Vanilla JS + Tailwind CLI; tanpa bundler runtime.
 - **Config**: `config.toml` (dibaca dari cwd, template embedded di `assets/config.default.toml`); `clients.toml` per-MAC; `clients.toml.example`.
 - **Single Source of Version**: `Cargo.toml`.

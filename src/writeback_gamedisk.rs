@@ -71,7 +71,6 @@ impl GameDiskWriteback {
             &vendor,
             &product,
             &rev,
-            None,
         )?;
         Ok(Self {
             backend: Arc::new(overlay),
@@ -109,7 +108,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let base_path = dir.join("base.vhd");
         VhdBackend::create_dynamic(base_path.to_str().unwrap(), 8 * 1024 * 1024, VHD_BLOCK_SIZE).unwrap();
-        let base = Arc::new(Backend::new_vhd_with_shared_cache(base_path.to_str().unwrap(), 512, "Base", "Disk", "1.0", None).unwrap());
+        let base = Arc::new(Backend::new_vhd(base_path.to_str().unwrap(), 512, "Base", "Disk", "1.0").unwrap());
         let dirs = vec![dir.to_str().unwrap().to_string()];
         let wb = GameDiskWriteback::new(&dirs, "192.168.180.16", "gamedisk_lun0", base, 0, false, 0).unwrap();
         let mut written = vec![0u8; 512];
@@ -118,7 +117,7 @@ mod tests {
         drop(wb);
         assert!(!dir.join("x.bin").exists());
         assert!(!fs::read_dir(&dir).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().ends_with(".bin")));
-        let base2 = Arc::new(Backend::new_vhd_with_shared_cache(base_path.to_str().unwrap(), 512, "Base", "Disk", "1.0", None).unwrap());
+        let base2 = Arc::new(Backend::new_vhd(base_path.to_str().unwrap(), 512, "Base", "Disk", "1.0").unwrap());
         let wb2 = GameDiskWriteback::new(&dirs, "192.168.180.16", "gamedisk_lun0", base2, 0, false, 0).unwrap();
         let mut got = vec![0u8; 512];
         wb2.backend().read_blocks(0, 1, &mut got).unwrap();

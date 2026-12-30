@@ -1,4 +1,5 @@
 use crate::backend::Backend;
+use crate::cache::SessionCache;
 use crate::writeback_gamedisk::GameDiskWriteback;
 use crate::writeback_imagedisk;
 use crate::stats::ServerStats;
@@ -98,6 +99,7 @@ pub struct SessionContext {
     pub throttle_window_start: AtomicU64,
     pub throttle_bytes_this_window: AtomicU64,
     pub write_lock: Arc<tokio::sync::Mutex<()>>,
+    pub cache: Arc<SessionCache>,
     pub tx: mpsc::Sender<WriterMessage>,
 }
 
@@ -300,6 +302,9 @@ impl Session {
         let (mut read_half, mut write_half) = stream.into_split();
         let (tx, mut rx) = mpsc::channel::<WriterMessage>(1024);
 
+        let cache = Arc::new(SessionCache::new());
+        crate::backend_cache::attach_session_cache(&backends, &cache, is_super);
+
         let context = Arc::new(SessionContext {
             client_ip,
             peer_addr,
@@ -317,6 +322,7 @@ impl Session {
             throttle_window_start,
             throttle_bytes_this_window,
             write_lock: Arc::new(tokio::sync::Mutex::new(())),
+            cache,
             tx,
         });
         context.stats.record_session_start(&context.client_ip);
@@ -338,6 +344,27 @@ impl Session {
                     }
                 } else {
                     break;
+                }
+            }
+        });
+
+        let idle_context = Arc::downgrade(&context);
+        let idle_handle = tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(1));
+            loop {
+                ticker.tick().await;
+                let Some(ctx) = idle_context.upgrade() else { break; };
+                if !ctx.cache.should_idle_flush() {
+                    continue;
+                }
+                let guard = ctx.write_lock.clone().lock_owned().await;
+                let backends = ctx.backends.clone();
+                let res = tokio::task::spawn_blocking(move || {
+                    let _guard = guard;
+                    crate::backend_cache::flush_backends(&backends)
+                }).await;
+                if let Ok(Err(e)) = res {
+                    error!("Idle flush cache gagal: {}", e);
                 }
             }
         });
@@ -453,18 +480,29 @@ impl Session {
             Ok(())
         }.await;
 
-        drop(context_reader); // Lepaskan referensi reader agar SessionContext bisa di-drop dan cache unwrap berhasil
+        drop(context_reader);
 
         if let Err(e) = loop_result {
             info!("Session error atau terputus: {}", e);
         }
 
-        // Wait for writer task to finish processing any pending packets
+        idle_handle.abort();
+        let _ = idle_handle.await;
+        let flush_guard = context.write_lock.clone().lock_owned().await;
+        let flush_backends = context.backends.clone();
+        let flush_res = tokio::task::spawn_blocking(move || {
+            let _guard = flush_guard;
+            crate::backend_cache::flush_backends(&flush_backends)
+        }).await;
+        if let Ok(Err(e)) = flush_res {
+            error!("Gagal flush cache sesi: {}", e);
+        }
+
         let sess_read = context.stats.bytes_read.load(std::sync::atomic::Ordering::Relaxed).saturating_sub(sess_read0);
         let sess_write = context.stats.bytes_written.load(std::sync::atomic::Ordering::Relaxed).saturating_sub(sess_write0);
         let sess_secs = sess_t0.elapsed().as_secs();
 
-        drop(context); // Drop the last sender in this thread to notify the receiver
+        drop(context);
         let _ = writer_handle.await;
 
         info!("Sesi selesai: durasi={}s read={:.1}MB write={:.2}MB",

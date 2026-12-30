@@ -1,33 +1,12 @@
 //! Writeback ImageDisk: child VHD persisten per client (base VHD tetap read-only).
 use crate::backend::Backend;
 use crate::config::Config;
-use crate::read_ahead::ReadAheadCache;
 use crate::writeback_super;
 use crate::vhd::VhdBackend;
-use dashmap::DashMap;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use tracing::{error, info, warn};
-
-pub static IMAGE_CACHE_REGISTRY: OnceLock<DashMap<String, Arc<ReadAheadCache>>> = OnceLock::new();
-
-pub fn get_image_cache_registry() -> &'static DashMap<String, Arc<ReadAheadCache>> {
-    IMAGE_CACHE_REGISTRY.get_or_init(DashMap::new)
-}
-
-pub fn get_or_create_image_cache(base_path: &str, ram_cache_mb: u64) -> Option<Arc<ReadAheadCache>> {
-    if ram_cache_mb == 0 { return None; }
-    let key = Path::new(base_path).canonicalize()
-        .map(|p| p.to_string_lossy().to_lowercase())
-        .unwrap_or_else(|_| base_path.to_lowercase());
-    let registry = get_image_cache_registry();
-    if let Some(existing) = registry.get(&key) { return Some(Arc::clone(&existing)); }
-    let new_cache = ReadAheadCache::new_mb(ram_cache_mb, 256 * 1024)?;
-    let arc_cache = Arc::new(new_cache);
-    registry.insert(key, Arc::clone(&arc_cache));
-    Some(arc_cache)
-}
 
 pub struct ChildVhdResult {
     pub backend: Arc<Backend>,
@@ -95,7 +74,7 @@ pub fn init_child_vhd(config: &Config, client_ip: &str, target_suffix: &str, is_
     if is_super {
         let super_path = writeback_super::get_super_path(config, target_suffix);
         writeback_super::init_super_vhd(&base_path, &super_path)?;
-        let backend = Backend::new_vhd_diff_with_shared_cache(&super_path, &base_path, block_size, &vendor, &product, &rev, None)?;
+        let backend = Backend::new_vhd_diff(&super_path, &base_path, block_size, &vendor, &product, &rev)?;
         info!("Super VHD siap: {}", super_path);
         return Ok(ChildVhdResult { backend: Arc::new(backend), writeback_path: Some(super_path) });
     }
@@ -104,7 +83,7 @@ pub fn init_child_vhd(config: &Config, client_ip: &str, target_suffix: &str, is_
     let child_path = Path::new(&dir).join(format!("{}-{}.vhd", safe_name(client_ip), safe_name(target_suffix)));
     let child_str = child_path.to_string_lossy().to_string();
     ensure_child(&base_path, &child_str).map_err(|e| { error!("Gagal menyiapkan child VHD {}: {}", child_str, e); e })?;
-    let backend = Backend::new_vhd_diff_with_shared_cache(&child_str, &base_path, block_size, &vendor, &product, &rev, None)?;
+    let backend = Backend::new_vhd_diff(&child_str, &base_path, block_size, &vendor, &product, &rev)?;
     info!("ImageDisk writeback VHD: {} (base: {})", child_str, base_path);
     Ok(ChildVhdResult { backend: Arc::new(backend), writeback_path: Some(child_str) })
 }
@@ -128,7 +107,7 @@ mod tests {
         config.windows = Some(crate::config::WindowsConfig {
             target_iqn_prefix: "iqn.win:".into(), vhd_dir: dir.to_string_lossy().to_string(), block_size: 512,
             vendor_id: "NATIVE".into(), product_id: "NativeDisk".into(), product_revision: "1.00".into(),
-            discovery: false, super_client_ip: "".into(), super_client_action: "".into(), ram_cache_mb: Some(0), client_cache_enabled: false,
+            discovery: false, super_client_ip: "".into(), super_client_action: "".into(), client_cache_enabled: false,
         });
         let mut map = std::collections::HashMap::new();
         map.insert("w11".to_string(), base.to_string_lossy().to_string());
