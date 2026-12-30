@@ -15,6 +15,32 @@ const TFTP_OP_DATA: u16 = 3;
 const TFTP_OP_ACK: u16 = 4;
 const TFTP_OP_ERROR: u16 = 5;
 const TFTP_OP_OACK: u16 = 6;
+const SOCKET_BUF_SIZE: usize = 1024 * 1024;
+const MAX_WINDOW: usize = 32;
+
+fn apply_socket_buffers(sock: &Socket) {
+    let _ = sock.set_recv_buffer_size(SOCKET_BUF_SIZE);
+    let _ = sock.set_send_buffer_size(SOCKET_BUF_SIZE);
+}
+
+fn bind_transfer_socket(bind_ip: &str) -> std::io::Result<UdpSocket> {
+    let addr: SocketAddr = format!("{}:0", bind_ip).parse().map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+    let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+    apply_socket_buffers(&sock);
+    sock.set_nonblocking(true)?;
+    sock.bind(&addr.into())?;
+    UdpSocket::from_std(sock.into())
+}
+
+fn match_ack(wire: u16, last_acked: u64, last_sent: u64) -> Option<u64> {
+    if last_sent < last_acked { return None; }
+    for count in last_acked..=last_sent {
+        if (count as u16) == wire {
+            return Some(count);
+        }
+    }
+    None
+}
 
 pub struct TftpServer {
     config: SharedConfig,
@@ -27,6 +53,7 @@ impl TftpServer {
         let addr: std::net::SocketAddr = SocketAddrV4::new(std::net::Ipv4Addr::UNSPECIFIED, TFTP_PORT).into();
         let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
         sock.set_reuse_address(true)?;
+        apply_socket_buffers(&sock);
         sock.bind(&addr.into())?;
         sock.set_nonblocking(true)?;
         let socket = UdpSocket::from_std(sock.into())?;
@@ -132,7 +159,7 @@ impl TftpServer {
             options.push((key, val));
         }
 
-        info!("TFTP RRQ dari {}: meminta file '{}' ({} options)", addr, filename, options.len());
+        debug!("TFTP RRQ dari {}: meminta file '{}' ({} options)", addr, filename, options.len());
 
         // Path Sanitization
         if filename.contains("..") {
@@ -161,17 +188,16 @@ impl TftpServer {
 
     async fn transfer_file(config: &SharedConfig, client_addr: SocketAddr, file_data: Vec<u8>, options: Vec<(String, String)>) {
         let bind_ip = config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
-        let bind_addr = format!("{}:0", bind_ip);
-        
-        let socket = match UdpSocket::bind(&bind_addr).await {
+        let socket = match bind_transfer_socket(&bind_ip) {
             Ok(s) => s,
             Err(e) => {
-                error!("Gagal bind ephemeral port untuk TFTP di {}: {}", bind_addr, e);
+                error!("Gagal bind ephemeral port untuk TFTP di {}: {}", bind_ip, e);
                 return;
             }
         };
 
         let mut blksize: usize = 512;
+        let mut windowsize: usize = 1;
         let mut send_oack = false;
         let mut oack_packet = BytesMut::with_capacity(512);
         oack_packet.put_u16(TFTP_OP_OACK);
@@ -190,30 +216,33 @@ impl TftpServer {
                 oack_packet.put_slice(b"tsize\0");
                 oack_packet.put_slice(file_data.len().to_string().as_bytes());
                 oack_packet.put_u8(0);
+            } else if opt == "windowsize" {
+                if let Ok(size) = val.parse::<usize>() {
+                    windowsize = size.clamp(1, MAX_WINDOW);
+                    send_oack = true;
+                    oack_packet.put_slice(b"windowsize\0");
+                    oack_packet.put_slice(windowsize.to_string().as_bytes());
+                    oack_packet.put_u8(0);
+                }
             }
         }
 
-        let mut recv_buf = vec![0u8; blksize + 100]; // Buffer for receiving ACKs
+        let mut recv_buf = vec![0u8; blksize + 100];
 
-        // Jika ada opsi, kirim OACK dan tunggu ACK(0)
         if send_oack {
             let mut retries = 0;
             let mut acked = false;
-
             while retries < 3 && !acked {
                 if let Err(e) = socket.send_to(&oack_packet, client_addr).await {
                     error!("Gagal mengirim TFTP OACK: {}", e);
                     return;
                 }
-
                 let timeout = tokio::time::timeout(std::time::Duration::from_secs(2), socket.recv_from(&mut recv_buf)).await;
                 match timeout {
                     Ok(Ok((len, peer_addr))) => {
                         if peer_addr == client_addr && len >= 4 {
-                            let mut ack_buf = &recv_buf[..len];
-                            let ack_op = ack_buf.get_u16();
-                            let ack_block = ack_buf.get_u16();
-
+                            let ack_op = u16::from_be_bytes([recv_buf[0], recv_buf[1]]);
+                            let ack_block = u16::from_be_bytes([recv_buf[2], recv_buf[3]]);
                             if ack_op == TFTP_OP_ACK && ack_block == 0 {
                                 acked = true;
                             } else if ack_op == TFTP_OP_ERROR {
@@ -235,64 +264,64 @@ impl TftpServer {
             }
         }
 
-        let mut block_num: u16 = 1;
-        let mut offset = 0;
+        let total_blocks = if file_data.is_empty() { 1 } else { (file_data.len() + blksize - 1) / blksize } as u64;
+        let mut last_acked: u64 = 0;
+        let mut next_send: u64 = 1;
+        let mut retries = 0;
+        let mut packet = vec![0u8; blksize + 4];
+        packet[0..2].copy_from_slice(&TFTP_OP_DATA.to_be_bytes());
 
         loop {
-            let end = std::cmp::min(offset + blksize, file_data.len());
-            let chunk = &file_data[offset..end];
-
-            let mut packet = BytesMut::with_capacity(blksize + 4);
-            packet.put_u16(TFTP_OP_DATA);
-            packet.put_u16(block_num);
-            packet.put_slice(chunk);
-
-            let mut retries = 0;
-            let mut acked = false;
-
-            while retries < 3 && !acked {
-                if let Err(e) = socket.send_to(&packet, client_addr).await {
-                    error!("Gagal mengirim TFTP DATA blok {}: {}", block_num, e);
+            while next_send <= total_blocks && next_send <= last_acked + windowsize as u64 {
+                let idx = (next_send - 1) as usize;
+                let start = idx * blksize;
+                let end = std::cmp::min(start + blksize, file_data.len());
+                let chunk = &file_data[start..end];
+                let wire = (next_send & 0xFFFF) as u16;
+                packet[2..4].copy_from_slice(&wire.to_be_bytes());
+                packet[4..4 + chunk.len()].copy_from_slice(chunk);
+                if let Err(e) = socket.send_to(&packet[..4 + chunk.len()], client_addr).await {
+                    error!("Gagal mengirim TFTP DATA blok {}: {}", wire, e);
                     return;
                 }
+                next_send += 1;
+            }
 
-                let timeout = tokio::time::timeout(std::time::Duration::from_secs(2), socket.recv_from(&mut recv_buf)).await;
-                
-                match timeout {
-                    Ok(Ok((len, peer_addr))) => {
-                        if peer_addr == client_addr && len >= 4 {
-                            let mut ack_buf = &recv_buf[..len];
-                            let ack_op = ack_buf.get_u16();
-                            let ack_block = ack_buf.get_u16();
-
-                            if ack_op == TFTP_OP_ACK && ack_block == block_num {
-                                acked = true;
-                            } else if ack_op == TFTP_OP_ERROR {
-                                error!("TFTP client mengirim Error: kode {}", ack_block);
-                                return;
+            let timeout = tokio::time::timeout(std::time::Duration::from_secs(2), socket.recv_from(&mut recv_buf)).await;
+            match timeout {
+                Ok(Ok((len, peer_addr))) => {
+                    if peer_addr == client_addr && len >= 4 {
+                        let ack_op = u16::from_be_bytes([recv_buf[0], recv_buf[1]]);
+                        let ack_block = u16::from_be_bytes([recv_buf[2], recv_buf[3]]);
+                        if ack_op == TFTP_OP_ACK {
+                            let last_sent = next_send.saturating_sub(1);
+                            if let Some(count) = match_ack(ack_block, last_acked, last_sent) {
+                                if count > last_acked {
+                                    last_acked = count;
+                                    retries = 0;
+                                }
+                                if last_acked >= total_blocks {
+                                    debug!("TFTP transfer selesai ke {} (Total: {} bytes)", client_addr, file_data.len());
+                                    return;
+                                }
                             }
+                        } else if ack_op == TFTP_OP_ERROR {
+                            error!("TFTP client mengirim Error: kode {}", ack_block);
+                            return;
                         }
                     }
-                    Ok(Err(e)) => error!("TFTP Socket error: {}", e),
-                    Err(_) => {
-                        warn!("TFTP ACK timeout untuk blok {}, retry...", block_num);
-                        retries += 1;
+                }
+                Ok(Err(e)) => error!("TFTP Socket error: {}", e),
+                Err(_) => {
+                    retries += 1;
+                    if retries > 3 {
+                        error!("TFTP transfer gagal (timeout) ke {}", client_addr);
+                        return;
                     }
+                    warn!("TFTP ACK timeout untuk blok {}, retry...", next_send.saturating_sub(1));
+                    next_send = last_acked + 1;
                 }
             }
-
-            if !acked {
-                error!("TFTP transfer gagal (timeout) ke {}", client_addr);
-                return;
-            }
-
-            if chunk.len() < blksize {
-                info!("TFTP transfer selesai ke {} (Total: {} bytes)", client_addr, file_data.len());
-                break;
-            }
-
-            block_num = block_num.wrapping_add(1);
-            offset += blksize;
         }
     }
 

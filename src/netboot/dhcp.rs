@@ -12,6 +12,13 @@ use crate::config_manager::SharedConfig;
 
 use crate::netboot::dhcp_packet::*;
 
+const SOCKET_BUF_SIZE: usize = 1024 * 1024;
+
+fn apply_socket_buffers(sock: &Socket) {
+    let _ = sock.set_recv_buffer_size(SOCKET_BUF_SIZE);
+    let _ = sock.set_send_buffer_size(SOCKET_BUF_SIZE);
+}
+
 fn find_free_ip(start: Ipv4Addr, end: Ipv4Addr, used: &HashSet<Ipv4Addr>) -> Option<Ipv4Addr> {
     let start_u32 = u32::from_be_bytes(start.octets());
     let end_u32 = u32::from_be_bytes(end.octets());
@@ -172,6 +179,7 @@ impl DhcpServer {
         let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
         sock.set_reuse_address(true)?;
         sock.set_broadcast(true)?;
+        apply_socket_buffers(&sock);
         sock.bind(&addr.into())?;
         sock.set_nonblocking(true)?;
         let socket = UdpSocket::from_std(sock.into())?;
@@ -188,6 +196,7 @@ impl DhcpServer {
             let sock2 = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
             sock2.set_reuse_address(true)?;
             sock2.set_broadcast(true)?;
+            apply_socket_buffers(&sock2);
             let sender_addr: std::net::SocketAddr = SocketAddrV4::new(server_addr, DHCP_SERVER_PORT).into();
             match sock2.bind(&sender_addr.into()) {
                 Ok(_) => {
@@ -490,10 +499,10 @@ impl DhcpServer {
 
         match msg_type {
             DhcpMessageType::Discover => {
-                self.send_offer(req, mac, bootfile, client_conf.as_ref()).await;
+                self.send_offer(req, mac, &bootfile, client_conf.as_ref()).await;
             }
             DhcpMessageType::Request => {
-                self.send_ack(req, mac, bootfile, client_conf.as_ref()).await;
+                self.send_ack(req, mac, &bootfile, client_conf.as_ref()).await;
             }
             _ => {
                 debug!("Mengabaikan tipe DHCP: {:?}", msg_type);
@@ -501,37 +510,25 @@ impl DhcpServer {
         }
     }
 
-    async fn send_offer(&self, req: DhcpPacket, mac: [u8; 6], bootfile: String, client_conf: Option<&ClientConfig>) {
+    async fn send_offer(&self, req: DhcpPacket, mac: [u8; 6], bootfile: &str, client_conf: Option<&ClientConfig>) {
         let yiaddr = self.allocate_ip(&mac, client_conf).await;
-        self.send_reply(req, mac, DhcpMessageType::Offer, yiaddr, bootfile, client_conf.cloned()).await;
+        self.send_reply(req, mac, DhcpMessageType::Offer, yiaddr, bootfile, client_conf).await;
     }
 
-    async fn send_ack(&self, req: DhcpPacket, mac: [u8; 6], bootfile: String, client_conf: Option<&ClientConfig>) {
+    async fn send_ack(&self, req: DhcpPacket, mac: [u8; 6], bootfile: &str, client_conf: Option<&ClientConfig>) {
         let yiaddr = self.allocate_ip(&mac, client_conf).await;
-        self.send_reply(req, mac, DhcpMessageType::Ack, yiaddr, bootfile, client_conf.cloned()).await;
+        self.send_reply(req, mac, DhcpMessageType::Ack, yiaddr, bootfile, client_conf).await;
     }
 
-    async fn send_reply(&self, req: DhcpPacket, _mac: [u8; 6], msg_type: DhcpMessageType, yiaddr: Ipv4Addr, bootfile: String, client_conf: Option<ClientConfig>) {
+    async fn send_reply(&self, req: DhcpPacket, _mac: [u8; 6], msg_type: DhcpMessageType, yiaddr: Ipv4Addr, bootfile: &str, client_conf: Option<&ClientConfig>) {
         let mut file_buf = [0u8; 128];
         let bytes = bootfile.as_bytes();
         let len = std::cmp::min(bytes.len(), 127);
         file_buf[..len].copy_from_slice(&bytes[..len]);
 
         let global_next = self.config.read().dhcp.as_ref().map(|d| d.next_server.clone()).unwrap_or_default();
-        let (tftp_server_ip_str, iscsi_server_str) = resolve_boot_servers(&global_next, client_conf.as_ref());
+        let (tftp_server_ip_str, iscsi_server_str) = resolve_boot_servers(&global_next, client_conf);
         let tftp_server_ip = Ipv4Addr::from_str(&tftp_server_ip_str).unwrap_or(Ipv4Addr::UNSPECIFIED);
-        // TFTP Server IP — Source of truth harus selalu dari [dhcp].next_server di config.toml
-        let tftp_server_ip_str = self.config.read().dhcp.as_ref()
-            .map(|d| d.next_server.clone())
-            .unwrap_or_else(|| "127.0.0.1".to_string());
-        let tftp_server_ip = Ipv4Addr::from_str(&tftp_server_ip_str).unwrap_or(Ipv4Addr::UNSPECIFIED);
-
-        // iSCSI Target Server IP — Boleh dialokasikan per-klien (misal multi-NIC / auto-allocating boot server),
-        // atau fallback ke tftp_server_ip_str jika klien tidak mengatur next_server khusus.
-        let iscsi_server_str = client_conf.as_ref()
-            .and_then(|c| c.next_server.clone())
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| tftp_server_ip_str.clone());
 
         let mut resp = DhcpPacket {
             op: 2, // Reply
@@ -573,7 +570,7 @@ impl DhcpServer {
         let subnet = Ipv4Addr::from_str(&subnet_str).unwrap_or(Ipv4Addr::new(255, 255, 255, 0));
         resp.options.insert(1, subnet.octets().to_vec());
 
-        let router_str = client_conf.as_ref()
+        let router_str = client_conf
             .and_then(|c| c.gateway.clone())
             .unwrap_or_else(|| self.config.read().dhcp.as_ref().unwrap().router.clone());
         let router = Ipv4Addr::from_str(&router_str).unwrap_or(Ipv4Addr::UNSPECIFIED);
@@ -584,10 +581,10 @@ impl DhcpServer {
         let is_super_client = self.config.read().windows.as_ref().map_or(false, |w| {
             !w.super_client_ip.is_empty() && (
                 w.super_client_ip == yiaddr.to_string()
-                || client_conf.as_ref().map_or(false, |c| c.ip == w.super_client_ip)
+                || client_conf.map_or(false, |c| c.ip == w.super_client_ip)
             )
         });
-        if is_super_client && client_conf.as_ref().map_or(false, |c| c.cache_enabled) {
+        if is_super_client && client_conf.map_or(false, |c| c.cache_enabled) {
             info!("Super Client terdeteksi untuk IP {} — CCacheX client cache dinonaktifkan otomatis (direct I/O)", yiaddr);
         }
 
@@ -603,7 +600,7 @@ impl DhcpServer {
             });
         resp.options.insert(12, hostname.as_bytes().to_vec());
 
-        let dns_str = client_conf.as_ref()
+        let dns_str = client_conf
             .and_then(|c| c.dns.clone())
             .unwrap_or_else(|| self.config.read().dhcp.as_ref().unwrap().dns.clone());
         let dns = Ipv4Addr::from_str(&dns_str).unwrap_or(Ipv4Addr::UNSPECIFIED);
@@ -631,7 +628,7 @@ impl DhcpServer {
         resp.options.insert(168, iscsi_server_str.as_bytes().to_vec());
 
         // Option 169: iSCSI Target IQN (iPXE reads as ${169})
-        let image_name = client_conf.as_ref()
+        let image_name = client_conf
             .and_then(|c| c.image_manager.clone())
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| {
@@ -646,7 +643,7 @@ impl DhcpServer {
             image_name.clone()
         };
         // CCBootPNPX.sys memvalidasi s[len-4]==':' dan s[len-3]=='0'.
-        let iscsi_iqn = with_ccboot_suffix(&iscsi_iqn_base, client_conf.as_ref());
+        let iscsi_iqn = with_ccboot_suffix(&iscsi_iqn_base, client_conf);
         resp.options.insert(169, iscsi_iqn.as_bytes().to_vec());
 
         // Option 17: Root-Path (RFC 4173 iSCSI root path standard with configured port)
@@ -695,15 +692,24 @@ impl DhcpServer {
             }
         };
 
-        if let Err(e) = self.sender.send_to(&packet, dest).await {
-            error!("Gagal mengirim DHCP Reply ke {}: {}", dest, e);
-        } else {
-            // Also send to global broadcast as fallback (for multi-homed setups)
-            let backup_dest = SocketAddrV4::new(Ipv4Addr::BROADCAST, DHCP_CLIENT_PORT);
-            if dest.ip() != &Ipv4Addr::BROADCAST {
-                let _ = self.sender.send_to(&packet, backup_dest).await;
+        let backup_dest = SocketAddrV4::new(Ipv4Addr::BROADCAST, DHCP_CLIENT_PORT);
+        match self.sender.try_send_to(&packet, dest.into()) {
+            Ok(_) => {
+                if dest.ip() != &Ipv4Addr::BROADCAST {
+                    let _ = self.sender.try_send_to(&packet, backup_dest.into());
+                }
             }
-            // info!("Sukses mengirim {:?} ke {} (Bootfile: {})", msg_type, dest, bootfile);
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                let sender = Arc::clone(&self.sender);
+                tokio::spawn(async move {
+                    if let Err(e) = sender.send_to(&packet, dest).await {
+                        error!("Gagal mengirim DHCP Reply ke {}: {}", dest, e);
+                    } else if dest.ip() != &Ipv4Addr::BROADCAST {
+                        let _ = sender.send_to(&packet, backup_dest).await;
+                    }
+                });
+            }
+            Err(e) => error!("Gagal mengirim DHCP Reply ke {}: {}", dest, e),
         }
     }
 }
