@@ -21,12 +21,14 @@ pub struct ServiceStatusReport {
     pub iscsi: ServiceState,
     pub dhcp: ServiceState,
     pub tftp: ServiceState,
+    pub ccboot_cmd: ServiceState,
 }
 
 pub struct ServiceManager {
     config: SharedConfig,
     stats: Arc<ServerStats>,
     backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
+    clients_path: String,
     
     // Task Handles & Sinyal Kontrol
     dhcp_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
@@ -37,6 +39,9 @@ pub struct ServiceManager {
     
     iscsi_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     iscsi_shutdown_tx: Mutex<Option<tokio::sync::broadcast::Sender<()>>>,
+
+    ccboot_cmd_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    ccboot_cmd_shutdown_tx: Mutex<Option<tokio::sync::broadcast::Sender<()>>>,
     
     status_lock: Arc<std::sync::RwLock<ServiceStatusReport>>,
 }
@@ -46,6 +51,7 @@ impl ServiceManager {
         config: SharedConfig,
         stats: Arc<ServerStats>,
         backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
+        clients_path: String,
     ) -> Arc<Self> {
         let initial_dhcp_state = if config.read().dhcp.as_ref().map(|d| d.enabled).unwrap_or(false) {
             ServiceState::Stopped
@@ -57,16 +63,20 @@ impl ServiceManager {
             config,
             stats,
             backends,
+            clients_path,
             dhcp_task: Mutex::new(None),
             dhcp_shutdown_tx: Mutex::new(None),
             tftp_task: Mutex::new(None),
             tftp_shutdown_tx: Mutex::new(None),
             iscsi_task: Mutex::new(None),
             iscsi_shutdown_tx: Mutex::new(None),
+            ccboot_cmd_task: Mutex::new(None),
+            ccboot_cmd_shutdown_tx: Mutex::new(None),
             status_lock: Arc::new(std::sync::RwLock::new(ServiceStatusReport {
                 iscsi: ServiceState::Stopped,
                 dhcp: initial_dhcp_state,
                 tftp: initial_dhcp_state,
+                ccboot_cmd: ServiceState::Stopped,
             })),
         })
     }
@@ -92,6 +102,11 @@ impl ServiceManager {
     fn set_iscsi_status(&self, state: ServiceState) {
         let mut report = self.status_lock.write().unwrap();
         report.iscsi = state;
+    }
+
+    fn set_ccboot_cmd_status(&self, state: ServiceState) {
+        let mut report = self.status_lock.write().unwrap();
+        report.ccboot_cmd = state;
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -335,6 +350,69 @@ impl ServiceManager {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
+    // CCBoot Command Service Management
+    // ──────────────────────────────────────────────────────────────────────────
+
+    pub async fn start_ccboot_cmd(&self) {
+        let cfg = self.config.read().ccboot_cmd.clone();
+        if !cfg.enabled {
+            self.set_ccboot_cmd_status(ServiceState::Stopped);
+            return;
+        }
+        self.stop_ccboot_cmd_internal().await;
+        self.set_ccboot_cmd_status(ServiceState::Restarting);
+        let addr = format!("0.0.0.0:{}", cfg.port);
+        let mut attempts = 0u32;
+        let listener = loop {
+            match tokio::net::TcpListener::bind(&addr).await {
+                Ok(l) => break l,
+                Err(e) if attempts < 10 && e.kind() == std::io::ErrorKind::AddrInUse => {
+                    attempts += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                }
+                Err(e) => {
+                    error!("Gagal bind CCBoot command service {}: {}", addr, e);
+                    self.set_ccboot_cmd_status(ServiceState::Error);
+                    return;
+                }
+            }
+        };
+        let (shutdown_tx, shutdown_rx) = tokio::sync::broadcast::channel::<()>(1);
+        let config = self.config.clone();
+        let clients_path = self.clients_path.clone();
+        let handle = tokio::spawn(async move {
+            crate::ccboot_cmd::service::run(listener, config, clients_path, shutdown_rx).await;
+        });
+        *self.ccboot_cmd_task.lock().await = Some(handle);
+        *self.ccboot_cmd_shutdown_tx.lock().await = Some(shutdown_tx);
+        self.set_ccboot_cmd_status(ServiceState::Running);
+        info!("✅ CCBoot command service aktif di TCP {}", cfg.port);
+    }
+
+    pub async fn stop_ccboot_cmd(&self) {
+        self.set_ccboot_cmd_status(ServiceState::Restarting);
+        self.stop_ccboot_cmd_internal().await;
+        self.set_ccboot_cmd_status(ServiceState::Stopped);
+        info!("🛑 CCBoot command service dihentikan.");
+    }
+
+    async fn stop_ccboot_cmd_internal(&self) {
+        if let Some(tx) = self.ccboot_cmd_shutdown_tx.lock().await.take() {
+            let _ = tx.send(());
+        }
+        if let Some(handle) = self.ccboot_cmd_task.lock().await.take() {
+            handle.abort();
+            let _ = handle.await;
+        }
+    }
+
+    pub async fn restart_ccboot_cmd(&self) {
+        self.stop_ccboot_cmd_internal().await;
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        self.start_ccboot_cmd().await;
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
     // Global Multi-Service Operations
     // ──────────────────────────────────────────────────────────────────────────
 
@@ -349,6 +427,9 @@ impl ServiceManager {
         } else {
             info!("ℹ️ DHCP & TFTP Server dinonaktifkan di config.toml (dapat diaktifkan lewat Tray/Dashboard).");
         }
+        if self.config.read().ccboot_cmd.enabled {
+            self.start_ccboot_cmd().await;
+        }
     }
 
     pub async fn start_all(&self) {
@@ -356,10 +437,12 @@ impl ServiceManager {
         self.start_iscsi().await;
         self.start_dhcp().await;
         self.start_tftp().await;
+        self.start_ccboot_cmd().await;
     }
 
     pub async fn stop_all(&self) {
         info!("🛑 Menghentikan seluruh layanan Simple-Iscsi...");
+        self.stop_ccboot_cmd().await;
         self.stop_dhcp().await;
         self.stop_tftp().await;
         self.stop_iscsi().await;
@@ -369,6 +452,7 @@ impl ServiceManager {
         info!("🔄 Merestart seluruh layanan Simple-Iscsi (Instant Hot-Reload)...");
         self.restart_dhcp().await;
         self.restart_tftp().await;
+        self.restart_ccboot_cmd().await;
         self.restart_iscsi().await;
     }
 }

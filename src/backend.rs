@@ -142,11 +142,17 @@ pub struct Backend {
     pub vendor_id: String,
     pub product_id: String,
     pub product_revision: String,
+    pub serial: Option<String>,
     pub cache: RwLock<Option<CacheAttachment>>,
     pub io_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
 impl Backend {
+    pub fn with_serial(mut self, serial: Option<String>) -> Self {
+        self.serial = serial;
+        self
+    }
+
     pub fn new_raw(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka storage backend raw: {}", path);
         let mut options = std::fs::OpenOptions::new();
@@ -214,6 +220,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
+            serial: None,
             cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
@@ -266,6 +273,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
+            serial: None,
             cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
@@ -308,6 +316,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
+            serial: None,
             cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
@@ -420,6 +429,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
+            serial: None,
             cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
@@ -680,6 +690,7 @@ impl Backend {
             vendor_id: vendor.to_string(),
             product_id: product.to_string(),
             product_revision: rev.to_string(),
+            serial: None,
             cache: RwLock::new(None),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         }

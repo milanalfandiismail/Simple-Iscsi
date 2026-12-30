@@ -1169,6 +1169,7 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-pxe').value = client.pxe || '';
         document.getElementById('client-image-manager').value = client.image_manager || '';
         document.getElementById('client-driver').value = client.driver || 'native';
+        document.getElementById('client-game-drive-letter').value = client.game_drive_letter || '';
         document.getElementById('client-cache-enabled').checked = !!client.cache_enabled;
         document.getElementById('client-cache-size-mb').value = client.cache_size_mb || 0;
         onClientDriverChange();
@@ -1190,6 +1191,7 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-old-mac').value = '';
         document.getElementById('client-crud-form').reset();
         document.getElementById('client-driver').value = 'native';
+        document.getElementById('client-game-drive-letter').value = '';
         document.getElementById('client-cache-enabled').checked = false;
         document.getElementById('client-cache-size-mb').value = '0';
         onClientDriverChange();
@@ -1265,6 +1267,12 @@ async function saveClientAction(e) {
     clientData.driver = driver;
     clientData.cache_enabled = cacheEnabled;
     clientData.cache_size_mb = cacheSize;
+    const gameLetter = (document.getElementById('client-game-drive-letter').value || '').trim().toUpperCase();
+    if (gameLetter && !/^[D-Z]$/.test(gameLetter)) {
+        showToast('Huruf drive GameDisk harus D-Z', 'error');
+        return;
+    }
+    clientData.game_drive_letter = gameLetter || null;
 
     const existing = oldMac ? (clientsObj.client || []).find(c => c.mac.toLowerCase() === oldMac.toLowerCase()) : null;
     clientData.bootfile_uefi = existing ? (existing.bootfile_uefi || '') : '';

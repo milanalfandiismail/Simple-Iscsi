@@ -7,6 +7,7 @@ mod writeback_imagedisk;
 mod writeback_super;
 mod pdu;
 mod cache;
+mod ccboot_cmd;
 mod backend_cache;
 mod scsi_gamedisk;
 mod scsi_imagedisk;
@@ -222,6 +223,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let gd_path = config::gamedisk_path(gd_cfg);
         info!("Membuka storage backend raw: {}", gd_path);
 
+        let serial = ccboot_cmd::effective_serial(gd_cfg, i);
         match Backend::new_raw(
             &gd_path,
             gd_cfg.block_size,
@@ -230,6 +232,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             &gd_cfg.product_revision,
         ) {
             Ok(b) => {
+                let b = b.with_serial(Some(serial));
                 gamedisk_backends_map.insert(lun_id, Arc::new(b));
                 info!("Berhasil memuat Gamedisk LUN {}: {}", lun_id, gd_path);
             }
@@ -246,6 +249,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         shared_config.clone(),
         stats.clone(),
         Arc::clone(&gamedisk_backends),
+        clients_path.clone(),
     );
 
     // Inisialisasi API Server (Tauri Frontend & Web Dashboard Connector)

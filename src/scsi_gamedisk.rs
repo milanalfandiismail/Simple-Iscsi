@@ -90,7 +90,7 @@ fn handle_inquiry(cdb: &[u8], backend: &Backend, lun_id: u8) -> ScsiResult {
                 response_data.extend_from_slice(&[0x00, 0x00, 0x00, 6, 0x00, 0x80, 0x83, 0xB0, 0xB1, 0xB2]);
             }
             0x80 => {
-                let serial = format!("MGC{:04}", lun_id);
+                let serial = backend.serial.clone().unwrap_or_else(|| format!("MGC{:04}", lun_id));
                 response_data.extend_from_slice(&[0x00, 0x80, 0x00, serial.len() as u8]);
                 response_data.extend_from_slice(serial.as_bytes());
             }

@@ -60,10 +60,24 @@ pub struct Config {
     #[serde(alias = "image_manager")]
     pub image_manager: Option<HashMap<String, String>>,
     pub dhcp: Option<DhcpConfig>,
+    #[serde(default)]
+    pub ccboot_cmd: CcbootCmdConfig,
 }
 
 fn default_true() -> bool {
     true
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
+pub struct CcbootCmdConfig {
+    pub enabled: bool,
+    pub port: u16,
+}
+
+impl Default for CcbootCmdConfig {
+    fn default() -> Self {
+        Self { enabled: false, port: 1000 }
+    }
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
@@ -174,6 +188,8 @@ pub struct GamediskConfig {
     pub product_id: String,
     #[serde(default = "default_product_revision")]
     pub product_revision: String,
+    #[serde(default)]
+    pub serial: Option<String>,
 }
 
 /// Path raw yang dipakai GameDisk. Volume menang atas physical_disk.
@@ -371,6 +387,8 @@ pub struct ClientConfig {
     pub cache_enabled: bool,
     #[serde(default)]
     pub cache_size_mb: u32,
+    #[serde(default)]
+    pub game_drive_letter: Option<String>,
 }
 
 pub fn normalize_cache_size_mb(size: u32) -> Result<u32, String> {
@@ -388,6 +406,16 @@ pub fn normalize_cache_size_mb(size: u32) -> Result<u32, String> {
 }
 
 pub fn normalize_client_cache(client: &mut ClientConfig) -> Result<(), String> {
+    if let Some(letter) = client.game_drive_letter.as_deref() {
+        let l = letter.trim().to_uppercase();
+        if l.is_empty() {
+            client.game_drive_letter = None;
+        } else if l.len() != 1 || !('D'..='Z').contains(&l.chars().next().unwrap()) {
+            return Err("game_drive_letter harus satu huruf D-Z".to_string());
+        } else {
+            client.game_drive_letter = Some(l);
+        }
+    }
     if let Some(h) = client.hostname.as_deref() {
         if h.contains('(') || h.contains(')') {
             return Err("hostname tidak boleh mengandung '(' atau ')'".to_string());
@@ -515,7 +543,11 @@ pub fn auto_fix_duplicate_ips(clients_path: &str, start_ip: &str, end_ip: &str) 
         buf.push_str(&format!("  image_manager   = \"{}\"\n", client.image_manager.as_deref().unwrap_or("")));
         buf.push_str(&format!("  driver          = \"{}\"\n", boot_driver_str(&client.driver)));
         buf.push_str(&format!("  cache_enabled   = {}\n", client.cache_enabled));
-        buf.push_str(&format!("  cache_size_mb   = {}\n\n", client.cache_size_mb));
+        buf.push_str(&format!("  cache_size_mb   = {}\n", client.cache_size_mb));
+        if let Some(letter) = &client.game_drive_letter {
+            buf.push_str(&format!("  game_drive_letter = \"{}\"\n", letter));
+        }
+        buf.push('\n');
     }
 
     fs::write(clients_path, buf)?;
@@ -560,6 +592,9 @@ pub fn append_client(path: &str, client: &ClientConfig) -> Result<(), Box<dyn st
     buf.push_str(&format!("  driver          = \"{}\"\n", boot_driver_str(&client.driver)));
     buf.push_str(&format!("  cache_enabled   = {}\n", client.cache_enabled));
     buf.push_str(&format!("  cache_size_mb   = {}\n", client.cache_size_mb));
+    if let Some(letter) = &client.game_drive_letter {
+        buf.push_str(&format!("  game_drive_letter = \"{}\"\n", letter));
+    }
 
     file.write_all(buf.as_bytes())?;
     info!("Client '{}' ({}) appended to {}", 
@@ -704,6 +739,7 @@ max_writeback_per_client_gb = 0
             driver: BootDriver::Ccboot,
             cache_enabled: true,
             cache_size_mb: 2048,
+            game_drive_letter: None,
         }
     }
 

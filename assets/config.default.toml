@@ -44,6 +44,10 @@ max_write_speed_mbps = 20
 [image_manager]
 # windows_11 = 'D:\VHD\windows_11.vhd'
 
+[ccboot_cmd]
+enabled = false
+port = 1000
+
 [dhcp]
 enabled = false
 start_ip = "192.168.137.100"

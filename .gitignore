@@ -52,7 +52,7 @@ clients.toml
 # CCBoot local logs, dumps, and ini files
 /dump/
 /Log/
-CCBoot*
+/CCBoot*
 *.dmp
 *.ini
 

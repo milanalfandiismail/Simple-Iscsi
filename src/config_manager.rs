@@ -170,6 +170,7 @@ pub fn start_config_watcher(
                                     && old_gd_cfg.vendor_id == gd_cfg.vendor_id
                                     && old_gd_cfg.product_id == gd_cfg.product_id
                                     && old_gd_cfg.product_revision == gd_cfg.product_revision
+                                    && crate::ccboot_cmd::effective_serial(old_gd_cfg, old_i) == crate::ccboot_cmd::effective_serial(gd_cfg, i)
                                 {
                                     if let Some(b) = backends_map.get(&lun_id) {
                                         new_map.insert(lun_id, Arc::clone(b));
@@ -182,7 +183,7 @@ pub fn start_config_watcher(
                                 let gd_path = crate::config::gamedisk_path(gd_cfg);
                                 info!("Memuat ulang / menambahkan Gamedisk LUN {}: {}", lun_id, gd_path);
                                 match crate::backend::Backend::new_raw(&gd_path, gd_cfg.block_size, &gd_cfg.vendor_id, &gd_cfg.product_id, &gd_cfg.product_revision) {
-                                    Ok(b) => { new_map.insert(lun_id, Arc::new(b)); info!("Berhasil memuat Gamedisk LUN {}", lun_id); }
+                                    Ok(b) => { let b = b.with_serial(Some(crate::ccboot_cmd::effective_serial(gd_cfg, i))); new_map.insert(lun_id, Arc::new(b)); info!("Berhasil memuat Gamedisk LUN {}", lun_id); }
                                     Err(e) => error!("Gagal menginisialisasi storage gamedisk ({}): {}", gd_path, e),
                                 }
                             }
@@ -202,8 +203,10 @@ pub fn start_config_watcher(
                         let new_dirs = new_config.writeback.writeback_dirs.clone();
                         let old_enabled = old_config.dhcp.as_ref().map(|d| d.enabled).unwrap_or(false);
                         let new_enabled = new_config.dhcp.as_ref().map(|d| d.enabled).unwrap_or(false);
+                        let old_cc = old_config.ccboot_cmd.clone();
+                        let new_cc = new_config.ccboot_cmd.clone();
                         shared_config.update(new_config);
-                        Some((dhcp_changed, tftp_changed, old_enabled, new_enabled, old_dirs, new_dirs))
+                        Some((dhcp_changed, tftp_changed, old_enabled, new_enabled, old_dirs, new_dirs, old_cc, new_cc))
                     }
                     Err(e) => {
                         error!("❌ Gagal me-reload konfigurasi: {}", e);
@@ -212,7 +215,7 @@ pub fn start_config_watcher(
                         None
                     }
                 };
-                if let Some((dhcp_changed, tftp_changed, old_enabled, new_enabled, old_dirs, new_dirs)) = reload_actions {
+                if let Some((dhcp_changed, tftp_changed, old_enabled, new_enabled, old_dirs, new_dirs, old_cc, new_cc)) = reload_actions {
                     if old_dirs != new_dirs {
                         for dir in &new_dirs {
                             if let Err(e) = std::fs::create_dir_all(dir) {
@@ -236,6 +239,11 @@ pub fn start_config_watcher(
                             if tftp { service_manager.restart_tftp().await; }
                         }
                         ReloadServices::None => {}
+                    }
+                    if new_cc.enabled && (!old_cc.enabled || old_cc.port != new_cc.port) {
+                        service_manager.restart_ccboot_cmd().await;
+                    } else if !new_cc.enabled && old_cc.enabled {
+                        service_manager.stop_ccboot_cmd().await;
                     }
                     info!("✅ Konfigurasi berhasil di-reload!");
                     last_config_mtime = current_config_mtime;
