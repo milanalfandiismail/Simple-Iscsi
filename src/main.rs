@@ -135,7 +135,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ));
 
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,rust_iscsi_server::service_manager=info,rust_iscsi_server::session=info,rust_iscsi_server::session::login=warn,rust_iscsi_server::session::scsi_handler=warn,rust_iscsi_server::writeback_gamedisk=info,rust_iscsi_server::writeback_imagedisk=info")))
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn,rust_iscsi_server::service_manager=info,rust_iscsi_server::session=info,rust_iscsi_server::session::login=warn,rust_iscsi_server::session::scsi_handler=warn,rust_iscsi_server::writeback_gamedisk=info,rust_iscsi_server::writeback_imagedisk=info,rust_iscsi_server::ccboot_cmd=info")))
         .with_ansi(false)
         .with_writer({
             let state = log_state.clone();
