@@ -1909,7 +1909,7 @@ async function saveGlobalStorageParams() {
         max_write_speed_mbps: 100000
     };
 
-    // No cap: writeback .bin is not limited per client.
+    // No cap: writeback VHD is not limited per client.
     configObj.writeback.max_writeback_per_client_gb = 0;
     configObj.writeback.max_write_speed_mbps = throttleMb;
 
@@ -2783,10 +2783,14 @@ async function handleSuperClientDisableChoice(choice) {
 async function ctxClearWriteback() {
     if (!selectedContextClient) return;
     const ip = selectedContextClient.ip;
-    showConfirmModal('Clear Writeback', `Hapus writeback cache klien ${ip}?`, async () => {
-        await apiPost('/api/writeback/clear', { ip });
-        showToast(`Cache writeback ${ip} berhasil dibersihkan`, 'success');
-        });
+    showConfirmModal('Clear Writeback', `Hapus writeback VHD klien ${ip}?`, async () => {
+        const res = await apiPost('/api/writeback/clear', { ip });
+        if (res && res.status === 'error') {
+            showToast(res.message || `Gagal menghapus writeback ${ip}`, 'error');
+        } else {
+            showToast(`Writeback ${ip} berhasil dibersihkan`, 'success');
+        }
+    });
 }
 
 function ctxEditClient() {

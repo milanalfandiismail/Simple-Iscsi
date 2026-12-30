@@ -1,5 +1,4 @@
 use crate::backend::Backend;
-use crate::writeback_gamedisk::ClientCache;
 use tracing::{info, warn};
 
 // TEMP DIAG: histogram ukuran READ untuk diagnosis fase boot. Hapus setelah selesai.
@@ -27,7 +26,6 @@ pub enum ScsiResult {
 pub fn handle_scsi_command(
     cdb: &[u8],
     backend: &Backend,
-    cache: Option<&ClientCache>,
     block_size: u64,
     active_luns: &[u8],
     lun_id: u8,
@@ -44,22 +42,21 @@ pub fn handle_scsi_command(
         0x1B => ScsiResult::Status { status: 0x00 }, // START STOP UNIT
         0x1E => ScsiResult::Status { status: 0x00 }, // PREVENT ALLOW MEDIUM REMOVAL
         0x25 => handle_read_capacity_10(backend, block_size),
-        0x28 => handle_read_10(cdb, backend, cache, block_size),
-        0x88 => handle_read_16(cdb, backend, cache, block_size),
+        0x28 => handle_read_10(cdb, backend, block_size),
+        0x88 => handle_read_16(cdb, backend, block_size),
         0x2F | 0x8F => ScsiResult::Status { status: 0x00 }, // VERIFY (10)/(16)
-        0x35 | 0x91 => handle_synchronize_cache(cache),     // SYNCHRONIZE CACHE (10)/(16)
-        0x41 | 0x93 => ScsiResult::Status { status: 0x00 }, // WRITE SAME (10)/(16)
-        0x42 => ScsiResult::Status { status: 0x00 },        // UNMAP (TRIM)
+        0x35 | 0x91 => handle_synchronize_cache(backend),     // SYNCHRONIZE CACHE (10)/(16)
+        0x41 | 0x93 | 0x42 => ScsiResult::CheckCondition { key: 0x05, asc: 0x20, ascq: 0x00 }, // WRITE SAME / UNMAP tidak didukung
         0x9E => handle_service_action_in_16(cdb, backend, block_size),
         0xA0 => handle_report_luns(cdb, active_luns),
         _ => {
-            warn!("SCSI command tidak dikenal/didukung: 0x{:02X} (dijawab GOOD)", opcode);
-            ScsiResult::Status { status: 0x00 }
+            warn!("SCSI command tidak dikenal/didukung: 0x{:02X}", opcode);
+            ScsiResult::CheckCondition { key: 0x05, asc: 0x20, ascq: 0x00 }
         }
     }
 }
 
-fn handle_read_16(cdb: &[u8], backend: &Backend, cache: Option<&ClientCache>, block_size: u64) -> ScsiResult {
+fn handle_read_16(cdb: &[u8], backend: &Backend, block_size: u64) -> ScsiResult {
     let lba = u64::from_be_bytes(cdb[2..10].try_into().unwrap());
     let num_blocks = u32::from_be_bytes(cdb[10..14].try_into().unwrap());
     diag_record_read(num_blocks);
@@ -67,11 +64,7 @@ fn handle_read_16(cdb: &[u8], backend: &Backend, cache: Option<&ClientCache>, bl
     let mut data = Vec::with_capacity(total_bytes as usize);
     unsafe { data.set_len(total_bytes as usize); }
 
-    if let Some(c) = cache {
-        if c.read_blocks_cached(backend, lba, num_blocks, &mut data).is_err() {
-            return ScsiResult::CheckCondition { key: 0x03, asc: 0x11, ascq: 0x00 };
-        }
-    } else if backend.read_blocks(lba, num_blocks, &mut data).is_err() {
+    if backend.read_blocks(lba, num_blocks, &mut data).is_err() {
         return ScsiResult::CheckCondition { key: 0x03, asc: 0x11, ascq: 0x00 };
     }
     ScsiResult::Data { data, status: 0x00 }
@@ -118,14 +111,7 @@ fn handle_inquiry(cdb: &[u8], backend: &Backend, lun_id: u8) -> ScsiResult {
                 page_b0[8..12].copy_from_slice(&(2048u32).to_be_bytes());
                 // Offset 12..16 in payload (bytes 16-19): Maximum prefetch length = 8192 blocks (4 MB)
                 page_b0[12..16].copy_from_slice(&(8192u32).to_be_bytes());
-                // Offset 16..20 in payload (bytes 20-23): Maximum unmap LBA count = 8192 blocks
-                page_b0[16..20].copy_from_slice(&(8192u32).to_be_bytes());
-                // Offset 20..24 in payload (bytes 24-27): Maximum unmap block descriptor count = 256
-                page_b0[20..24].copy_from_slice(&(256u32).to_be_bytes());
-                // Offset 24..28 in payload (bytes 28-31): Optimal unmap granularity = 8 blocks (4 KB)
-                page_b0[24..28].copy_from_slice(&(8u32).to_be_bytes());
-                // Offset 32..36 in payload (bytes 36-39): Maximum WRITE SAME length = 8192 blocks
-                page_b0[32..36].copy_from_slice(&(8192u32).to_be_bytes());
+                // UNMAP / WRITE SAME tidak didukung: field maksimum dibiarkan 0
                 response_data.extend_from_slice(&page_b0);
             }
             0xB1 => {
@@ -224,7 +210,7 @@ fn handle_service_action_in_16(cdb: &[u8], backend: &Backend, block_size: u64) -
     }
 }
 
-fn handle_read_10(cdb: &[u8], backend: &Backend, cache: Option<&ClientCache>, block_size: u64) -> ScsiResult {
+fn handle_read_10(cdb: &[u8], backend: &Backend, block_size: u64) -> ScsiResult {
     let lba = u32::from_be_bytes(cdb[2..6].try_into().unwrap()) as u64;
     let num_blocks = u16::from_be_bytes(cdb[7..9].try_into().unwrap()) as u32;
     diag_record_read(num_blocks);
@@ -232,21 +218,15 @@ fn handle_read_10(cdb: &[u8], backend: &Backend, cache: Option<&ClientCache>, bl
     let mut data = Vec::with_capacity(total_bytes as usize);
     unsafe { data.set_len(total_bytes as usize); }
 
-    if let Some(c) = cache {
-        if c.read_blocks_cached(backend, lba, num_blocks, &mut data).is_err() {
-            return ScsiResult::CheckCondition { key: 0x03, asc: 0x11, ascq: 0x00 };
-        }
-    } else if backend.read_blocks(lba, num_blocks, &mut data).is_err() {
+    if backend.read_blocks(lba, num_blocks, &mut data).is_err() {
         return ScsiResult::CheckCondition { key: 0x03, asc: 0x11, ascq: 0x00 };
     }
     ScsiResult::Data { data, status: 0x00 }
 }
 
-fn handle_synchronize_cache(cache: Option<&ClientCache>) -> ScsiResult {
-    if let Some(c) = cache {
-        if c.flush().is_err() {
-            return ScsiResult::CheckCondition { key: 0x03, asc: 0x0C, ascq: 0x00 };
-        }
+fn handle_synchronize_cache(backend: &Backend) -> ScsiResult {
+    if backend.sync().is_err() {
+        return ScsiResult::CheckCondition { key: 0x03, asc: 0x0C, ascq: 0x00 };
     }
     ScsiResult::Status { status: 0x00 }
 }
@@ -302,6 +282,32 @@ mod tests {
                 assert_eq!(data[1], 0xB0);
             }
             _ => panic!("Expected ScsiResult::Data for VPD 0xB0"),
+        }
+    }
+
+    #[test]
+    fn test_unsupported_write_same_unmap_and_unknown_return_check_condition() {
+        let backend = Backend::new_dummy("RUSTISCS", "WindowsBoot", "1.00");
+        for cdb in [
+            vec![0x41u8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            vec![0x93u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            vec![0x42u8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            vec![0xFEu8, 0, 0, 0, 0, 0],
+        ] {
+            match handle_scsi_command(&cdb, &backend, 512, &[0], 0) {
+                ScsiResult::CheckCondition { key, asc, ascq } => {
+                    assert_eq!((key, asc, ascq), (0x05, 0x20, 0x00));
+                }
+                _ => panic!("opcode 0x{:02X} harus CheckCondition", cdb[0]),
+            }
+        }
+        let cdb_b0 = [0x12, 0x01, 0xB0, 0x00, 64, 0x00];
+        if let ScsiResult::Data { data, .. } = handle_inquiry(&cdb_b0, &backend, 0) {
+            assert_eq!(&data[20..24], &[0, 0, 0, 0]);
+            assert_eq!(&data[28..32], &[0, 0, 0, 0]);
+            assert_eq!(&data[36..40], &[0, 0, 0, 0]);
+        } else {
+            panic!("VPD B0 harus Data");
         }
     }
 

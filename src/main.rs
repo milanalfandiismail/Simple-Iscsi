@@ -264,7 +264,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         shared_config.clone(),
         Arc::clone(&gamedisk_backends),
         config_path.clone(),
-        clients_path.clone()
+        clients_path.clone(),
+        service_manager.clone(),
     );
 
     // Buat direktori writeback/cache

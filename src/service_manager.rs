@@ -115,7 +115,18 @@ impl ServiceManager {
 
         let (shutdown_tx, shutdown_rx) = tokio::sync::broadcast::channel::<()>(1);
         
-        match crate::netboot::dhcp::DhcpServer::new(self.config.clone(), self.stats.clone(), shutdown_tx.subscribe()).await {
+        let mut attempts = 0u32;
+        let dhcp_result = loop {
+            match crate::netboot::dhcp::DhcpServer::new(self.config.clone(), self.stats.clone(), shutdown_tx.subscribe()).await {
+                Ok(server) => break Ok(server),
+                Err(e) if attempts < 10 && e.kind() == std::io::ErrorKind::AddrInUse => {
+                    attempts += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                }
+                Err(e) => break Err(e),
+            }
+        };
+        match dhcp_result {
             Ok(dhcp_server) => {
                 let handle = tokio::spawn(async move {
                     dhcp_server.run(shutdown_rx).await;
@@ -159,9 +170,11 @@ impl ServiceManager {
         // Abort dan tunggu task keluar
         {
             let mut task_guard = self.dhcp_task.lock().await;
-            if let Some(handle) = task_guard.take() {
-                handle.abort();
-                let _ = handle.await;
+            if let Some(mut handle) = task_guard.take() {
+                if tokio::time::timeout(std::time::Duration::from_secs(2), &mut handle).await.is_err() {
+                    handle.abort();
+                    let _ = handle.await;
+                }
             }
         }
     }
@@ -192,7 +205,18 @@ impl ServiceManager {
 
         let (shutdown_tx, shutdown_rx) = tokio::sync::broadcast::channel::<()>(1);
 
-        match crate::netboot::tftp::TftpServer::new(self.config.clone()).await {
+        let mut attempts = 0u32;
+        let tftp_result = loop {
+            match crate::netboot::tftp::TftpServer::new(self.config.clone()).await {
+                Ok(server) => break Ok(server),
+                Err(e) if attempts < 10 && e.kind() == std::io::ErrorKind::AddrInUse => {
+                    attempts += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                }
+                Err(e) => break Err(e),
+            }
+        };
+        match tftp_result {
             Ok(tftp_server) => {
                 let handle = tokio::spawn(async move {
                     tftp_server.run(shutdown_rx).await;
@@ -229,9 +253,11 @@ impl ServiceManager {
 
         {
             let mut task_guard = self.tftp_task.lock().await;
-            if let Some(handle) = task_guard.take() {
-                handle.abort();
-                let _ = handle.await;
+            if let Some(mut handle) = task_guard.take() {
+                if tokio::time::timeout(std::time::Duration::from_secs(2), &mut handle).await.is_err() {
+                    handle.abort();
+                    let _ = handle.await;
+                }
             }
         }
     }

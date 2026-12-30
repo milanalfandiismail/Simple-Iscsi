@@ -282,11 +282,10 @@ async fn handle_request(
                                 error!("Gagal menulis file config.toml: {}", e);
                                 build_response(500, "Internal Server Error", "text/plain", &e.to_string())
                             } else {
-                                // Jangan restart iSCSI di sini: listener restart membuat client
-                                // kehilangan boot disk dan bisa BSOD saat game berjalan.
-                                info!("Config.toml diperbarui. iSCSI listener TIDAK direstart; perubahan diterapkan ke sesi baru.");
-                                config.update(cfg);
-                                build_response(200, "OK", "text/plain", "Config saved. iSCSI listener not restarted (use service restart manually for port/DHCP/TFTP changes).")
+                                // Watcher yang menerapkan reload agar perubahan DHCP/TFTP terdeteksi
+                                // (jika shared_config diperbarui di sini, watcher melihat old==new).
+                                info!("Config.toml diperbarui. Watcher akan menerapkan reload otomatis tanpa restart iSCSI.");
+                                build_response(200, "OK", "text/plain", "Config saved. Reload otomatis diterapkan tanpa restart aplikasi/iSCSI.")
                             }
                         }
                         Err(e) => {

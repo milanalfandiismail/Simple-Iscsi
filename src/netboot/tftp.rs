@@ -48,10 +48,9 @@ impl TftpServer {
                     match res {
                         Ok((len, addr)) => {
                             let data = buf[..len].to_vec();
-                            let server = Arc::clone(&self);
-                            
+                            let config = self.config.clone();
                             tokio::spawn(async move {
-                                server.handle_request(data, addr).await;
+                                TftpServer::handle_request(config, data, addr).await;
                             });
                         }
                         Err(e) => {
@@ -67,7 +66,7 @@ impl TftpServer {
         }
     }
 
-    async fn handle_request(&self, data: Vec<u8>, addr: SocketAddr) {
+    async fn handle_request(config: SharedConfig, data: Vec<u8>, addr: SocketAddr) {
         if data.len() < 4 {
             return;
         }
@@ -77,7 +76,7 @@ impl TftpServer {
 
         if opcode != TFTP_OP_RRQ {
             debug!("Hanya RRQ (Read Request) yang didukung. Opcode: {}", opcode);
-            self.send_error(addr, 4, "Illegal TFTP operation.").await;
+            TftpServer::send_error(&config, addr, 4, "Illegal TFTP operation.").await;
             return;
         }
 
@@ -126,12 +125,12 @@ impl TftpServer {
         // Path Sanitization
         if filename.contains("..") {
             warn!("TFTP Path Traversal terdeteksi dari {}", addr);
-            self.send_error(addr, 2, "Access violation.").await;
+            TftpServer::send_error(&config, addr, 2, "Access violation.").await;
             return;
         }
 
         let clean_filename = filename.replace("/", "\\");
-        let base_dir_str = self.config.read().dhcp.as_ref().unwrap().tftp_dir.clone();
+        let base_dir_str = config.read().dhcp.as_ref().unwrap().tftp_dir.clone();
         let base_dir = Path::new(&base_dir_str);
         let full_path = base_dir.join(clean_filename);
 
@@ -139,17 +138,17 @@ impl TftpServer {
             Ok(data) => data,
             Err(e) => {
                 warn!("TFTP File tidak ditemukan: {:?} ({})", full_path, e);
-                self.send_error(addr, 1, "File not found.").await;
+                TftpServer::send_error(&config, addr, 1, "File not found.").await;
                 return;
             }
         };
 
         debug!("Mulai transfer file {:?} ({} bytes) ke {}", full_path, file_data.len(), addr);
-        self.transfer_file(addr, file_data, options).await;
+        TftpServer::transfer_file(&config, addr, file_data, options).await;
     }
 
-    async fn transfer_file(&self, client_addr: SocketAddr, file_data: Vec<u8>, options: Vec<(String, String)>) {
-        let bind_ip = self.config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
+    async fn transfer_file(config: &SharedConfig, client_addr: SocketAddr, file_data: Vec<u8>, options: Vec<(String, String)>) {
+        let bind_ip = config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
         let bind_addr = format!("{}:0", bind_ip);
         
         let socket = match UdpSocket::bind(&bind_addr).await {
@@ -285,8 +284,8 @@ impl TftpServer {
         }
     }
 
-    async fn send_error(&self, addr: SocketAddr, error_code: u16, msg: &str) {
-        let bind_ip = self.config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
+    async fn send_error(config: &SharedConfig, addr: SocketAddr, error_code: u16, msg: &str) {
+        let bind_ip = config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
         if let Ok(socket) = UdpSocket::bind(format!("{}:0", bind_ip)).await {
             let mut packet = BytesMut::with_capacity(100);
             packet.put_u16(TFTP_OP_ERROR);

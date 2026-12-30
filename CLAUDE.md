@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+## ATURAN INTI
+1. Akses file, terminal, Git, jaringan: gunakan tool native (bukan MCP `fast`).
+2. Kerjakan persis sesuai instruksi. Tanpa refactor, opsi alternatif, atau file tidak diminta.
+3. Cari bukti sebelum menyimpulkan. Jangan menebak. Jangan klaim berhasil tanpa verifikasi.
+4. Output maksimal 10 kata. Tanpa sapaan, alasan, rangkuman, atau penutup.
+5. Kode (termasuk test): maksimal 200 baris per file; 200 adalah batas, bukan target. Jika lebih, pecah menjadi modul. Konfigurasi dikecualikan.
+6. Tulis kode seminimal mungkin. Berpikir sebagai programmer malas: patch sekecil mungkin, jangan overengineering, abstraksi, helper, atau variasi yang tidak diminta.
+7. Tanpa komentar kode. Hapus komentar pada kode yang ditulis atau diubah.
+8. Dokumentasi tambahan: hanya jika diminta. Pakai folder `docs`, `doc`, atau `documentation` yang sudah ada. Jika tidak ada, buat `docs`. Pengecualian: catatan aktivitas wajib di bawah ini selalu dibuat.
+9. Ikuti bahasa, konvensi, dan struktur yang sudah ada di project. Deteksi dari file, jangan asumsi.
+10. Wajib selalu memperbarui `AGENTS.md` setiap ada perubahan file, modul, endpoint, arsitektur, konfigurasi, atau perilaku.
+11. **Wajib mencatat semua yang dilakukan dan ditemukan**, termasuk fungsi ditemukan/dibuat, alamat memory, signature, hasil reverse engineering, keputusan, perubahan konfigurasi, bukti verifikasi, error, dan tindak lanjut. Catat segera, jangan menunggu selesai.
+12. Reverse engineering CCBoot/native, memory/address, fungsi, dan perilaku binary: **wajib append ke `docs/CCBOOT_SUPER_NOTES.md`**.
+13. Aktivitas non-reverse-engineering: catat di dokumen relevan; perubahan arsitektur/perilaku ke `AGENTS.md`, rencana/eksekusi ke `docs/superpowers/plans/`, desain/operasional ke `DESIGN.md`/`README.md`; jika tidak ada dokumen spesifik catat di `CLAUDE.md`. Tidak boleh ada pekerjaan atau temuan yang tidak tercatat.
+
+## PLANNING
+Tanpa instruksi eksekusi: rencana saja. Investigasi dulu dengan tool native.
+Plan berurutan dan spesifik: tindakan, lokasi, validasi. Batas 10 kata tidak berlaku.
+
+## EKSEKUSI
+Ikuti plan persis. Ubah dan verifikasi dalam panggilan yang sama.
+Perintah build/test: `cargo check`, `cargo test`, `npm run build:css`, `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1`.
+File sementara: direktori temp sistem (`%TEMP%` di Windows, `/tmp` di Linux/macOS). Hapus setelah selesai.
+Proses panjang: tunggu port siap atau timeout. Hentikan semua child process.
+
+## AUDIT / DEBUG
+Tampilkan hanya temuan utama + path:baris. Tanpa rekomendasi kecuali diminta.
+
+## FORMAT OUTPUT
+`Status: berhasil.` | `Bug: fungsi X, path:baris.`
+Pertahankan kode, path, angka, error persis.
+
+## CEK SEBELUM KIRIM
+- Maks 10 kata (kecuali planning)?
+- Ada sapaan/alasan? Hapus.
+- Tidak memakai MCP `fast`?
+- Ada file kode >200 baris? Pecah.
+- Kode sudah seminimal mungkin dan tanpa komentar?
+- `AGENTS.md` sudah diperbarui?
+- Semua aktivitas/temuan sudah dicatat (reverse engineering ke `docs/CCBOOT_SUPER_NOTES.md`, lainnya ke dokumen relevan/`CLAUDE.md`)?
+- Ada bukti untuk setiap klaim?
+
+## PANDUAN PROYEK
+Peta modul, arsitektur, protokol, dan aturan teknis lengkap ada di `AGENTS.md`. Wajib membaca dan mengikutinya.
+
+## CATATAN AKTIVITAS
+- 2026-12-30: Simple-Iscsi diubah dari writeback `.bin` COW episodik menjadi VHD differencing/dynamic persisten (`src/vhd.rs`, `src/backend.rs`, `src/writeback_imagedisk.rs`, `src/writeback_gamedisk.rs`, `src/session/*`). Writeback ImageDisk/GameDisk kini file VHD di `writeback_dirs`; base VHD read-only. Catatan: footer child VHD hasil append belum dipulihkan di EOF (footer copy di awal file masih dipakai server), perlu validasi sebelum mount Windows.
+- 2026-12-30: Hot reload selektif di `src/config_manager.rs`/`src/service_manager.rs`: watcher membandingkan config lama/baru; DHCP restart hanya jika `[dhcp]` berubah, TFTP hanya jika `tftp_dir`/client berubah; stop menunggu task selesai/unbind socket; iSCSI tidak restart. `src/server_api.rs` tidak lagi memanggil `config.update` langsung; UI/API writeback menyesuaikan file VHD.
+- 2026-12-30: Perbaikan kompatibilitas CCBoot di SCSI: `src/scsi_gamedisk.rs` menolak WRITE SAME/UNMAP/opcode tak didukung dengan CHECK CONDITION 0x05/0x20/0x00 dan VPD 0xB0 tanpa UNMAP/WRITE SAME; `src/scsi_imagedisk.rs` memperbaiki panjang alokasi INQUIRY. Verifikasi: 56 test Rust PASS, build release sukses.
+- 2026-12-30: Investigasi CCBootPNPX/CCBoot: CCBootPNPX driver bukan transport iSCSI; membaca iBFT ACPI + profil `HKLM\SYSTEM\CCBootPnP`, memvalidasi suffix IQN `:0XX`, tidak mengecek string vendor CCBoot. CCBoot.exe memakai vendor INQUIRY `CCBoot`, product `CCBoot iSCSI`, VPD 0x80/0x83; target login `iqn...:0XX`. Base VHD dynamic CCBoot punya sector bitmap 512 byte sebelum data tiap blok; child VHD Simple ditulis tanpa bitmap (kompatibel VHD standar, bukan CCBoot bitmap).
+- 2026-12-30: Perbedaan boot CCBoot vs Simple-Iscsi ditemukan di DHCP option 17 Root-Path: CCBoot `iscsi:<ip>::3260::<iqn>`, Simple sebelumnya `iscsi:<ip>::3260:0:<iqn>`. `src/netboot/dhcp.rs` disamakan; `pxe/sb-custom/autoexec.ipxe` disederhanakan menjadi `sanboot ${root-path}` tanpa `sanhook` gamedisk; DHCP/TFTP diaktifkan. User melaporkan autoexec tidak berpengaruh; fokus berikutnya format Root-Path/iBFT dan profil `CCBootPnP\VEN_10EC...` di registry base.

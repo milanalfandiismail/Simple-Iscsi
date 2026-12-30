@@ -13,10 +13,9 @@ impl SessionContext {
         lun_id: u8,
     ) -> Result<(), std::io::Error> {
         let backend = self.backends.get(&lun_id).unwrap();
-        let cache_opt = self.client_caches.get(&lun_id).map(|c| &**c);
         let active_luns: Vec<u8> = self.backends.keys().cloned().collect();
         let result = scsi_imagedisk::handle_imagedisk_scsi(
-            cdb, backend.as_ref(), cache_opt, backend.block_size(), &active_luns, lun_id,
+            cdb, backend.as_ref(), backend.block_size(), &active_luns, lun_id,
         );
         self.send_scsi_result(req, result).await
     }
@@ -69,7 +68,6 @@ impl SessionContext {
         }
 
         let itt = req.initiator_task_tag;
-        let cache_opt = self.client_caches.get(&lun_id).cloned();
         let backend = self.backends.get(&lun_id).cloned().unwrap();
         let tx = self.tx.clone();
         let stats = std::sync::Arc::clone(&self.stats);
@@ -79,16 +77,9 @@ impl SessionContext {
         tokio::spawn(async move {
             let _write_guard = write_guard;
             let res = tokio::task::spawn_blocking(move || {
-                if let Some(cache) = cache_opt {
-                    cache.write_stream(lba, 0, &write_buf)?;
-                    if fua {
-                        /* FUA diabaikan: overlay writeback dibuang saat sesi selesai */
-                    }
-                } else {
-                    backend.write_blocks(lba, num_blocks, &write_buf)?;
-                    if fua {
-                        backend.sync()?;
-                    }
+                backend.write_blocks(lba, num_blocks, &write_buf)?;
+                if fua {
+                    backend.sync()?;
                 }
                 Ok::<(), std::io::Error>(())
             }).await;

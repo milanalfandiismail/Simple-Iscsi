@@ -174,6 +174,25 @@ pub fn post_writeback_clear(config: &SharedConfig, body: &str) -> String {
     let parsed: Result<serde_json::Value, _> = serde_json::from_str(body);
     match parsed {
         Ok(json_body) => {
+            let ip = json_body["ip"].as_str().unwrap_or("");
+            if !ip.is_empty() {
+                let safe_ip: String = ip.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-' || *c == '_').collect();
+                let prefix = format!("{}-", safe_ip);
+                let mut removed = 0usize;
+                let dirs = config.read().writeback.writeback_dirs.clone();
+                for dir in &dirs {
+                    if let Ok(entries) = fs::read_dir(dir) {
+                        for entry in entries.flatten() {
+                            let path = entry.path();
+                            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+                            if name.starts_with(&prefix) && name.ends_with(".vhd") {
+                                if fs::remove_file(&path).is_ok() { removed += 1; }
+                            }
+                        }
+                    }
+                }
+                return build_response(200, "OK", "text/plain", &format!("Writeback {} dihapus", removed));
+            }
             let file_path_str = json_body["file_path"].as_str().unwrap_or("");
             if file_path_str.is_empty() || file_path_str.contains("..") {
                 return build_response(400, "Bad Request", "text/plain", "Invalid file path");

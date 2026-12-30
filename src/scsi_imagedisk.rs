@@ -2,7 +2,6 @@
 //! Menangani MODE SENSE, VERIFY, START STOP UNIT, dll yang dibutuhkan Windows Boot Manager
 
 use crate::backend::Backend;
-use crate::writeback_gamedisk::ClientCache;
 use crate::pdu::imagedisk;
 use crate::scsi_gamedisk::{self, ScsiResult};
 
@@ -11,7 +10,6 @@ use crate::scsi_gamedisk::{self, ScsiResult};
 pub fn handle_imagedisk_scsi(
     cdb: &[u8],
     backend: &Backend,
-    cache: Option<&ClientCache>,
     block_size: u64,
     active_luns: &[u8],
     lun_id: u8,
@@ -64,7 +62,7 @@ pub fn handle_imagedisk_scsi(
         }
         // READ (16)
         0x88 => {
-            return scsi_gamedisk::handle_scsi_command(cdb, backend, cache, block_size, active_luns, lun_id);
+            return scsi_gamedisk::handle_scsi_command(cdb, backend, block_size, active_luns, lun_id);
         }
         // WRITE (16) — handled by handle_scsi_cmd dispatch (line 144 of scsi_handler)
         0x8A => {
@@ -72,21 +70,17 @@ pub fn handle_imagedisk_scsi(
         }
         // SERVICE ACTION IN (16)
         0x9E => {
-            return scsi_gamedisk::handle_scsi_command(cdb, backend, cache, block_size, active_luns, lun_id);
+            return scsi_gamedisk::handle_scsi_command(cdb, backend, block_size, active_luns, lun_id);
         }
         // All other commands → delegate to scsi_gamedisk
-        _ => scsi_gamedisk::handle_scsi_command(cdb, backend, cache, block_size, active_luns, lun_id),
+        _ => scsi_gamedisk::handle_scsi_command(cdb, backend, block_size, active_luns, lun_id),
     }
 }
 
 fn handle_imagedisk_inquiry(cdb: &[u8], backend: &Backend, lun_id: u8) -> ScsiResult {
     let evpd = (cdb[1] & 0x01) != 0;
     let page_code = cdb[2];
-    let alloc_len = if cdb[3] > 0 {
-        u16::from_be_bytes([cdb[3], cdb[4]]) as usize
-    } else {
-        cdb[4] as usize
-    };
+    let alloc_len = cdb[4] as usize;
     let mut response_data = Vec::new();
 
     if evpd {
@@ -149,14 +143,7 @@ fn handle_imagedisk_inquiry(cdb: &[u8], backend: &Backend, lun_id: u8) -> ScsiRe
                 page_b0[8..12].copy_from_slice(&(4096u32).to_be_bytes());
                 // Offset 12..16: Maximum prefetch length = 8192 blocks (4 MB)
                 page_b0[12..16].copy_from_slice(&(8192u32).to_be_bytes());
-                // Offset 16..20: Maximum unmap LBA count = 8192 blocks
-                page_b0[16..20].copy_from_slice(&(8192u32).to_be_bytes());
-                // Offset 20..24: Maximum unmap block descriptor count = 256
-                page_b0[20..24].copy_from_slice(&(256u32).to_be_bytes());
-                // Offset 24..28: Optimal unmap granularity = 8 blocks (4 KB)
-                page_b0[24..28].copy_from_slice(&(8u32).to_be_bytes());
-                // Offset 32..36: Maximum WRITE SAME length = 8192 blocks
-                page_b0[32..36].copy_from_slice(&(8192u32).to_be_bytes());
+                // UNMAP / WRITE SAME tidak didukung: field maksimum dibiarkan 0
                 response_data.extend_from_slice(&page_b0);
             }
             0xB1 => {
@@ -215,7 +202,7 @@ mod tests {
 
         // 1. Standard INQUIRY
         let cdb_std = [0x12, 0x00, 0x00, 0x00, 36, 0x00];
-        let res_std = handle_imagedisk_scsi(&cdb_std, &backend, None, 512, &[0], 0);
+        let res_std = handle_imagedisk_scsi(&cdb_std, &backend, 512, &[0], 0);
         match res_std {
             ScsiResult::Data { data, status } => {
                 assert_eq!(status, 0x00);
@@ -230,7 +217,7 @@ mod tests {
 
         // 2. VPD 0x83 (Device Identification)
         let cdb_83 = [0x12, 0x01, 0x83, 0x00, 64, 0x00];
-        let res_83 = handle_imagedisk_scsi(&cdb_83, &backend, None, 512, &[0], 0);
+        let res_83 = handle_imagedisk_scsi(&cdb_83, &backend, 512, &[0], 0);
         match res_83 {
             ScsiResult::Data { data, status } => {
                 assert_eq!(status, 0x00);
@@ -246,7 +233,7 @@ mod tests {
 
         // 3. VPD 0xB0 (Block Limits)
         let cdb_b0 = [0x12, 0x01, 0xB0, 0x00, 64, 0x00];
-        let res_b0 = handle_imagedisk_scsi(&cdb_b0, &backend, None, 512, &[0], 0);
+        let res_b0 = handle_imagedisk_scsi(&cdb_b0, &backend, 512, &[0], 0);
         match res_b0 {
             ScsiResult::Data { data, status } => {
                 assert_eq!(status, 0x00);

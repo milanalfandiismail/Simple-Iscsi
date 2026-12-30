@@ -1,0 +1,211 @@
+Akses: gunakan tool native (file, terminal, git, jaringan). Lingkup: kerjakan persis diminta; tanpa refactor, opsi, file tambahan; tanpa perintah eksekusi: rencana saja. Bukti: cari bukti dulu; tanpa bukti katakan tidak ada, jangan menebak; bug: lapor, sertakan bukti. Eksekusi: file sementara %TEMP%; verifikasi satu panggilan dengan perubahan; proses panjang jalan sampai port siap/timeout, tetap hidup, bisa dibunuh beserta anak proses. Lingkungan: drive penuh/read-only: build %TEMP%\<proyek>_target; error 1455: -j 1.
+
+Jawaban: maksimal 10 kata. Hasil dulu, alasan, langkah berikutnya. Tanpa sapaan, tanpa ulang pertanyaan. Kode, perintah, path, angka, error apa adanya. Pertahankan kata tidak, jangan, hanya. Peringatan keamanan, aksi tak bisa dibatalkan: kalimat penuh.
+
+Rencana: satu baris per tugas: aksi, path, perintah. Tanpa alasan, verifikasi. Urut dependensi. Akhiri satu kalimat minta persetujuan.
+
+# Simple-Iscsi: A Map for Agents & Dynamic Context Guide
+
+Target Server iSCSI & Infrastruktur Network Booting (PXE/DHCP/iPXE) berbasis **Rust** untuk sistem diskless (diskless gaming client & Windows SANBOOT OS), Windows-only.
+Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-layer writeback VHD, built-in DHCP/TFTP/iPXE, dashboard vanilla JS di `http://127.0.0.1:8080`.
+
+> 📌 **Catatan Portabilitas**: Dokumen ini dirancang agar sepenuhnya **PORTABLE** untuk semua AI Coding Agent (Claude Code, Cursor, Copilot, ChatGPT, Windsurf, Antigravity, dsb) tanpa ketergantungan pada tool MCP tertentu.
+
+## ATURAN AGENT
+- Gunakan tool native untuk file, terminal, Git, dan jaringan; bukan MCP `fast`.
+- Output maksimal 10 kata; tanpa sapaan, alasan, atau penutup (kecuali planning).
+- **Kode maksimal 200 baris per file; 200 adalah batas, bukan target.** Jika lebih, pecah menjadi modul. Konfigurasi dikecualikan.
+- **Tulis kode seminimal mungkin.** Jangan overengineering, abstraksi, helper, atau variasi yang tidak diminta.
+- **Tanpa komentar kode.** Hapus komentar pada kode yang ditulis atau diubah.
+- Setiap perubahan file, modul, endpoint, arsitektur, konfigurasi, atau perilaku: **wajib memperbarui `AGENTS.md` pada perubahan yang sama**.
+- **Wajib mencatat semua aktivitas dan temuan**: fungsi ditemukan/dibuat, alamat memory, signature, hasil reverse engineering, keputusan, konfigurasi, bukti verifikasi, error, dan tindak lanjut. Catat segera; jangan menunggu selesai.
+- Khusus reverse engineering CCBoot/native, memory/address, fungsi, dan perilaku binary: **wajib append ke `docs/CCBOOT_SUPER_NOTES.md`**.
+- Aktivitas non-reverse-engineering: catat di dokumen relevan; perubahan arsitektur/perilaku ke `AGENTS.md`, rencana/eksekusi ke `docs/superpowers/plans/`, desain/operasional ke `DESIGN.md`/`README.md`; jika tidak ada, catat di `CLAUDE.md`.
+- Cari bukti dulu; jangan menebak; verifikasi build/test sebelum klaim berhasil.
+- File sementara di `%TEMP%` atau `/tmp`, hapus setelah selesai.
+
+---
+
+## 🦀 Backend Rust (`src/`, biner `rust-iscsi-server.exe`)
+
+- **Versi**: dari `Cargo.toml` (saat ini `1.0.0-rc3`) — satu-satunya sumber versi.
+- **Entry**: `src/main.rs` — boot, logger setup, config load, services, API start, tray.
+- **Konfigurasi**: `src/config.rs` (`Config`: `server`, `gamedisk_target`, `gamedisk`, `windows`, `writeback`, `image_manager`, `dhcp`; `ClientsConfig` per-MAC). `config.toml` & `clients.toml` dibaca dari **working directory** proses dan auto-created saat missing. Template default di-embed via `include_str!` dari `assets/config.default.toml` — edit template lalu rebuild. `src/config_manager.rs` untuk baca/tulis/validasi + watcher reload otomatis (config/clients, debounce 300ms, reload gamedisk backend, restart DHCP/TFTP selektif, stop/start sesuai `dhcp.enabled`, muat `writeback_dirs` baru tanpa restart iSCSI).
+- **Storage/Backend**: `src/backend.rs` — abstraksi storage VHD & raw physical drive. `src/vhd.rs` — parser VHD Dynamic (Type 3) & Differencing (Type 4). `src/vhd_merge.rs` — merge/snapshot VHD. `src/fs_utils.rs` — helper filesystem.
+- **iSCSI/PDU**: `src/pdu/` — `mod.rs` (struktur BHS), `builder.rs` (response RFC 7143), `parser.rs` (decoder stream). `src/server.rs` — listener TCP iSCSI. `src/session/` — `mod.rs` (session context & router), `login.rs` (state machine Login Stage 0→1→3), `pdu_io.rs`, `scsi_handler.rs` (dispatcher & Data-Out slicer), `scsi_handler_gamedisk.rs`, `scsi_handler_imagedisk.rs`.
+- **SCSI layer**: `src/scsi_gamedisk.rs` (SPC-4/SBC-3 GameDisk: INQUIRY, VPD 0xB0 tanpa dukungan UNMAP/WRITE SAME, REPORT LUNS multi-LUN, READ/WRITE; opcode tak didukung → CHECK CONDITION 0x05/0x20/0x00), `src/scsi_imagedisk.rs` (handler Windows Boot Manager / ImageDisk; INQUIRY alloc_len = CDB[4], VPD 0xB0 tanpa UNMAP/WRITE SAME). `src/read_ahead.rs` — read-ahead 256KB.
+- **Writeback**: `src/writeback_gamedisk.rs` (VHD dynamic 2 MB block overlay, file persisten `<ip>-G.vhd`/`<ip>-G-<lun>.vhd`), `src/writeback_imagedisk.rs` (child VHD differencing 2 MB block persisten `<ip>-<target_suffix>.vhd`, fallback child VHD untuk base differencing), `src/writeback_super.rs` (`_super.vhd`). Base VHD selalu read-only; tidak ada `.bin`; writeback size cap sengaja tidak ditegakkan (field config tetap ada).
+- **Netboot**: `src/netboot/` — `dhcp.rs` (DHCP server + opsi SANBOOT/iBFT/BINL), `dhcp_packet.rs` (parser/serializer BOOTP/DHCP), `tftp.rs` (TFTP server), `mod.rs`.
+- **Stats & cache**: `src/stats.rs` — `ServerStats` (counter byte `gamedisk_*` & `imagedisk_*`, SSE). `src/read_ahead.rs`, `src/api/routes_cache.rs` — konfigurasi/clear cache runtime.
+- **API HTTP**: `src/server_api.rs` — router HTTP hand-rolled (bind API dashboard); endpoint baru ditambah di sini plus `src/api/`. Submodul: `src/api/mod.rs`, `routes_cache.rs`, `routes_client.rs`, `routes_disk.rs`, `routes_logs.rs`, `routes_stats.rs`, `routes_tftp.rs`, `routes_vhd.rs`, `static_files.rs`.
+- **Endpoint utama** (`src/server_api.rs`): `GET/POST /api/cache/*`, `GET /api/stats`, `GET /api/logs`, `GET/POST /api/services/{status,restart,stop,start}`, `GET/POST /api/config`, `/api/config/json`, `GET/POST /api/clients`, `/api/clients/json`, `POST /api/clients/autofix`, `GET /api/system/{drives,logical_drives_detail,network_interfaces,tftp_folders,tftp_root,vhds}`, `POST /api/system/{tftp_folders/pick,tftp_folders/create,tftp_folders/delete,select_vhd}`, `GET /api/vhd`, `/api/vhd/backups`, `POST /api/vhd/{restore,merge}`, `GET /api/vhd/merge_status`, `GET /api/superclient/status`, `POST /api/superclient/{set,commit,discard}`, `GET /api/dhcp/leases`, `/api/tftp/files`, `/api/tftp/read`, `POST /api/tftp/write`, `GET /api/writeback/files`, `POST /api/writeback/clear` (`{ip}` atau `{file_path}`); non-`/api/` disajikan `src/api/static_files.rs`.
+- **Service/Windows**: `src/service_manager.rs` — kontrol service Windows, `src/tray.rs` — Win32 tray, `src/native_picker.rs` — rfd dialog + topmost watcher. `src/cli.rs` — `--commit` / `--discard` / `--restore[-list]` / `--reload` (VHD commit/discard/restore & config reload).
+- **Log**: `server.log` ditulis **di samping exe** (bukan cwd), rotasi 512 KB × 3. Release build `windows_subsystem = "windows"` (tanpa console). Log policy: hanya INFO penting (service start/stop/restart, client connect/disconnect, VHD create/delete) + WARN/ERROR; jangan log lease DHCP, transfer TFTP, SCSI block, parameter login, dump config, ringkasan stats.
+
+---
+
+## 🗺️ Peta Direktori & Kepemilikan Modul Lengkap (Exhaustive Map)
+
+### 1. Berkas & Skrip Root Direktori
+
+| Berkas/Folder | Tanggung Jawab & Cakupan |
+|---|---|
+| `src/` | Seluruh backend Rust (lihat peta modul di atas). |
+| `assets/config.default.toml` | Template config default yang di-embed `include_str!` ke biner; edit ini untuk mengubah default. |
+| `assets/ui/` | Frontend dashboard vanilla JS + Tailwind: `index.html`, `index.js`, `input.css`, `tailwind.css` (generated, committed). |
+| `ui/` | Saat deploy: salinan `assets/ui` di samping exe; UI disajikan dari `ui/` bila ada, else aset ter-embed. |
+| `pxe/` | Root TFTP: bootloader pre-built (`ipxe.efi`, `ipxe-full.efi`, `ipxe-shim.efi`), `sb-custom/autoexec.ipxe`, lisensi (`COPYING.GPLv2`, `LICENSE.md`). |
+| `helper/` | Native Windows Boot Helper C++ (`helper.cpp`, `helper-svc.exe`) pembaca ACPI iBFT + pembersih ghost adapter; `helper-svc.exe` biner layanan. |
+| `scripts/build-release.ps1` | Build rilis: `npm run build:css`, `cargo build --release`, salin `assets/ui` → `target\release\ui`. |
+| `scripts/check-ccachex.ps1` | Cek/bersihkan flag cache CCacheX di registry klien (`-Disable`), boot driver tetap. |
+| `scripts/provision-ccbootpnpx.ps1` | Provisioning driver CCBootPNPX untuk klien. |
+| `package.json` | DevDependencies Tailwind CLI 4.3 (`build:css`, `watch:css`). |
+| `config.toml`, `clients.toml` | Konfigurasi runtime (gitignored, auto-created); contoh di `config.toml.example`, `clients.toml.example`. |
+| `docs/` | Dokumen rencana/spec lokal (gitignored, bukan runtime). |
+| `CLAUDE.md` | Aturan inti agent (portable). |
+| `AGENTS.md` | Peta modul untuk AI agent (dokumen ini). |
+| `DOCUMENTATION.md` | Dokumentasi teknis/protokol lengkap. |
+| `README.md` | Panduan pengguna & developer, lisensi & atribusi. |
+| `LICENSE` | MIT License. |
+
+### 2. Backend Rust (`src/`)
+
+#### A. Entry, Konfigurasi, dan Bootstrap
+- `src/main.rs`: boot, setup logger, load config, start services, API server, tray.
+- `src/config.rs`: struktur `Config`, validasi (port iSCSI hanya 3260 atau 3300), default embedded.
+- `src/config_manager.rs`: baca/tulis/merge `config.toml` & `clients.toml`.
+- `src/cli.rs`: mode CLI `--commit`/`--discard`/`--restore[-list]`/`--reload`.
+- `src/service_manager.rs`: kontrol service DHCP/TFTP/iSCSI (start/stop/restart; stop menunggu task selesai/unbind socket lalu abort; bind retry EADDRINUSE).
+- `src/tray.rs`: Win32 system tray.
+- `src/native_picker.rs`: dialog rfd + polling watcher topmost (strip `\\?\` sebelum `set_directory`).
+
+#### B. Server & Protokol iSCSI
+- `src/server.rs`: listener TCP iSCSI, terima koneksi klien.
+- `src/session/`: `mod.rs` (session context + state router), `login.rs` (state machine Login Stage 0→1→3), `pdu_io.rs` (I/O PDU), `scsi_handler.rs` (dispatcher + Data-Out slicer), `scsi_handler_gamedisk.rs`, `scsi_handler_imagedisk.rs`.
+- `src/pdu/`: `mod.rs` (BHS), `builder.rs` (response), `parser.rs` (decoder), `imagedisk.rs`.
+- `src/scsi_gamedisk.rs`, `src/scsi_imagedisk.rs`: emulasi SCSI SPC-4/SBC-3, VPD 0xB0, REPORT LUNS, READ/WRITE.
+- `src/read_ahead.rs`: read-ahead 256KB.
+
+#### C. Storage, VHD, Writeback
+- `src/backend.rs`: abstraksi VHD & raw `\\.\PhysicalDriveN` / volume.
+- `src/vhd.rs`, `src/vhd_merge.rs`: VHD Dynamic/Differencing, merge & snapshot.
+- `src/writeback_gamedisk.rs`, `src/writeback_imagedisk.rs`, `src/writeback_super.rs`: writeback VHD persisten (dynamic 2 MB / child differencing); Super Client pakai `_super.vhd`.
+- `src/fs_utils.rs`: utilitas filesystem.
+
+#### D. Netboot
+- `src/netboot/dhcp.rs`: DHCP server + opsi iBFT/BINL/SANBOOT (`Root-Path` format `iscsi:<ip>::<port>::<iqn>`, opsi 169 IQN + suffix `:0XX`); `auto_add_client`.
+- `src/netboot/dhcp_packet.rs`: parser/serializer BOOTP/DHCP.
+- `src/netboot/tftp.rs`: TFTP server; root dari `[dhcp] tftp_dir`.
+- `src/netboot/mod.rs`: re-export modul.
+
+#### E. HTTP API & Dashboard Backend
+- `src/server_api.rs`: router HTTP hand-rolled, guard & dispatch endpoint.
+- `src/api/mod.rs`: registrasi submodul route.
+- `src/api/routes_cache.rs`: `GET /api/cache/stats`, `POST /api/cache/clear`, `POST /api/cache/config`.
+- `src/api/routes_client.rs`: CRUD & autofix klien (`clients.toml`).
+- `src/api/routes_disk.rs`: drives, logical drives, VHD, network interfaces.
+- `src/api/routes_logs.rs`: `GET /api/logs`.
+- `src/api/routes_stats.rs`: `GET /api/stats` + SSE stream (`handle_sse_stream`).
+- `src/api/routes_tftp.rs`: browse/read/write TFTP, dialog `dialog_path` (strip `\\?\`), folder management.
+- `src/api/routes_vhd.rs`: VHD list/backup/restore/merge, superclient set/commit/discard.
+- `src/api/static_files.rs`: serve `ui/` atau aset ter-embed.
+- `src/stats.rs`: `ServerStats` (counter byte `gamedisk_*` & `imagedisk_*`, path writeback aktual).
+
+### 3. Frontend Dashboard (`assets/ui/`)
+- `index.html`: shell dashboard.
+- `index.js`: logika dashboard (polling API, tab, aksi).
+- `input.css` → `tailwind.css`: sumber & hasil Tailwind; jalankan `npm run build:css` setelah edit HTML/JS/CSS.
+- Disajikan via `src/api/static_files.rs`; deploy harus menyertakan folder `ui/`.
+
+### 4. PXE/Netboot Assets (`pxe/`)
+- `pxe/sb-custom/autoexec.ipxe`: skrip bootloader iPXE minimal gaya CCBoot: `sanboot ${root-path}` (fallback target 169), tanpa `sanhook` gamedisk; root-path DHCP berformat `iscsi:<ip>::<port>::<iqn>`.
+- Binary pre-built: `ipxe.efi`, `ipxe-full.efi`, `ipxe-shim.efi` (GPLv2/BSD 2-Clause, lihat `pxe/LICENSE.md`).
+- Root TFTP hanya bisa diubah lewat `[dhcp] tftp_dir`.
+
+### 5. Subsystem Navigator: Where Things Live
+
+| Domain Fitur | Backend Rust | UI / Aset |
+|---|---|---|
+| Cache runtime | `src/api/routes_cache.rs`, `src/read_ahead.rs`, `src/stats.rs` | `assets/ui/index.js` |
+| Stats & SSE | `src/api/routes_stats.rs`, `src/stats.rs` | `assets/ui/index.js` |
+| Klien & DHCP | `src/api/routes_client.rs`, `src/netboot/dhcp.rs`, `src/config.rs` | `assets/ui/index.js` |
+| TFTP & iPXE | `src/netboot/tftp.rs`, `src/api/routes_tftp.rs`, `src/netboot/dhcp.rs` | `pxe/` |
+| VHD & Super Client | `src/vhd.rs`, `src/vhd_merge.rs`, `src/api/routes_vhd.rs`, `src/cli.rs` | `assets/ui/index.js` |
+| GameDisk multi-LUN | `src/scsi_gamedisk.rs`, `src/session/scsi_handler_gamedisk.rs` | — |
+| ImageDisk VHD | `src/scsi_imagedisk.rs`, `src/session/scsi_handler_imagedisk.rs` | — |
+| Writeback VHD | `src/writeback_gamedisk.rs`, `src/writeback_imagedisk.rs`, `src/writeback_super.rs` | `assets/ui/index.js` |
+| Disk & System | `src/api/routes_disk.rs`, `src/backend.rs` | `assets/ui/index.js` |
+| Service & Tray | `src/service_manager.rs`, `src/tray.rs`, `src/server_api.rs` | `assets/ui/index.js` |
+| Config & Clients | `src/config.rs`, `src/config_manager.rs` | `assets/ui/index.js` |
+| Log | `src/api/routes_logs.rs`, logger di `src/main.rs` | `assets/ui/index.js` |
+
+### 6. Perintah Cepat Pengujian & Build (Fast Commands)
+
+```powershell
+cargo check
+cargo test                      # 56 tests, <1s
+cargo test dialog_path          # test tunggal by filter
+npm run build:css               # setelah edit assets/ui/*.html/*.js
+npm run watch:css               # iterasi UI
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
+```
+
+- `build-release.ps1` menjalankan `build:css`, `cargo build --release`, lalu salin `assets/ui` → `target\release\ui`. `cargo build --release` biasa TIDAK menyalin UI (dashboard 404).
+- Deploy = `rust-iscsi-server.exe` + folder `ui/` di sampingnya.
+- `cargo test` hanya mencakup logika Rust. Tray, dialog rfd, dan boot klien butuh desktop Windows interaktif/hardware nyata — nyatakan tidak terverifikasi.
+
+### 7. Peta Suite Test
+- Test Rust ada di dalam modul `#[cfg(test)]` di file `src/` (total 56 test). Jalankan `cargo test` atau filter nama.
+
+---
+
+## 🔄 Aturan Pemeliharaan Dinamis (Dynamic Maintenance Rule)
+
+> [!IMPORTANT]
+> **ATURAN WAJIB BAGI SETIAP AGENT AI**:
+> 1. Setiap perubahan (folder, file, modul, endpoint, arsitektur, konfigurasi, atau perilaku): **WAJIB selalu memperbarui peta dan aturan pada `AGENTS.md` ini** dalam perubahan yang sama, agar selalu sinkron dengan *working tree*.
+> 2. Peta ini adalah referensi langsung agar sesi baru agent memahami konteks proyek tanpa eksplorasi redundan.
+> 3. Jaga deskripsi direktori dan tautan berkas tetap sinkron dengan *working tree*.
+
+---
+
+## 📜 Panduan Operasional & Praktik Terbaik Agent (Portable Best Practices)
+
+### 1. Prinsip Utama
+- Instruksi harus kontekstual terhadap repo aktif; jangan berasumsi arsitektur repo lain berlaku.
+- Solusi minimalis, rapi, dan menjaga backward-compatibility.
+
+### 2. Berpikir dalam Kode
+- Untuk analisis/pencarian/transformasi besar: jalankan skrip pembantu dan cetak hanya kesimpulan, bukan ribuan baris mentah.
+- Tangani error dengan `try/catch` atau `?`/`Result` yang kokoh.
+
+### 3. Operasi Repositori & Berkas
+- **Sebelum mengedit**: baca file terkait, telusuri pemanggil, pahami dependensi.
+- **Saat mengedit**: ubah hanya komponen yang berkaitan; hindari refactoring massal tak diminta.
+- **Setelah mengedit**: validasi sintaks dan jalankan test terkait.
+
+### 4. Konteks Khusus Simple-Iscsi
+- **Backend**: Rust (tokio, dashmap, parking_lot, tracing, serde, toml, moka, rfd).
+- **Frontend**: Vanilla JS + Tailwind CLI; tanpa bundler runtime.
+- **Config**: `config.toml` (dibaca dari cwd, template embedded di `assets/config.default.toml`); `clients.toml` per-MAC; `clients.toml.example`.
+- **Single Source of Version**: `Cargo.toml`.
+- **Port iSCSI**: hanya 3260 atau 3300 (validasi di `src/config.rs`).
+- **Writeback cap**: tidak ditegakkan secara sengaja; jangan tambahkan penegakan tanpa instruksi.
+
+### 5. Aturan UI & Performa
+- `npm run build:css` wajib setelah perubahan `assets/ui/*.html` atau `*.js`; `tailwind.css` di-commit.
+- Ingat menyalin `assets/ui` ke `target\release\ui` (atau lewat `scripts\build-release.ps1`).
+
+### 6. Komunikasi
+- Bahasa Indonesia, lugas, teknis, langsung pada pokok masalah.
+- Paparkan alasan teknis di balik keputusan arsitektural/perbaikan bug.
+
+---
+
+## CATATAN AKTIVITAS
+- 2026-12-30: Writeback Simple-Iscsi diganti dari `.bin` COW episodik ke VHD differencing/dynamic persisten (`src/vhd.rs`, `src/backend.rs`, `src/writeback_imagedisk.rs`, `src/writeback_gamedisk.rs`, `src/session/*`). Base VHD read-only; child VHD `<ip>-<target>.vhd` di `writeback_dirs`. Diketahui: footer child hasil append belum dipulihkan di EOF; server memakai footer copy di awal file.
+- 2026-12-30: Hot reload selektif (`src/config_manager.rs`, `src/service_manager.rs`): restart DHCP hanya jika `[dhcp]` berubah, TFTP hanya jika `tftp_dir`/client berubah, socket di-unbind/join sebelum rebind, iSCSI tidak restart. `src/server_api.rs` tidak memanggil `config.update` langsung.
+- 2026-12-30: Kompatibilitas CCBoot SCSI: `src/scsi_gamedisk.rs` mengembalikan CHECK CONDITION 0x05/0x20/0x00 untuk WRITE SAME/UNMAP/opcode tak didukung; VPD 0xB0 tanpa UNMAP/WRITE SAME; `src/scsi_imagedisk.rs` memperbaiki panjang alokasi INQUIRY. Verifikasi: 56 test Rust PASS, build release sukses.
+- 2026-12-30: Reverse CCBootPNPX/CCBoot: CCBootPNPX hanya driver profil hardware/NIC + pembaca iBFT, bukan transport iSCSI; syarat IQN suffix `:0XX`, tidak cek vendor string. CCBoot.exe memakai INQUIRY vendor `CCBoot`, product `CCBoot iSCSI`, VPD 0x80/0x83, login target `iqn...:0XX`. Base VHD CCBoot dynamic memakai bitmap 512 byte per blok; child VHD Simple standar tanpa bitmap.
+- 2026-12-30: Root cause beda boot CCBoot vs Simple: DHCP option 17 Root-Path CCBoot `iscsi:<ip>::3260::<iqn>` vs Simple lama `iscsi:<ip>::3260:0:<iqn>`; `src/netboot/dhcp.rs` disamakan. `pxe/sb-custom/autoexec.ipxe` kini hanya `sanboot ${root-path}` tanpa `sanhook` gamedisk; DHCP/TFTP aktif. User: autoexec tidak berpengaruh; berikutnya cek iBFT dan profil `CCBootPnP\VEN_10EC...` di registry base.
+

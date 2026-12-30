@@ -90,13 +90,6 @@ impl SessionContext {
             }
         };
 
-        let cache_opt = self.client_caches.get(&lun_id).cloned();
-        if cache_opt.is_none() && !self.is_discovery && !self.is_imagedisk {
-            warn!("Normal SCSI Command diterima untuk LUN {} tanpa inisialisasi cache!", lun_id);
-            self.send_scsi_check_condition(req.initiator_task_tag, 0x05, 0x25, 0x00).await?;
-            return Ok(());
-        }
-
         // --- READ10/16: shared path ---
         if opcode == 0x28 || opcode == 0x88 {
             let (lba, num_blocks) = if opcode == 0x88 {
@@ -107,48 +100,15 @@ impl SessionContext {
                  u16::from_be_bytes(cdb[7..9].try_into().unwrap()) as u32)
             };
             let total_bytes = (num_blocks as usize) * (backend.block_size() as usize);
-            // TEMP DIAG: pola READ untuk audit fase boot (hapus setelah selesai)
-            {
-                use std::sync::atomic::{AtomicU64, Ordering};
-                static DIAG_N: AtomicU64 = AtomicU64::new(0);
-                let n = DIAG_N.fetch_add(1, Ordering::Relaxed) + 1;
-                if n <= 40 || n % 2000 == 0 {
-                    info!("READ #{} lba={} blocks={} bytes={}", n, lba, num_blocks, total_bytes);
-                }
-            }
             let backend_clone = backend.clone();
             let itt = req.initiator_task_tag;
-
             let mut buf = vec![0u8; total_bytes];
-
-            // Fast-Path: Cek apakah ada di RAM Writeback Cache atau Read Cache VHD langsung (Zero spawn_blocking)
-            let cache_hit = {
-                let mut hit = false;
-                if let Some(ref cache) = cache_opt {
-                    if cache.try_read_ram_cache(lba, num_blocks, &mut buf).is_some() {
-                        hit = true;
-                    } else {
-                        let in_writeback = cache.has_any_lba(lba, num_blocks);
-                        if !in_writeback {
-                            hit = backend_clone.try_read_from_cache(lba, num_blocks, &mut buf).is_some();
-                        }
-                    }
-                } else {
-                    hit = backend_clone.try_read_from_cache(lba, num_blocks, &mut buf).is_some();
-                }
-                hit
-            };
-
-            let res = if cache_hit {
+            let res = if backend_clone.try_read_from_cache(lba, num_blocks, &mut buf).is_some() {
                 Ok(buf)
             } else {
                 tokio::task::spawn_blocking(move || {
                     let mut buf = vec![0u8; total_bytes];
-                    if let Some(cache) = cache_opt {
-                        cache.read_blocks_cached(&backend_clone, lba, num_blocks, &mut buf)?;
-                    } else {
-                        backend_clone.read_blocks(lba, num_blocks, &mut buf)?;
-                    }
+                    backend_clone.read_blocks(lba, num_blocks, &mut buf)?;
                     Ok::<Vec<u8>, std::io::Error>(buf)
                 }).await.unwrap()
             };
@@ -167,18 +127,12 @@ impl SessionContext {
 
         // --- SYNCHRONIZE CACHE (10/16) ---
         } else if opcode == 0x35 || opcode == 0x91 {
-            let cache_opt = cache_opt.clone();
             let backend_clone = backend.clone();
             let itt = req.initiator_task_tag;
-
             let write_guard = self.write_lock.clone().lock_owned().await;
             let res = tokio::task::spawn_blocking(move || {
                 let _write_guard = write_guard;
-                if let Some(cache) = cache_opt {
-                    cache.flush()
-                } else {
-                    backend_clone.sync()
-                }
+                backend_clone.sync()
             }).await.unwrap();
 
             match res {
@@ -274,7 +228,6 @@ impl SessionContext {
             trace!("DATA_OUT Complete for ITT {}: buffer_len={}, expected_len={}, data_sn_count={}", 
                   itt, buffer_clone.len(), expected_len, data_sn_count);
 
-            let cache_opt = self.client_caches.get(&lun_id).cloned();
             let backend = self.backends.get(&lun_id).cloned().unwrap();
             let tx = self.tx.clone();
             let stats = std::sync::Arc::clone(&self.stats);
@@ -285,16 +238,9 @@ impl SessionContext {
             tokio::spawn(async move {
                 let _write_guard = write_guard;
                 let res = tokio::task::spawn_blocking(move || {
-                    if let Some(cache) = cache_opt {
-                        cache.write_stream(pending_lba, 0, &buffer_clone)?;
-                        if fua {
-                            cache.flush()?;
-                        }
-                    } else {
-                        backend.write_blocks(pending_lba, num_blocks, &buffer_clone)?;
-                        if fua {
-                            backend.sync()?;
-                        }
+                    backend.write_blocks(pending_lba, num_blocks, &buffer_clone)?;
+                    if fua {
+                        backend.sync()?;
                     }
                     Ok::<(), std::io::Error>(())
                 }).await;

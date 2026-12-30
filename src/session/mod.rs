@@ -1,5 +1,5 @@
 use crate::backend::Backend;
-use crate::writeback_gamedisk::ClientCache;
+use crate::writeback_gamedisk::GameDiskWriteback;
 use crate::writeback_imagedisk;
 use crate::stats::ServerStats;
 use crate::pdu::{
@@ -85,7 +85,6 @@ pub struct SessionContext {
     pub peer_addr: std::net::SocketAddr,
     pub local_addr: std::net::SocketAddr,
     pub backends: HashMap<u8, Arc<Backend>>,
-    pub client_caches: HashMap<u8, Arc<ClientCache>>,
     pub is_imagedisk: bool,
     pub is_super: bool,
     pub is_discovery: bool,
@@ -148,9 +147,9 @@ pub struct Session {
     gamedisk_backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
     backends: HashMap<u8, Arc<Backend>>,
     config: crate::config_manager::SharedConfig,
-    client_caches: HashMap<u8, Arc<ClientCache>>,
     is_imagedisk: bool,
-    child_vhd_path: Option<String>,
+    image_writeback_path: Option<String>,
+    writeback_paths: Vec<String>,
     is_super: bool,
     stats: Arc<ServerStats>,
 
@@ -164,7 +163,6 @@ pub struct Session {
     pub pending_writes: HashMap<u32, PendingWrite>,
     throttle_window_start: AtomicU64,
     throttle_bytes_this_window: AtomicU64,
-    chosen_writeback_dir: String,
 }
 
 impl Session {
@@ -181,23 +179,6 @@ impl Session {
         let peer_addr = stream.peer_addr().unwrap_or_else(|_| "0.0.0.0:0".parse().unwrap());
         let local_addr = stream.local_addr().unwrap_or_else(|_| "0.0.0.0:0".parse().unwrap());
 
-        let writeback_dirs = &config.read().writeback.writeback_dirs;
-        let chosen_dir = if !writeback_dirs.is_empty() {
-            let client_ip_str = client_ip.to_string();
-            let idx = if let Some(last_octet_str) = client_ip_str.split('.').last() {
-                if let Ok(octet) = last_octet_str.parse::<usize>() {
-                    octet % writeback_dirs.len()
-                } else {
-                    0
-                }
-            } else {
-                0
-            };
-            writeback_dirs[idx].clone()
-        } else {
-            String::new()
-        };
-
         Session {
             stream,
             peer_addr,
@@ -206,9 +187,9 @@ impl Session {
             gamedisk_backends,
             backends: HashMap::new(),
             config,
-            client_caches: HashMap::new(),
             is_imagedisk: false,
-            child_vhd_path: None,
+            image_writeback_path: None,
+            writeback_paths: Vec::new(),
             is_super: false,
             stats,
             target_iqn: String::new(),
@@ -221,7 +202,6 @@ impl Session {
             pending_writes: HashMap::new(),
             throttle_window_start: AtomicU64::new(0),
             throttle_bytes_this_window: AtomicU64::new(0),
-            chosen_writeback_dir: chosen_dir,
         }
     }
 }
@@ -242,8 +222,15 @@ impl Session {
         } else if self.target_iqn == self.config.read().gamedisk_target.target_iqn {
             target_name = "gamedisk".to_string();
             let gamedisks = self.gamedisk_backends.read().unwrap();
+            let cfg = self.config.read();
+            let dirs = cfg.writeback.writeback_dirs.clone();
+            let max_gb = cfg.writeback.max_writeback_per_client_gb;
+            let max_speed = cfg.writeback.max_write_speed_mbps;
             for (lun_id, backend) in gamedisks.iter() {
-                self.backends.insert(*lun_id, Arc::clone(backend));
+                let name = format!("gamedisk_lun{}", lun_id);
+                let wb = GameDiskWriteback::new(&dirs, &self.client_ip, &name, Arc::clone(backend), max_gb, false, max_speed)?;
+                self.writeback_paths.push(wb.file_path().to_string_lossy().to_string());
+                self.backends.insert(*lun_id, wb.backend());
             }
         } else if self.config.read().windows.as_ref().map_or(false, |win| self.target_iqn.starts_with(&win.target_iqn_prefix)) {
             let config_guard = self.config.read();
@@ -262,7 +249,7 @@ impl Session {
             ) {
                 Ok(result) => {
                     self.backends.insert(0, result.backend);
-                    self.child_vhd_path = result.child_path;
+                    self.image_writeback_path = result.writeback_path;
                 }
                 Err(e) => {
                     error!("Gagal init VHD: {}", e);
@@ -274,65 +261,15 @@ impl Session {
             return Ok(());
         }
 
-        // 2. Inisialisasi writeback
+        // 2. Statistik path writeback
         if !self.is_discovery {
-            if !self.is_imagedisk || !self.is_super {
-                let mut gamedisk_paths: Vec<String> = Vec::new();
-                let mut imagedisk_path: Option<String> = None;
-                for (lun_id, backend) in self.backends.iter() {
-                    let cache_name = format!("{}_lun{}", target_name, lun_id);
-                    debug!("Membuat writeback .bin untuk LUN {} ({})", lun_id, cache_name);
-                    let dirs = if !self.chosen_writeback_dir.is_empty() {
-                        vec![self.chosen_writeback_dir.clone()]
-                    } else if self.is_imagedisk {
-                        let vhd_dir = self
-                            .config
-                            .read()
-                            .windows
-                            .as_ref()
-                            .map(|w| w.vhd_dir.clone())
-                            .unwrap_or_default();
-                        if vhd_dir.trim().is_empty() {
-                            vec![std::env::temp_dir().to_string_lossy().to_string()]
-                        } else {
-                            vec![vhd_dir]
-                        }
-                    } else {
-                        vec![]
-                    };
-
-                    let cache = ClientCache::new(
-                        &dirs,
-                        &self.client_ip,
-                        &cache_name,
-                        Arc::clone(backend),
-                        self.config.read().writeback.max_writeback_per_client_gb,
-                        false,
-                        self.config.read().writeback.max_write_speed_mbps,
-                    )?;
-                    let cache_dir = cache.dir();
-                    if self.is_imagedisk {
-                        imagedisk_path = Some(cache_dir);
-                    } else if !gamedisk_paths.contains(&cache_dir) {
-                        gamedisk_paths.push(cache_dir);
-                    }
-                    self.client_caches.insert(*lun_id, Arc::new(cache));
-                }
-
-                if self.is_imagedisk {
-                    if let Some(dir) = imagedisk_path {
-                        self.stats.set_writeback_paths(&self.client_ip, true, vec![dir]);
-                    }
-                } else if !gamedisk_paths.is_empty() {
-                    self.stats.set_writeback_paths(&self.client_ip, false, gamedisk_paths);
-                }
-            } else {
-                info!("Super Client ImageDisk memakai super.vhd, tanpa ClientCache");
-                self.stats.set_writeback_paths(
-                    &self.client_ip,
-                    true,
-                    vec!["super.vhd".to_string()],
-                );
+            if self.is_imagedisk {
+                let mut paths = Vec::new();
+                if let Some(p) = &self.image_writeback_path { paths.push(p.clone()); }
+                if paths.is_empty() && self.is_super { paths.push("super.vhd".to_string()); }
+                self.stats.set_writeback_paths(&self.client_ip, true, paths);
+            } else if !self.writeback_paths.is_empty() {
+                self.stats.set_writeback_paths(&self.client_ip, false, self.writeback_paths.clone());
             }
         }
 
@@ -343,7 +280,6 @@ impl Session {
             local_addr,
             client_ip,
             backends,
-            client_caches,
             is_imagedisk,
             is_super,
             max_recv_data_segment_len,
@@ -356,7 +292,6 @@ impl Session {
             throttle_bytes_this_window,
             is_discovery,
             stat_sn,
-            child_vhd_path,
             ..
         } = self;
 
@@ -369,7 +304,6 @@ impl Session {
             peer_addr,
             local_addr,
             backends,
-            client_caches: client_caches.clone(),
             is_imagedisk,
             is_super,
             is_discovery,
@@ -529,23 +463,8 @@ impl Session {
         let sess_write = context.stats.bytes_written.load(std::sync::atomic::Ordering::Relaxed).saturating_sub(sess_write0);
         let sess_secs = sess_t0.elapsed().as_secs();
 
-        let client_ip_cleanup = context.client_ip.clone();
-        let config_cleanup = context.config.clone();
         drop(context); // Drop the last sender in this thread to notify the receiver
         let _ = writer_handle.await;
-
-        // Cleanup VHD via writeback_imagedisk
-        if is_imagedisk {
-            writeback_imagedisk::cleanup_child_vhd(
-                child_vhd_path.as_deref(),
-                &client_ip_cleanup,
-                &config_cleanup.read(),
-            );
-        }
-
-        // Cleanup writeback gamedisk caches
-        debug!("Sesi berakhir (logout/disconnect) — membersihkan gamedisk cache.");
-        drop(client_caches);
 
         info!("Sesi selesai: durasi={}s read={:.1}MB write={:.2}MB",
               sess_secs, sess_read as f64 / 1048576.0, sess_write as f64 / 1048576.0);

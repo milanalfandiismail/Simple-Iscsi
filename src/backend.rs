@@ -20,6 +20,10 @@ enum BackendType {
         child: VhdBackend,
         parent: Option<VhdBackend>,
     },
+    VhdOverlay {
+        overlay: VhdBackend,
+        base: Arc<Backend>,
+    },
 }
 
 impl BackendType {
@@ -35,6 +39,12 @@ impl BackendType {
             BackendType::VhdDiff { ref child, ref parent } => {
                 child.diff_read_blocks( parent, lba, block_size, buf)
             }
+            BackendType::VhdOverlay { ref overlay, ref base } => {
+                overlay.read_overlay_blocks(lba, block_size, buf, |base_lba, slice| {
+                    let offset = base_lba * block_size;
+                    base.read_bytes_uncached(offset, slice)
+                })
+            }
         }
     }
 
@@ -43,6 +53,7 @@ impl BackendType {
             BackendType::RawDisk(_) => false,
             BackendType::Vhd(ref vhd) => Self::vhd_needs_allocation(vhd, lba, block_size, buf_len),
             BackendType::VhdDiff { ref child, .. } => Self::vhd_needs_allocation(child, lba, block_size, buf_len),
+            BackendType::VhdOverlay { .. } => true,
         }
     }
 
@@ -74,6 +85,7 @@ impl BackendType {
             BackendType::VhdDiff { ref child, .. } => {
                 child.write_blocks_concurrent( lba, block_size, buf)
             }
+            BackendType::VhdOverlay { .. } => Err(io::Error::new(io::ErrorKind::InvalidInput, "overlay requires allocation path")),
         }
     }
 
@@ -94,6 +106,9 @@ impl BackendType {
                 // Copy-on-write: read parent data for newly allocated blocks
                 child.diff_write_blocks( parent, lba, block_size, buf)
             }
+            BackendType::VhdOverlay { ref mut overlay, .. } => {
+                overlay.write_overlay_blocks(lba, block_size, buf)
+            }
         }
     }
 
@@ -102,6 +117,7 @@ impl BackendType {
             BackendType::RawDisk(ref mut file) => file.sync_all(),
             BackendType::Vhd(ref mut vhd) => vhd.file.sync_all(),
             BackendType::VhdDiff { ref mut child, .. } => child.file.sync_all(),
+            BackendType::VhdOverlay { ref mut overlay, .. } => overlay.file.sync_all(),
         }
     }
 
@@ -254,6 +270,61 @@ impl Backend {
             read_cache: RwLock::new(shared_cache),
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
+    }
+
+    pub fn new_vhd_overlay_with_base(path: &str, base: Arc<Backend>, block_size: u64, vendor: &str, product: &str, rev: &str, shared_cache: Option<Arc<ReadAheadCache>>) -> io::Result<Self> {
+        info!("Membuka storage backend VHD overlay: {}", path);
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true).write(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            options.share_mode(1 | 2 | 4);
+        }
+        let file = options.open(path)?;
+        let mut overlay = VhdBackend::open(file)?;
+        if overlay.disk_type != 3 {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "overlay harus dynamic VHD"));
+        }
+        if overlay.current_size != base.total_size() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "ukuran overlay tidak cocok dengan base"));
+        }
+        let total_size = overlay.current_size;
+        let mut ov_options = std::fs::OpenOptions::new();
+        ov_options.read(true).write(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            ov_options.share_mode(1 | 2 | 4);
+        }
+        overlay.file = ov_options.open(path)?;
+        let inner = BackendInner {
+            backend: BackendType::VhdOverlay { overlay, base },
+        };
+        Ok(Backend {
+            inner: Arc::new(RwLock::new(inner)),
+            block_size,
+            total_size,
+            total_blocks: total_size / block_size,
+            vendor_id: vendor.to_string(),
+            product_id: product.to_string(),
+            product_revision: rev.to_string(),
+            read_cache: RwLock::new(shared_cache),
+            io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+        })
+    }
+
+    pub fn read_bytes_uncached(&self, byte_offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        let inner = self.inner.read();
+        match &inner.backend {
+            BackendType::RawDisk(file) => file_read_exact_at(file, byte_offset, buf),
+            _ => {
+                if byte_offset % self.block_size != 0 || buf.len() as u64 % self.block_size != 0 {
+                    return Err(io::Error::new(io::ErrorKind::InvalidInput, "unaligned fallback read"));
+                }
+                inner.backend.read_exact_at(byte_offset / self.block_size, self.block_size, buf)
+            }
+        }
     }
 
     pub fn new_vhd_mb(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, ram_cache_mb: u64) -> io::Result<Self> {

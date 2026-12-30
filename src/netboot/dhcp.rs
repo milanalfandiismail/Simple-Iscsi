@@ -19,7 +19,7 @@ pub struct DhcpServer {
     sender: Arc<UdpSocket>,
     leases: Mutex<HashMap<[u8; 6], Ipv4Addr>>,
     next_ip: Mutex<u32>,
-    clients: Mutex<HashMap<[u8; 6], ClientConfig>>,
+    clients: Arc<Mutex<HashMap<[u8; 6], ClientConfig>>>,
 }
 
 fn parse_mac(mac: &str) -> Option<[u8; 6]> {
@@ -183,6 +183,7 @@ impl DhcpServer {
             }
         }
 
+        let clients_arc = Arc::new(Mutex::new(clients_map));
         let server = Arc::new(DhcpServer {
             config,
             stats,
@@ -190,12 +191,11 @@ impl DhcpServer {
             sender,
             leases: Mutex::new(leases_map),
             next_ip: Mutex::new(start_ip_u32),
-            clients: Mutex::new(clients_map),
+            clients: Arc::clone(&clients_arc),
         });
 
-        // Spawn clients.toml watcher yang mendengarkan sinyal shutdown (mencegah zombie task)
+        // Spawn clients.toml watcher; hanya pegang Arc<clients> (bukan socket)
         {
-            let server_clone = server.clone();
             tokio::spawn(async move {
                 let mut last_mtime = std::fs::metadata("clients.toml").and_then(|m| m.modified()).unwrap_or(std::time::SystemTime::UNIX_EPOCH);
                 let mut interval = tokio::time::interval(std::time::Duration::from_secs(3));
@@ -218,7 +218,7 @@ impl DhcpServer {
                                 };
 
                                 if let Some(new_map) = new_map_opt {
-                                    *server_clone.clients.lock().await = new_map;
+                                    *clients_arc.lock().await = new_map;
                                     info!("DhcpServer: clients.toml berhasil di-reload otomatis.");
                                 }
                                 last_mtime = current_mtime;
@@ -570,14 +570,14 @@ impl DhcpServer {
 
         // Option 17: Root-Path (RFC 4173 iSCSI root path standard with configured port)
         let server_port = self.config.read().server.port;
-        let root_path = format!("iscsi:{}::{}:0:{}", iscsi_server_str, server_port, iscsi_iqn);
+        let root_path = format!("iscsi:{}::{}::{}", iscsi_server_str, server_port, iscsi_iqn);
         resp.options.insert(17, root_path.as_bytes().to_vec());
 
         // Option 170: GameDisk Root-Path (RFC 4173 URI for secondary/game drive)
         if !self.config.read().gamedisk.is_empty() {
             let gd_iqn = &self.config.read().gamedisk_target.target_iqn;
             if !gd_iqn.is_empty() {
-                let gd_root_path = format!("iscsi:{}::{}:0:{}", iscsi_server_str, server_port, gd_iqn);
+                let gd_root_path = format!("iscsi:{}::{}::{}", iscsi_server_str, server_port, gd_iqn);
                 resp.options.insert(170, gd_root_path.as_bytes().to_vec());
             }
         }
