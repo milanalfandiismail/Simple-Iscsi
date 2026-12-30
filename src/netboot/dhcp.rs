@@ -2,7 +2,7 @@ use tokio::net::UdpSocket;
 use std::sync::Arc;
 use tracing::{info, warn, error, debug};
 use std::net::{Ipv4Addr, SocketAddrV4, SocketAddr};
-use std::collections::{HashMap, BTreeMap};
+use std::collections::{HashMap, BTreeMap, HashSet};
 use tokio::sync::Mutex;
 use std::str::FromStr;
 use socket2::{Socket, Domain, Type, Protocol};
@@ -11,6 +11,50 @@ use crate::config::ClientConfig;
 use crate::config_manager::SharedConfig;
 
 use crate::netboot::dhcp_packet::*;
+
+fn find_free_ip(start: Ipv4Addr, end: Ipv4Addr, used: &HashSet<Ipv4Addr>) -> Option<Ipv4Addr> {
+    let start_u32 = u32::from_be_bytes(start.octets());
+    let end_u32 = u32::from_be_bytes(end.octets());
+    if start_u32 > end_u32 {
+        return None;
+    }
+    let mut current = start_u32;
+    loop {
+        let candidate = Ipv4Addr::from(current);
+        if !used.contains(&candidate) {
+            return Some(candidate);
+        }
+        if current == end_u32 {
+            return None;
+        }
+        current += 1;
+    }
+}
+
+fn pick_next_server(
+    nic_ips: &[String],
+    clients: &HashMap<[u8; 6], ClientConfig>,
+    fallback: &str,
+) -> String {
+    let candidates: Vec<String> = nic_ips
+        .iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| Ipv4Addr::from_str(s).is_ok())
+        .collect();
+    if candidates.is_empty() {
+        return fallback.trim().to_string();
+    }
+    candidates
+        .iter()
+        .min_by_key(|ip| {
+            clients
+                .values()
+                .filter(|c| c.next_server.as_deref().map(|s| s.trim()) == Some(ip.as_str()))
+                .count()
+        })
+        .cloned()
+        .unwrap_or_else(|| fallback.trim().to_string())
+}
 
 pub struct DhcpServer {
     config: SharedConfig,
@@ -299,6 +343,7 @@ impl DhcpServer {
         let mac_str = format!("{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",
             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
+        let dhcp_cfg = self.config.read().dhcp.clone();
         let (is_new_client, client_conf) = {
             let mut clients_guard = self.clients.lock().await;
             if let Some(c) = clients_guard.get(&mac) {
@@ -306,28 +351,63 @@ impl DhcpServer {
             } else {
                 let pc_count = clients_guard.len() + 1;
                 let hostname = format!("PC-{:02}", pc_count);
+                let dhcp = dhcp_cfg.as_ref();
+                let global_next = dhcp.map(|d| d.next_server.clone()).unwrap_or_default();
+                let nic_ips = dhcp.and_then(|d| d.nic_ips.clone()).unwrap_or_default();
+                let assigned_next = pick_next_server(&nic_ips, &clients_guard, &global_next);
 
-                let mut next = self.next_ip.lock().await;
-                let ip_addr = Ipv4Addr::from(*next);
-                *next += 1;
+                let start = dhcp
+                    .and_then(|d| Ipv4Addr::from_str(&d.start_ip).ok())
+                    .unwrap_or(Ipv4Addr::new(10, 10, 10, 100));
+                let end = dhcp
+                    .and_then(|d| d.end_ip.as_deref().and_then(|s| Ipv4Addr::from_str(s).ok()))
+                    .unwrap_or(Ipv4Addr::new(10, 10, 10, 200));
+                let leases_guard = self.leases.lock().await;
+                let mut used = HashSet::new();
+                for c in clients_guard.values() {
+                    if let Ok(ip) = Ipv4Addr::from_str(&c.ip) {
+                        used.insert(ip);
+                    }
+                }
+                for ip in leases_guard.values() {
+                    used.insert(*ip);
+                }
+                let ip_addr = match find_free_ip(start, end, &used) {
+                    Some(ip) => ip,
+                    None => {
+                        warn!("Rentang IP DHCP {}..{} habis", start, end);
+                        let mut next = self.next_ip.lock().await;
+                        let fallback = Ipv4Addr::from(*next);
+                        *next += 1;
+                        fallback
+                    }
+                };
+                drop(leases_guard);
+                {
+                    let mut next = self.next_ip.lock().await;
+                    let current = u32::from_be_bytes(ip_addr.octets());
+                    if current >= *next {
+                        *next = current.saturating_add(1);
+                    }
+                }
 
                 let new_client = ClientConfig {
                     hostname: Some(hostname),
                     mac: mac_str.clone(),
                     ip: ip_addr.to_string(),
-                    gateway: Some(self.config.read().dhcp.as_ref().unwrap().router.clone()),
-                    dns: Some(self.config.read().dhcp.as_ref().unwrap().dns.clone()),
+                    gateway: Some(dhcp.map(|d| d.router.clone()).unwrap_or_default()),
+                    dns: Some(dhcp.map(|d| d.dns.clone()).unwrap_or_default()),
                     pxe: Some("sb-custom".to_string()),
                     bootfile_uefi: None,
                     bootfile_legacy: None,
                     bootfile_ipxe: None,
-                    next_server: Some(self.config.read().dhcp.as_ref().unwrap().next_server.clone()),
+                    next_server: Some(assigned_next),
                     image_manager: None,
                     driver: crate::config::BootDriver::Native,
                     cache_enabled: false,
                     cache_size_mb: 0,
-                    rename_boot: self.config.read().dhcp.as_ref().map(|d| d.rename_boot_default).unwrap_or(false),
-                        };
+                    rename_boot: dhcp.map(|d| d.rename_boot_default).unwrap_or(false),
+                };
 
                 clients_guard.insert(mac, new_client.clone());
                 (true, Some(new_client))
@@ -735,4 +815,33 @@ mod tests {
         assert_eq!(tftp_fallback, "10.10.10.10");
         assert_eq!(iscsi_fallback, "10.10.10.10");
     }
+    #[test]
+    fn auto_next_server_uses_least_used_nic_ip() {
+        let nic_ips = vec!["10.10.10.10".to_string(), "10.10.10.11".to_string()];
+        let mut clients = HashMap::new();
+        let mut a = test_client(crate::config::BootDriver::Native, false, 0);
+        a.next_server = Some("10.10.10.10".to_string());
+        clients.insert([1u8; 6], a);
+        assert_eq!(pick_next_server(&nic_ips, &clients, "10.10.10.25"), "10.10.10.11");
+
+        let mut b = test_client(crate::config::BootDriver::Native, false, 0);
+        b.next_server = Some("10.10.10.11".to_string());
+        clients.insert([2u8; 6], b);
+        assert_eq!(pick_next_server(&nic_ips, &clients, "10.10.10.25"), "10.10.10.10");
+
+        let empty: Vec<String> = Vec::new();
+        assert_eq!(pick_next_server(&empty, &clients, "10.10.10.25"), "10.10.10.25");
+    }
+
+    #[test]
+    fn find_free_ip_skips_used_and_respects_end() {
+        let start = Ipv4Addr::new(10, 10, 10, 30);
+        let end = Ipv4Addr::new(10, 10, 10, 31);
+        let mut used = HashSet::new();
+        used.insert(Ipv4Addr::new(10, 10, 10, 30));
+        assert_eq!(find_free_ip(start, end, &used), Some(Ipv4Addr::new(10, 10, 10, 31)));
+        used.insert(Ipv4Addr::new(10, 10, 10, 31));
+        assert_eq!(find_free_ip(start, end, &used), None);
+    }
+
 }
