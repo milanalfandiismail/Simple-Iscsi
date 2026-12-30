@@ -1,3 +1,18 @@
+pub fn append_data_in_frame(
+    frame: &mut Vec<u8>,
+    bhs: &[u8; 48],
+    data: &[u8],
+    pad: usize,
+    resp: Option<&[u8; 48]>,
+) {
+    frame.extend_from_slice(bhs);
+    frame.extend_from_slice(data);
+    frame.resize(frame.len() + pad, 0);
+    if let Some(r) = resp {
+        frame.extend_from_slice(r);
+    }
+}
+
 pub fn build_data_in_frame(
     bhs: &[u8; 48],
     data: &[u8],
@@ -5,12 +20,7 @@ pub fn build_data_in_frame(
     resp: Option<&[u8; 48]>,
 ) -> Vec<u8> {
     let mut frame = Vec::with_capacity(48 + data.len() + pad + resp.map_or(0, |_| 48));
-    frame.extend_from_slice(bhs);
-    frame.extend_from_slice(data);
-    frame.resize(frame.len() + pad, 0);
-    if let Some(r) = resp {
-        frame.extend_from_slice(r);
-    }
+    append_data_in_frame(&mut frame, bhs, data, pad, resp);
     frame
 }
 

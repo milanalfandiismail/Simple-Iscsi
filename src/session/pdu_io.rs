@@ -1,7 +1,7 @@
 use crate::pdu::{self, Pdu, OP_SCSI_RESP, OP_DATA_IN, OP_R2T, OP_NOP_IN};
 use crate::scsi_gamedisk::ScsiResult;
 use crate::session::{SessionContext, WriterMessage};
-use crate::session::data_in::build_data_in_frame;
+use crate::session::data_in::append_data_in_frame;
 use tokio::io::AsyncWriteExt;
 use tokio::net::tcp::OwnedWriteHalf;
 use std::sync::Arc;
@@ -53,6 +53,8 @@ pub async fn write_message(
             let total_len = data.len();
             let mut offset = 0;
             let mut data_sn = 0;
+            let max_chunks = if max_chunk == 0 { 1 } else { (total_len + max_chunk - 1) / max_chunk };
+            let mut packet = Vec::with_capacity(total_len + max_chunks * 100);
 
             while offset < total_len {
                 let chunk_len = (total_len - offset).min(max_chunk);
@@ -101,15 +103,16 @@ pub async fn write_message(
                         resp[44..48].copy_from_slice(&(residual as u32).to_be_bytes());
                     }
 
-                    let frame = build_data_in_frame(&bhs, &data[offset..offset + chunk_len], pad, Some(&resp));
-                    write_half.write_all(&frame).await?;
+                    append_data_in_frame(&mut packet, &bhs, &data[offset..offset + chunk_len], pad, Some(&resp));
                 } else {
-                    let frame = build_data_in_frame(&bhs, &data[offset..offset + chunk_len], pad, None);
-                    write_half.write_all(&frame).await?;
+                    append_data_in_frame(&mut packet, &bhs, &data[offset..offset + chunk_len], pad, None);
                 }
 
                 offset += chunk_len;
                 data_sn += 1;
+            }
+            if !packet.is_empty() {
+                write_half.write_all(&packet).await?;
             }
         }
         WriterMessage::ScsiResponse { itt, status, exp_data_sn, expected_len, actual_len } => {
