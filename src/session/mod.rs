@@ -1,6 +1,7 @@
 use crate::backend::Backend;
 use crate::cache::SessionCache;
 use crate::writeback_gamedisk::GameDiskWriteback;
+use crate::writeback_cleanup;
 use crate::writeback_imagedisk;
 use crate::stats::ServerStats;
 use crate::pdu::{
@@ -216,6 +217,11 @@ impl Session {
         info!("Sesi baru dimulai dari client: {}", peer_addr);
 
         self.handle_login_phase().await?;
+        let is_super = writeback_cleanup::is_super_client(
+            self.config.read().windows.as_ref(),
+            &self.client_ip,
+        );
+        self.is_super = is_super;
 
         let target_name: String;
 
@@ -231,7 +237,7 @@ impl Session {
             let max_speed = cfg.writeback.max_write_speed_mbps;
             for (lun_id, backend) in gamedisks.iter() {
                 let name = format!("gamedisk_lun{}", lun_id);
-                let wb = GameDiskWriteback::new(&dirs, &self.client_ip, &name, Arc::clone(backend), max_gb, false, max_speed)?;
+                let wb = GameDiskWriteback::new(&dirs, &self.client_ip, &name, Arc::clone(backend), max_gb, self.is_super, max_speed)?;
                 self.writeback_paths.push(wb.file_path().to_string_lossy().to_string());
                 self.backends.insert(*lun_id, wb.backend());
             }
@@ -243,7 +249,6 @@ impl Session {
             let suffix = strip_ccboot_suffix(raw_suffix).to_string();
             target_name = suffix.clone();
 
-            self.is_super = self.client_ip == win.super_client_ip;
             match writeback_imagedisk::init_child_vhd(
                 &config_guard,
                 &self.client_ip,
@@ -275,6 +280,13 @@ impl Session {
                 self.stats.set_writeback_paths(&self.client_ip, false, self.writeback_paths.clone());
             }
         }
+
+        let cleanup_paths = writeback_cleanup::collect_cleanup_paths(
+            self.is_super,
+            self.is_imagedisk,
+            self.image_writeback_path.as_deref(),
+            &self.writeback_paths,
+        );
 
         // Destructure self to allow moving out non-copy fields cleanly
         let Session {
@@ -504,6 +516,7 @@ impl Session {
 
         drop(context);
         let _ = writer_handle.await;
+        writeback_cleanup::remove_writeback_files(&cleanup_paths);
 
         info!("Sesi selesai: durasi={}s read={:.1}MB write={:.2}MB",
               sess_secs, sess_read as f64 / 1048576.0, sess_write as f64 / 1048576.0);
