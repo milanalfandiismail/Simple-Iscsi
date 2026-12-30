@@ -68,6 +68,10 @@ fn default_true() -> bool {
     true
 }
 
+fn default_pxe_http_port() -> u16 {
+    8081
+}
+
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct CcbootCmdConfig {
     pub enabled: bool,
@@ -96,6 +100,10 @@ pub struct DhcpConfig {
     pub nic_ips: Option<Vec<String>>,
     #[serde(default = "default_true")]
     pub auto_add_client: bool,
+    #[serde(default)]
+    pub rename_boot_default: bool,
+    #[serde(default = "default_pxe_http_port")]
+    pub pxe_http_port: u16,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
@@ -415,6 +423,8 @@ pub struct ClientConfig {
     pub cache_enabled: bool,
     #[serde(default)]
     pub cache_size_mb: u32,
+    #[serde(default)]
+    pub rename_boot: bool,
 }
 
 pub fn normalize_cache_size_mb(size: u32) -> Result<u32, String> {
@@ -485,6 +495,39 @@ pub fn load_clients(path: &str) -> Result<HashMap<String, ClientConfig>, Box<dyn
     Ok(map)
 }
 
+fn client_toml_block(client: &ClientConfig) -> String {
+    let mut buf = String::new();
+    buf.push_str("[[client]]\n");
+    buf.push_str(&format!("  hostname        = \"{}\"\n", client.hostname.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  mac             = \"{}\"\n", client.mac));
+    buf.push_str(&format!("  ip              = \"{}\"\n", client.ip));
+    buf.push_str(&format!("  gateway         = \"{}\"\n", client.gateway.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  dns             = \"{}\"\n", client.dns.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  pxe             = \"{}\"\n", client.pxe.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  bootfile_uefi   = \"{}\"\n", client.bootfile_uefi.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  bootfile_legacy = \"{}\"\n", client.bootfile_legacy.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  bootfile_ipxe   = \"{}\"\n", client.bootfile_ipxe.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  next_server     = \"{}\"\n", client.next_server.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  image_manager   = \"{}\"\n", client.image_manager.as_deref().unwrap_or("")));
+    buf.push_str(&format!("  driver          = \"{}\"\n", boot_driver_str(&client.driver)));
+    buf.push_str(&format!("  cache_enabled   = {}\n", client.cache_enabled));
+    buf.push_str(&format!("  cache_size_mb   = {}\n", client.cache_size_mb));
+    buf.push_str(&format!("  rename_boot     = {}\n", client.rename_boot));
+    buf.push('\n');
+    buf
+}
+
+pub fn save_clients(path: &str, clients: &HashMap<String, ClientConfig>) -> Result<(), Box<dyn std::error::Error>> {
+    let mut list: Vec<&ClientConfig> = clients.values().collect();
+    list.sort_by(|a, b| a.mac.cmp(&b.mac));
+    let mut buf = String::new();
+    for client in list {
+        buf.push_str(&client_toml_block(client));
+    }
+    fs::write(path, buf)?;
+    Ok(())
+}
+
 /// Auto-fix duplicate IPs di clients.toml
 /// Kalo ada IP yang sama, assign IP baru dari range DHCP
 pub fn auto_fix_duplicate_ips(clients_path: &str, start_ip: &str, end_ip: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -545,22 +588,7 @@ pub fn auto_fix_duplicate_ips(clients_path: &str, start_ip: &str, end_ip: &str) 
     // Tulis ulang clients.toml
     let mut buf = String::new();
     for client in &fixed_clients {
-        buf.push_str("[[client]]\n");
-        buf.push_str(&format!("  hostname        = \"{}\"\n", client.hostname.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  mac             = \"{}\"\n", client.mac));
-        buf.push_str(&format!("  ip              = \"{}\"\n", client.ip));
-        buf.push_str(&format!("  gateway         = \"{}\"\n", client.gateway.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  dns             = \"{}\"\n", client.dns.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  pxe             = \"{}\"\n", client.pxe.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  bootfile_uefi   = \"{}\"\n", client.bootfile_uefi.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  bootfile_legacy = \"{}\"\n", client.bootfile_legacy.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  bootfile_ipxe   = \"{}\"\n", client.bootfile_ipxe.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  next_server     = \"{}\"\n", client.next_server.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  image_manager   = \"{}\"\n", client.image_manager.as_deref().unwrap_or("")));
-        buf.push_str(&format!("  driver          = \"{}\"\n", boot_driver_str(&client.driver)));
-        buf.push_str(&format!("  cache_enabled   = {}\n", client.cache_enabled));
-        buf.push_str(&format!("  cache_size_mb   = {}\n", client.cache_size_mb));
-        buf.push('\n');
+        buf.push_str(&client_toml_block(client));
     }
 
     fs::write(clients_path, buf)?;
@@ -589,23 +617,7 @@ pub fn append_client(path: &str, client: &ClientConfig) -> Result<(), Box<dyn st
     // Append ke file
     let mut file = OpenOptions::new().create(true).append(true).open(path)?;
 
-    let mut buf = String::new();
-    buf.push_str("\n[[client]]\n");
-    buf.push_str(&format!("  hostname        = \"{}\"\n", client.hostname.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  mac             = \"{}\"\n", client.mac));
-    buf.push_str(&format!("  ip              = \"{}\"\n", client.ip));
-    buf.push_str(&format!("  gateway         = \"{}\"\n", client.gateway.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  dns             = \"{}\"\n", client.dns.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  pxe             = \"{}\"\n", client.pxe.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  bootfile_uefi   = \"{}\"\n", client.bootfile_uefi.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  bootfile_legacy = \"{}\"\n", client.bootfile_legacy.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  bootfile_ipxe   = \"{}\"\n", client.bootfile_ipxe.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  next_server     = \"{}\"\n", client.next_server.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  image_manager   = \"{}\"\n", client.image_manager.as_deref().unwrap_or("")));
-    buf.push_str(&format!("  driver          = \"{}\"\n", boot_driver_str(&client.driver)));
-    buf.push_str(&format!("  cache_enabled   = {}\n", client.cache_enabled));
-    buf.push_str(&format!("  cache_size_mb   = {}\n", client.cache_size_mb));
-
+    let buf = format!("\n{}", client_toml_block(client));
     file.write_all(buf.as_bytes())?;
     info!("Client '{}' ({}) appended to {}", 
         client.hostname.as_deref().unwrap_or("?"), client.mac, path);
@@ -651,6 +663,8 @@ mod tests {
         assert_eq!(cfg.writeback.max_writeback_per_client_gb, 0);
         assert_eq!(cfg.dhcp.as_ref().unwrap().nic_ips, Some(vec![]));
         assert!(cfg.dhcp.as_ref().unwrap().auto_add_client);
+        assert!(!cfg.dhcp.as_ref().unwrap().rename_boot_default);
+        assert_eq!(cfg.dhcp.as_ref().unwrap().pxe_http_port, 8081);
         assert_eq!(cfg.gamedisk_target.vendor_id, "RUSTISCS");
         assert_eq!(cfg.gamedisk_target.product_id, "GameDisk");
         assert_eq!(cfg.gamedisk_target.product_revision, "1.00");
@@ -749,6 +763,7 @@ max_writeback_per_client_gb = 0
             driver: BootDriver::Ccboot,
             cache_enabled: true,
             cache_size_mb: 2048,
+            rename_boot: false,
         }
     }
 
@@ -812,5 +827,35 @@ max_writeback_per_client_gb = 0
         let mut c = sample_ccboot_client();
         c.hostname = Some("PC-01(1-2048-0)".to_string());
         assert!(normalize_client_cache(&mut c).is_err());
+    }
+
+    #[test]
+    fn rename_boot_and_port_parse() {
+        let cfg: Config = toml::from_str(r#"
+[dhcp]
+enabled = true
+start_ip = "10.0.0.10"
+router = "10.0.0.1"
+dns = "8.8.8.8"
+next_server = "10.0.0.1"
+subnet_mask = "255.255.255.0"
+tftp_dir = "pxe"
+rename_boot_default = true
+pxe_http_port = 9091
+"#).unwrap();
+        let d = cfg.dhcp.unwrap();
+        assert!(d.rename_boot_default);
+        assert_eq!(d.pxe_http_port, 9091);
+    }
+
+    #[test]
+    fn client_rename_boot_roundtrip() {
+        let path = std::env::temp_dir().join(format!("clients_rename_{}.toml", uuid::Uuid::new_v4()));
+        let mut c = sample_ccboot_client();
+        c.rename_boot = true;
+        append_client(path.to_str().unwrap(), &c).unwrap();
+        let loaded = load_clients(path.to_str().unwrap()).unwrap();
+        assert!(loaded.values().next().unwrap().rename_boot);
+        let _ = std::fs::remove_file(path);
     }
 }

@@ -60,3 +60,5 @@ tftp_dir = "pxe"
 pxe_default = "sb-custom"
 nic_ips = []
 auto_add_client = true
+rename_boot_default = false
+pxe_http_port = 8081

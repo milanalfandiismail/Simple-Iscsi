@@ -326,6 +326,7 @@ impl DhcpServer {
                     driver: crate::config::BootDriver::Native,
                     cache_enabled: false,
                     cache_size_mb: 0,
+                    rename_boot: self.config.read().dhcp.as_ref().map(|d| d.rename_boot_default).unwrap_or(false),
                         };
 
                 clients_guard.insert(mac, new_client.clone());
@@ -669,6 +670,7 @@ mod tests {
             driver,
             cache_enabled: enabled,
             cache_size_mb: size,
+            rename_boot: false,
         }
     }
 
