@@ -1169,7 +1169,6 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-pxe').value = client.pxe || '';
         document.getElementById('client-image-manager').value = client.image_manager || '';
         document.getElementById('client-driver').value = client.driver || 'native';
-        document.getElementById('client-game-drive-letter').value = client.game_drive_letter || '';
         document.getElementById('client-cache-enabled').checked = !!client.cache_enabled;
         document.getElementById('client-cache-size-mb').value = client.cache_size_mb || 0;
         onClientDriverChange();
@@ -1191,7 +1190,6 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-old-mac').value = '';
         document.getElementById('client-crud-form').reset();
         document.getElementById('client-driver').value = 'native';
-        document.getElementById('client-game-drive-letter').value = '';
         document.getElementById('client-cache-enabled').checked = false;
         document.getElementById('client-cache-size-mb').value = '0';
         onClientDriverChange();
@@ -1267,12 +1265,6 @@ async function saveClientAction(e) {
     clientData.driver = driver;
     clientData.cache_enabled = cacheEnabled;
     clientData.cache_size_mb = cacheSize;
-    const gameLetter = (document.getElementById('client-game-drive-letter').value || '').trim().toUpperCase();
-    if (gameLetter && !/^[D-Z]$/.test(gameLetter)) {
-        showToast('Huruf drive GameDisk harus D-Z', 'error');
-        return;
-    }
-    clientData.game_drive_letter = gameLetter || null;
 
     const existing = oldMac ? (clientsObj.client || []).find(c => c.mac.toLowerCase() === oldMac.toLowerCase()) : null;
     clientData.bootfile_uefi = existing ? (existing.bootfile_uefi || '') : '';
@@ -1768,6 +1760,16 @@ function openPartitionModal(letter, currentRole) {
     radios.forEach(r => {
         r.checked = (r.value === currentRole);
     });
+    const existingGd = (configObj && Array.isArray(configObj.gamedisk) ? configObj.gamedisk : [])
+        .find(gd => gd && gd.volume && String(gd.volume).trim().toUpperCase() === letter.toUpperCase() + ':');
+    document.getElementById('partition-client-drive').value = (existingGd && existingGd.client_drive_letter) || 'D';
+    updatePartitionDriveField();
+}
+
+function updatePartitionDriveField() {
+    const selectedRadio = document.querySelector('input[name="partition-role"]:checked');
+    const role = selectedRadio ? selectedRadio.value : 'none';
+    document.getElementById('partition-gamedisk-drive-wrap').classList.toggle('hidden', role !== 'gamedisk');
 }
 
 function closePartitionModal() {
@@ -1807,6 +1809,12 @@ async function savePartitionRoleAction() {
     const normalizeDisk = (p) => (p || '').replace(/\\+/g, '\\').toLowerCase().trim();
     const normTargetPhys = normalizeDisk(physicalDisk);
     const normLetterVol = normalizeDisk(`\\\\.\\${letter}:`);
+    const existingGd = (configObj.gamedisk || []).find(gd => gd && gd.volume && String(gd.volume).trim().toUpperCase() === letter + ':');
+    const clientDrive = (document.getElementById('partition-client-drive').value || '').trim().toUpperCase();
+    if (role === 'gamedisk' && !/^[D-Z]$/.test(clientDrive)) {
+        showToast('Client drive letter GameDisk harus D-Z', 'error');
+        return;
+    }
 
     // 1. Clear previous role for this drive letter
     if (configObj.windows && configObj.windows.vhd_dir && configObj.windows.vhd_dir.toUpperCase().startsWith(letter)) {
@@ -1840,12 +1848,14 @@ async function savePartitionRoleAction() {
         const defaultRev = (configObj.gamedisk_target && configObj.gamedisk_target.product_revision) || "1.00";
         const newProduct = configObj.gamedisk.length > 0 ? baseProduct + '-' + configObj.gamedisk.length : baseProduct;
         configObj.gamedisk.push({
+            ...(existingGd || {}),
             volume: letter + ':',
-            physical_disk: "",
-            block_size: 512,
-            vendor_id: defaultVendor,
-            product_id: newProduct,
-            product_revision: defaultRev
+            physical_disk: (existingGd && existingGd.physical_disk) || "",
+            block_size: (existingGd && existingGd.block_size) || 512,
+            vendor_id: (existingGd && existingGd.vendor_id) || defaultVendor,
+            product_id: (existingGd && existingGd.product_id) || newProduct,
+            product_revision: (existingGd && existingGd.product_revision) || defaultRev,
+            client_drive_letter: clientDrive
         });
     }
 

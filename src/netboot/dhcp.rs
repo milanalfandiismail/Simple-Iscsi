@@ -326,8 +326,7 @@ impl DhcpServer {
                     driver: crate::config::BootDriver::Native,
                     cache_enabled: false,
                     cache_size_mb: 0,
-                    game_drive_letter: None,
-                };
+                        };
 
                 clients_guard.insert(mac, new_client.clone());
                 (true, Some(new_client))
@@ -670,7 +669,6 @@ mod tests {
             driver,
             cache_enabled: enabled,
             cache_size_mb: size,
-            game_drive_letter: None,
         }
     }
 

@@ -631,12 +631,6 @@
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Game Disk Drive Letter</label>
-                    <input type="text" id="client-game-drive-letter" maxlength="1" placeholder="D" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors uppercase">
-                    <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1.5">Huruf D-Z untuk memetakan GameDisk ke drive client saat login.</p>
-                </div>
-
                 <div id="client-ccachex-section" class="hidden border border-zinc-200 dark:border-zinc-800 rounded-md p-3.5 space-y-3">
                     <div class="flex items-center justify-between gap-3">
                         <div>
@@ -745,7 +739,7 @@
 
                 <div class="space-y-2.5 mb-5">
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
-                        <input type="radio" name="partition-role" value="boot" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <input type="radio" name="partition-role" value="boot" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
                             <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
@@ -756,7 +750,7 @@
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
-                        <input type="radio" name="partition-role" value="writeback" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <input type="radio" name="partition-role" value="writeback" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
                             <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
@@ -767,7 +761,7 @@
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
-                        <input type="radio" name="partition-role" value="gamedisk" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <input type="radio" name="partition-role" value="gamedisk" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
                             <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
@@ -778,7 +772,7 @@
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
-                        <input type="radio" name="partition-role" value="none" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <input type="radio" name="partition-role" value="none" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
                             <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
@@ -788,6 +782,12 @@
                         </div>
                     </label>
                 </div>
+
+            <div id="partition-gamedisk-drive-wrap" class="hidden mb-4 p-3 rounded-md border border-zinc-200 dark:border-zinc-800">
+                <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Client Drive Letter</label>
+                <input type="text" id="partition-client-drive" maxlength="1" placeholder="D" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors uppercase">
+                <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1.5">Huruf D-Z untuk memetakan GameDisk ini ke drive client saat login.</p>
+            </div>
 
             <div class="flex items-center justify-end gap-2 pt-3.5 border-t border-zinc-100 dark:border-zinc-800">
                 <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closePartitionModal()">Batal</button>

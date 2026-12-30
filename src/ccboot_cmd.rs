@@ -20,17 +20,16 @@ pub fn effective_serial(gd: &GamediskConfig, index: usize) -> String {
         .unwrap_or_else(|| format!("MGC{:04}", index))
 }
 
-pub fn drive_letter_for_client(client: &ClientConfig, target_index: usize) -> Option<char> {
-    let base = client.game_drive_letter.as_deref()?.trim().chars().next()?.to_ascii_uppercase();
-    let letter = (base as u8).checked_add(target_index as u8)? as char;
-    if ('D'..='Z').contains(&letter) { Some(letter) } else { None }
+pub fn drive_letter_for_gamedisk(gd: &GamediskConfig) -> Option<char> {
+    let base = gd.client_drive_letter.as_deref()?.trim().chars().next()?.to_ascii_uppercase();
+    if ('D'..='Z').contains(&base) { Some(base) } else { None }
 }
 
-pub fn mapping_for_client(client: &ClientConfig, gamedisks: &[GamediskConfig]) -> Vec<(String, char)> {
+pub fn mapping_for_client(_client: &ClientConfig, gamedisks: &[GamediskConfig]) -> Vec<(String, char)> {
     gamedisks
         .iter()
         .enumerate()
-        .filter_map(|(i, gd)| drive_letter_for_client(client, i).map(|letter| (effective_serial(gd, i), letter)))
+        .filter_map(|(i, gd)| drive_letter_for_gamedisk(gd).map(|letter| (effective_serial(gd, i), letter)))
         .collect()
 }
 
