@@ -250,6 +250,11 @@ pub struct WritebackConfig {
     pub writeback_dirs: Vec<String>,
     pub max_writeback_per_client_gb: u64,
     pub max_write_speed_mbps: u64,
+    pub cleanup_grace_seconds: u64,
+}
+
+fn default_cleanup_grace_seconds() -> u64 {
+    10
 }
 
 impl<'de> Deserialize<'de> for WritebackConfig {
@@ -267,6 +272,8 @@ impl<'de> Deserialize<'de> for WritebackConfig {
             max_cache_per_client_gb: Option<u64>,
             #[serde(default)]
             max_write_speed_mbps: u64,
+            #[serde(default = "default_cleanup_grace_seconds")]
+            cleanup_grace_seconds: u64,
         }
 
         let raw = Raw::deserialize(deserializer)?;
@@ -277,6 +284,7 @@ impl<'de> Deserialize<'de> for WritebackConfig {
                 .or(raw.max_cache_per_client_gb)
                 .unwrap_or(0),
             max_write_speed_mbps: raw.max_write_speed_mbps,
+            cleanup_grace_seconds: raw.cleanup_grace_seconds,
         })
     }
 }
@@ -287,6 +295,7 @@ impl Default for WritebackConfig {
             writeback_dirs: Vec::new(),
             max_writeback_per_client_gb: 0,
             max_write_speed_mbps: 20,
+            cleanup_grace_seconds: 10,
         }
     }
 }

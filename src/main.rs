@@ -5,6 +5,7 @@ mod backend;
 mod writeback_gamedisk;
 mod writeback_imagedisk;
 mod writeback_cleanup;
+mod writeback_lifecycle;
 mod writeback_super;
 mod pdu;
 mod cache;
