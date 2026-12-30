@@ -196,13 +196,24 @@ pub struct GamediskConfig {
 
 /// Path raw yang dipakai GameDisk. Volume menang atas physical_disk.
 pub fn gamedisk_path(gd: &GamediskConfig) -> String {
+    let resolve_volume = |vol: &str| {
+        if let Some(phys) = crate::backend::resolve_volume_physical_path(vol) {
+            return phys;
+        }
+        vol.to_string()
+    };
     if let Some(v) = &gd.volume {
         let letter = v.trim().trim_end_matches(|c| c == ':' || c == '\\');
         if !letter.is_empty() {
-            return format!("\\\\.\\{}:", letter.to_uppercase());
+            return resolve_volume(&format!("\\\\.\\{}:", letter.to_uppercase()));
         }
     }
-    gd.physical_disk.clone()
+    let path = gd.physical_disk.clone();
+    let trimmed = path.trim();
+    if trimmed.len() == 7 && trimmed.starts_with("\\\\.\\") && trimmed.ends_with(':') {
+        return resolve_volume(trimmed);
+    }
+    path
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
@@ -627,8 +638,8 @@ mod tests {
 
     #[test]
     fn test_gamedisk_volume_path() {
-        let gd: GamediskConfig = toml::from_str("physical_disk = ''\nblock_size = 512\nvolume = 'G:'").unwrap();
-        assert_eq!(gamedisk_path(&gd), "\\\\.\\G:");
+        let gd: GamediskConfig = toml::from_str("physical_disk = ''\nblock_size = 512\nvolume = 'Z:'").unwrap();
+        assert_eq!(gamedisk_path(&gd), "\\\\.\\Z:");
     }
 
     #[test]
