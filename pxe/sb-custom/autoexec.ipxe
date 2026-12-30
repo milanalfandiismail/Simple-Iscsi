@@ -1,7 +1,9 @@
 #!ipxe
 echo [CCBoot] Target IQN : ${169:string}
+echo [CCBoot] GameDisk   : ${170:string}
 echo [CCBoot] Hostname   : ${net0/hostname}
 echo [CCBoot] Root-Path  : ${root-path}
-isset ${root-path} && sanboot ${root-path} ||
-isset ${169:string} && sanboot iscsi:${168:string}::3260::${169:string} ||
+isset ${170:string} && sanhook --drive 0x81 ${170:string} || echo [CCBoot] GameDisk tidak tersedia
+isset ${root-path} && sanboot --drive 0x80 ${root-path} ||
+isset ${169:string} && sanboot --drive 0x80 iscsi:${168:string}::3260::${169:string} ||
 shell
