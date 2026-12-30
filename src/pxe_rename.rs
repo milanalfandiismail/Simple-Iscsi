@@ -87,18 +87,21 @@ echo ==========================================
 echo Hostname lama : ${net0/hostname}
 echo MAC           : ${net0/mac}
 echo
-set hostname PC-01
+set hostname @HOSTNAME@
 echo Masukkan hostname baru (1-15 karakter):
 read hostname
-set newip 10.0.0.100
+set newip @IP@
 echo Masukkan IP baru:
 read newip
 echo Menyimpan rename ke server...
 chain http://${next-server}:@PORT@/rename?mac=${net0/mac}&name=${hostname}&ip=${newip} || shell
 "#;
 
-pub fn render_rename_script(_client: &ClientConfig, port: u16) -> String {
-    RENAME_TEMPLATE.replace("@PORT@", &port.to_string())
+pub fn render_rename_script(client: &ClientConfig, port: u16) -> String {
+    RENAME_TEMPLATE
+        .replace("@PORT@", &port.to_string())
+        .replace("@HOSTNAME@", client.hostname.as_deref().unwrap_or("PC-01"))
+        .replace("@IP@", &client.ip)
 }
 
 pub fn render_rename_result(name: &str, ip: &str) -> String {
@@ -230,6 +233,8 @@ mod tests {
         assert!(boot.contains("sanboot --drive 0x80 ${root-path}"));
         let c = client("AA:BB:CC:DD:EE:FF", "10.0.0.10", "PC-01", true);
         let script = render_rename_script(&c, 9091);
+        assert!(script.contains("set hostname PC-01"));
+        assert!(script.contains("set newip 10.0.0.10"));
         assert!(script.contains("read hostname"));
         assert!(script.contains("read newip"));
         assert!(script.contains("http://${next-server}:9091/rename?mac=${net0/mac}&name=${hostname}&ip=${newip}"));
