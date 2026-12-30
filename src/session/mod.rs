@@ -21,6 +21,7 @@ pub mod scsi_handler;
 pub mod scsi_handler_gamedisk;
 pub mod scsi_handler_imagedisk;
 pub mod pdu_io;
+pub mod data_in;
 pub mod login;
 
 /// Buang suffix CCBoot ":0XX" di akhir nama target (divalidasi CCBootPNPX.sys).
