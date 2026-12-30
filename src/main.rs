@@ -16,6 +16,7 @@ mod server;
 pub mod fs_utils;
 mod session;
 mod config;
+mod pxe_rename;
 mod vhd;
 mod vhd_merge;
 mod netboot;
