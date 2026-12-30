@@ -93,7 +93,6 @@ impl Session {
             if let Some(val) = params.get("MaxConnections") {
                 let client_val = val.parse::<u32>().unwrap_or(1);
                 let resp_val = client_val.min(1);
-                info!("MaxConnections klien={} respon={}", client_val, resp_val);
                 resp_params.push(("MaxConnections".to_string(), resp_val.to_string()));
             }
             if let Some(val) = params.get("ErrorRecoveryLevel") {
