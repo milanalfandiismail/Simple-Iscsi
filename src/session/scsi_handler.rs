@@ -107,7 +107,6 @@ impl SessionContext {
                 Ok(buf)
             } else {
                 tokio::task::spawn_blocking(move || {
-                    let mut buf = vec![0u8; total_bytes];
                     backend_clone.read_blocks(lba, num_blocks, &mut buf)?;
                     Ok::<Vec<u8>, std::io::Error>(buf)
                 }).await.unwrap()
