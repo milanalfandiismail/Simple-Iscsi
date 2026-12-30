@@ -9,8 +9,8 @@ use tokio::sync::{broadcast, Mutex};
 use tracing::{info, warn};
 
 use super::{
-    build_change_letter_line, build_config_payload, config_lines_for_client, parse_client_command,
-    ClientCommand,
+    build_change_letter_line, build_config_payload, build_setdiskletter_line,
+    config_lines_for_client, parse_client_command, ClientCommand,
 };
 use crate::config::{load_clients, ClientConfig};
 use crate::config_manager::SharedConfig;
@@ -42,15 +42,24 @@ async fn refresh_pending(
 ) {
     let now = snapshot(config, clients_path);
     for (ip, new_map) in &now {
-        if let Some(old_map) = last.get(ip) {
-            for (serial, letter) in new_map {
-                if old_map.get(serial) != Some(letter) {
-                    pending
-                        .lock()
-                        .await
-                        .entry(ip.clone())
-                        .or_default()
-                        .push_back(build_change_letter_line(serial, *letter));
+        match last.get(ip) {
+            Some(old_map) => {
+                for (serial, letter) in new_map {
+                    if old_map.get(serial) != Some(letter) {
+                        pending
+                            .lock()
+                            .await
+                            .entry(ip.clone())
+                            .or_default()
+                            .push_back(build_change_letter_line(serial, *letter));
+                    }
+                }
+            }
+            None => {
+                let mut q = pending.lock().await;
+                let entry = q.entry(ip.clone()).or_default();
+                for (serial, letter) in new_map {
+                    entry.push_back(build_setdiskletter_line(serial, *letter));
                 }
             }
         }
@@ -64,8 +73,17 @@ pub async fn run(
     clients_path: String,
     mut shutdown: broadcast::Receiver<()>,
 ) {
-    let pending: Pending = Arc::new(Mutex::new(HashMap::new()));
     let mut last = snapshot(&config, &clients_path);
+    let pending: Pending = Arc::new(Mutex::new(HashMap::new()));
+    {
+        let mut q = pending.lock().await;
+        for (ip, map) in &last {
+            let entry = q.entry(ip.clone()).or_default();
+            for (serial, letter) in map {
+                entry.push_back(build_setdiskletter_line(serial, *letter));
+            }
+        }
+    }
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(0);
     info!("CCBoot command service mendengarkan TCP port {}", port);
@@ -121,11 +139,12 @@ async fn handle_client(
                 stream.write_all(payload.as_bytes()).await?;
             }
         }
-        ClientCommand::WaitServerCommand(ip) => {
-            let ip = format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3]);
+        ClientCommand::WaitServerCommand(client_name) => {
+            let ip = addr.ip().to_string();
             if let Some(cmd) = pending.lock().await.get_mut(&ip).and_then(|q| q.pop_front()) {
-                info!("CCBoot kirim perintah ke {}: {}", ip, cmd.trim());
+                info!("CCBoot kirim perintah ke {} ({}): {}", ip, client_name, cmd.trim());
                 stream.write_all(cmd.as_bytes()).await?;
+                stream.flush().await?;
             }
         }
         ClientCommand::SetPnpid => {
