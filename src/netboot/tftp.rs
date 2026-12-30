@@ -7,6 +7,7 @@ use bytes::{BytesMut, BufMut, Buf};
 use socket2::{Socket, Domain, Type, Protocol};
 
 use crate::config_manager::SharedConfig;
+use crate::writeback_lifecycle::WritebackLifecycle;
 
 const TFTP_PORT: u16 = 69;
 const TFTP_OP_RRQ: u16 = 1;
@@ -18,10 +19,11 @@ const TFTP_OP_OACK: u16 = 6;
 pub struct TftpServer {
     config: SharedConfig,
     socket: Arc<UdpSocket>,
+    lifecycle: Arc<WritebackLifecycle>,
 }
 
 impl TftpServer {
-    pub async fn new(config: SharedConfig) -> std::io::Result<Arc<Self>> {
+    pub async fn new(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>) -> std::io::Result<Arc<Self>> {
         let addr: std::net::SocketAddr = SocketAddrV4::new(std::net::Ipv4Addr::UNSPECIFIED, TFTP_PORT).into();
         let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
         sock.set_reuse_address(true)?;
@@ -32,6 +34,7 @@ impl TftpServer {
         Ok(Arc::new(TftpServer {
             config,
             socket: Arc::new(socket),
+            lifecycle,
         }))
     }
 
@@ -49,8 +52,9 @@ impl TftpServer {
                         Ok((len, addr)) => {
                             let data = buf[..len].to_vec();
                             let config = self.config.clone();
+                            let lifecycle = self.lifecycle.clone();
                             tokio::spawn(async move {
-                                TftpServer::handle_request(config, data, addr).await;
+                                TftpServer::handle_request(config, lifecycle, data, addr).await;
                             });
                         }
                         Err(e) => {
@@ -66,7 +70,7 @@ impl TftpServer {
         }
     }
 
-    async fn handle_request(config: SharedConfig, data: Vec<u8>, addr: SocketAddr) {
+    async fn handle_request(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>, data: Vec<u8>, addr: SocketAddr) {
         if data.len() < 4 {
             return;
         }
@@ -77,6 +81,14 @@ impl TftpServer {
         if opcode != TFTP_OP_RRQ {
             debug!("Hanya RRQ (Read Request) yang didukung. Opcode: {}", opcode);
             TftpServer::send_error(&config, addr, 4, "Illegal TFTP operation.").await;
+            return;
+        }
+
+        let client_ip = addr.ip().to_string();
+        let snapshot = config.read().clone();
+        if let Err(e) = lifecycle.fresh_boot(&snapshot, &client_ip) {
+            warn!("Gagal cleanup writeback TFTP {}: {}", client_ip, e);
+            TftpServer::send_error(&config, addr, 2, "Writeback cleanup failed.").await;
             return;
         }
 

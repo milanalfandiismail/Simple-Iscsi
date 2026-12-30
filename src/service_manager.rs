@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::backend::Backend;
 use crate::config_manager::SharedConfig;
 use crate::stats::ServerStats;
+use crate::writeback_lifecycle::WritebackLifecycle;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ServiceState {
@@ -29,6 +30,7 @@ pub struct ServiceManager {
     stats: Arc<ServerStats>,
     backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
     clients_path: String,
+    lifecycle: Arc<WritebackLifecycle>,
     
     // Task Handles & Sinyal Kontrol
     dhcp_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
@@ -62,11 +64,14 @@ impl ServiceManager {
             ServiceState::Stopped
         };
 
+        let grace = std::time::Duration::from_secs(config.read().writeback.cleanup_grace_seconds);
+        let lifecycle = WritebackLifecycle::new(grace);
         Arc::new(ServiceManager {
             config,
             stats,
             backends,
             clients_path,
+            lifecycle,
             dhcp_task: Mutex::new(None),
             dhcp_shutdown_tx: Mutex::new(None),
             pxe_http_task: Mutex::new(None),
@@ -206,6 +211,7 @@ impl ServiceManager {
         let handle = crate::netboot::pxe_http::start_pxe_http(
             self.config.clone(),
             self.clients_path.clone(),
+            self.lifecycle.clone(),
             shutdown_tx.clone(),
             shutdown_rx,
         ).await;
@@ -253,7 +259,7 @@ impl ServiceManager {
 
         let mut attempts = 0u32;
         let tftp_result = loop {
-            match crate::netboot::tftp::TftpServer::new(self.config.clone()).await {
+            match crate::netboot::tftp::TftpServer::new(self.config.clone(), self.lifecycle.clone()).await {
                 Ok(server) => break Ok(server),
                 Err(e) if attempts < 10 && e.kind() == std::io::ErrorKind::AddrInUse => {
                     attempts += 1;
