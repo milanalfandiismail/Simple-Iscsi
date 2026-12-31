@@ -147,6 +147,23 @@ pub struct Backend {
     pub io_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
+impl Clone for Backend {
+    fn clone(&self) -> Self {
+        Self {
+            inner: Arc::clone(&self.inner),
+            block_size: self.block_size,
+            total_size: self.total_size,
+            total_blocks: self.total_blocks,
+            vendor_id: self.vendor_id.clone(),
+            product_id: self.product_id.clone(),
+            product_revision: self.product_revision.clone(),
+            serial: self.serial.clone(),
+            cache: RwLock::new(self.cache.read().clone()),
+            io_semaphore: Arc::clone(&self.io_semaphore),
+        }
+    }
+}
+
 impl Backend {
     pub fn with_serial(mut self, serial: Option<String>) -> Self {
         self.serial = serial;
@@ -520,6 +537,36 @@ impl Backend {
             out_off += len;
         }
         Ok(())
+    }
+
+    pub fn prefetch_next_page(&self, end_byte: u64) {
+        let Some(attachment) = self.cache.read().clone() else { return; };
+        if self.block_size == 0 || PAGE_SIZE as u64 % self.block_size != 0 {
+            return;
+        }
+        let end_page = end_byte.saturating_sub(1) / PAGE_SIZE as u64;
+        let next_page = end_page + 1;
+        if next_page * PAGE_SIZE as u64 >= self.total_size {
+            return;
+        }
+        let disk_id = attachment.disk_id;
+        if attachment.cache.get_read(disk_id, next_page).is_some()
+            || attachment.cache.get_write(disk_id, next_page).is_some()
+            || !attachment.cache.begin_prefetch(disk_id, next_page)
+        {
+            return;
+        }
+        let cache = attachment.cache;
+        let backend = self.clone();
+        tokio::task::spawn_blocking(move || {
+            if cache.get_read(disk_id, next_page).is_none() && cache.get_write(disk_id, next_page).is_none() {
+                match backend.load_page(next_page) {
+                    Ok(page) => cache.put_read(disk_id, next_page, page),
+                    Err(e) => warn!("Gagal prefetch halaman {}: {}", next_page, e),
+                }
+            }
+            cache.finish_prefetch(disk_id, next_page);
+        });
     }
 
     pub fn read_blocks_cached(&self, lba: u64, num_blocks: u32, buf: &mut [u8]) -> io::Result<bool> {

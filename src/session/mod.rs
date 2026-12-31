@@ -655,11 +655,14 @@ impl Session {
                             match context_reader.try_handle_read_hit(&req).await {
                                 Ok(true) => {}
                                 Ok(false) => {
+                                    context_reader.stats.cache_misses.fetch_add(1, Ordering::Relaxed);
+                                    let started = std::time::Instant::now();
                                     let ctx = Arc::clone(&context_reader);
                                     tokio::spawn(async move {
                                         if let Err(e) = ctx.handle_scsi_cmd(req).await {
                                             error!("Gagal memproses SCSI-Cmd: {}", e);
                                         }
+                                        ctx.stats.read_miss_nanos.fetch_add(started.elapsed().as_nanos() as u64, Ordering::Relaxed);
                                     });
                                 }
                                 Err(e) => error!("Gagal memproses SCSI-Cmd READ: {}", e),

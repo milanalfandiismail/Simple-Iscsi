@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use parking_lot::Mutex;
@@ -36,6 +36,7 @@ pub struct SessionCache {
     hits: AtomicU64,
     misses: AtomicU64,
     flushes: AtomicU64,
+    prefetching: Mutex<HashSet<CacheKey>>,
 }
 
 impl SessionCache {
@@ -46,6 +47,7 @@ impl SessionCache {
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             flushes: AtomicU64::new(0),
+            prefetching: Mutex::new(HashSet::new()),
         }
     }
 
@@ -121,6 +123,14 @@ impl SessionCache {
             st.pages.remove(&(disk_id, *page));
         }
         self.flushes.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn begin_prefetch(&self, disk_id: u64, page: u64) -> bool {
+        self.prefetching.lock().insert((disk_id, page))
+    }
+
+    pub fn finish_prefetch(&self, disk_id: u64, page: u64) {
+        self.prefetching.lock().remove(&(disk_id, page));
     }
 
     pub fn record_hit(&self) {

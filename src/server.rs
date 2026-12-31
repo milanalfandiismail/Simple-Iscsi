@@ -8,6 +8,19 @@ use crate::stats::ServerStats;
 use crate::writeback_lifecycle::WritebackLifecycle;
 use std::collections::HashMap;
 
+#[cfg(windows)]
+unsafe fn tune_tcp_socket(raw_socket: usize) {
+    use std::ffi::c_void;
+    extern "system" {
+        fn WSAIoctl(s: usize, dwIoControlCode: u32, lpvInBuffer: *mut c_void, cbInBuffer: u32, lpvOutBuffer: *mut c_void, cbOutBuffer: u32, lpcbBytesReturned: *mut u32, lpOverlapped: *mut c_void, lpCompletionRoutine: *mut c_void) -> i32;
+    }
+    let mut ack: u8 = 1;
+    let mut ret = 0u32;
+    let _ = WSAIoctl(raw_socket, 0x58000017, &mut ack as *mut u8 as *mut c_void, 1, std::ptr::null_mut(), 0, &mut ret, std::ptr::null_mut(), std::ptr::null_mut());
+    let mut level: i32 = 2;
+    let _ = WSAIoctl(raw_socket, 0x58000016, &mut level as *mut i32 as *mut c_void, 4, std::ptr::null_mut(), 0, &mut ret, std::ptr::null_mut(), std::ptr::null_mut());
+}
+
 pub async fn start_server(
     config: SharedConfig,
     gamedisk_backends: Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>>,
@@ -88,6 +101,7 @@ pub async fn start_server(
                                 let _ = socket.set_tcp_keepalive(&keepalive);
                                 let _ = socket.set_send_buffer_size(8 * 1024 * 1024);
                                 let _ = socket.set_recv_buffer_size(8 * 1024 * 1024);
+                                tune_tcp_socket(raw_socket as usize);
                                 std::mem::forget(socket);
                             }
                         }

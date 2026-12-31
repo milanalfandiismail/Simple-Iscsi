@@ -39,6 +39,10 @@ pub fn get_stats_payload(config: &SharedConfig, stats: &Arc<ServerStats>) -> ser
         })
     }).collect();
 
+    let hit_n = stats.cache_hits.load(std::sync::atomic::Ordering::Relaxed).max(1);
+    let miss_n = stats.cache_misses.load(std::sync::atomic::Ordering::Relaxed).max(1);
+    let hit_us = stats.read_hit_nanos.load(std::sync::atomic::Ordering::Relaxed) / hit_n / 1000;
+    let miss_us = stats.read_miss_nanos.load(std::sync::atomic::Ordering::Relaxed) / miss_n / 1000;
     let config_guard = config.read();
     let dhcp_enabled = config_guard.dhcp.as_ref().map(|d| d.enabled).unwrap_or(false);
     let tftp_enabled = config_guard.dhcp.as_ref().map(|d| d.enabled && !d.tftp_dir.is_empty()).unwrap_or(false);
@@ -49,6 +53,8 @@ pub fn get_stats_payload(config: &SharedConfig, stats: &Arc<ServerStats>) -> ser
         "active_sessions": stats.active_sessions.load(std::sync::atomic::Ordering::Relaxed),
         "cache_hits": stats.cache_hits.load(std::sync::atomic::Ordering::Relaxed),
         "cache_misses": stats.cache_misses.load(std::sync::atomic::Ordering::Relaxed),
+        "read_hit_avg_us": hit_us,
+        "read_miss_avg_us": miss_us,
         "bytes_read": stats.bytes_read.load(std::sync::atomic::Ordering::Relaxed),
         "bytes_written": stats.bytes_written.load(std::sync::atomic::Ordering::Relaxed),
         "imagedisk_bytes_read": stats.imagedisk_bytes_read.load(std::sync::atomic::Ordering::Relaxed),
