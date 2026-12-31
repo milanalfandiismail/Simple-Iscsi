@@ -137,6 +137,7 @@
     border: 1px solid #27272a;
     border-radius: 6px;
     font-weight: 500;
+    font-size: 12px;
     transition: background-color 150ms ease, opacity 150ms ease, transform 100ms ease;
   }
   .btn-primary:hover {
@@ -148,18 +149,36 @@
 
   /* Shadcn Monochrome Secondary Button */
   .btn-secondary {
-    background-color: transparent;
+    background-color: #ffffff;
     color: #18181b;
-    border: 1px solid #e4e4e7;
+    border: 1px solid #d4d4d8;
     border-radius: 6px;
     font-weight: 500;
+    font-size: 12px;
     transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
   }
   .btn-secondary:hover {
     background-color: #f4f4f5;
-    border-color: #d4d4d8;
+    border-color: #a1a1aa;
   }
   .btn-secondary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-danger {
+    background-color: #fff1f2;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 12px;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
+  }
+  .btn-danger:hover {
+    background-color: #ffe4e6;
+    border-color: #fda4af;
+  }
+  .btn-danger:active {
     transform: scale(0.98);
   }
 
@@ -217,12 +236,23 @@ html.dark .btn-primary:hover {
 /* Secondary Button in Dark Mode */
 html.dark .btn-secondary {
   color: #fafafa !important;
-  border-color: #27272a !important;
-  background-color: transparent !important;
+  border-color: #3f3f46 !important;
+  background-color: #18181b !important;
 }
 html.dark .btn-secondary:hover {
-  background-color: #18181b !important;
-  border-color: #3f3f46 !important;
+  background-color: #27272a !important;
+  border-color: #52525b !important;
+}
+
+/* Danger Button in Dark Mode */
+html.dark .btn-danger {
+  background-color: #4c0519 !important;
+  color: #fda4af !important;
+  border-color: #881337 !important;
+}
+html.dark .btn-danger:hover {
+  background-color: #881337 !important;
+  border-color: #be123c !important;
 }
 
 /* Base Surfaces & Cards in Dark Mode */
