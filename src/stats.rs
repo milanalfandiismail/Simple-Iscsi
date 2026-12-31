@@ -110,9 +110,16 @@ impl ServerStats {
         }
     }
 
-    pub fn record_read(&self, ip: &str, is_imagedisk: bool, bytes: u64) {
+    pub fn client_handle(&self, ip: &str) -> Arc<ClientIOStats> {
+        if let Some(v) = self.client_stats.get(ip) {
+            return Arc::clone(v.value());
+        }
+        let entry = self.client_stats.entry(ip.to_string()).or_default();
+        Arc::clone(entry.value())
+    }
+
+    pub fn record_read_for(&self, stats: &Arc<ClientIOStats>, is_imagedisk: bool, bytes: u64) {
         self.bytes_read.fetch_add(bytes, Ordering::Relaxed);
-        let stats = self.client_stats.entry(ip.to_string()).or_default();
         stats.bytes_read.fetch_add(bytes, Ordering::Relaxed);
         if is_imagedisk {
             self.imagedisk_bytes_read.fetch_add(bytes, Ordering::Relaxed);
@@ -123,9 +130,8 @@ impl ServerStats {
         }
     }
 
-    pub fn record_write(&self, ip: &str, is_imagedisk: bool, bytes: u64) {
+    pub fn record_write_for(&self, stats: &Arc<ClientIOStats>, is_imagedisk: bool, bytes: u64) {
         self.bytes_written.fetch_add(bytes, Ordering::Relaxed);
-        let stats = self.client_stats.entry(ip.to_string()).or_default();
         stats.bytes_written.fetch_add(bytes, Ordering::Relaxed);
         if is_imagedisk {
             self.imagedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
@@ -134,6 +140,16 @@ impl ServerStats {
             self.gamedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
             stats.gamedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
         }
+    }
+
+    pub fn record_read(&self, ip: &str, is_imagedisk: bool, bytes: u64) {
+        let stats = self.client_handle(ip);
+        self.record_read_for(&stats, is_imagedisk, bytes);
+    }
+
+    pub fn record_write(&self, ip: &str, is_imagedisk: bool, bytes: u64) {
+        let stats = self.client_handle(ip);
+        self.record_write_for(&stats, is_imagedisk, bytes);
     }
 
     pub fn set_writeback_paths(&self, ip: &str, is_imagedisk: bool, paths: Vec<String>) {

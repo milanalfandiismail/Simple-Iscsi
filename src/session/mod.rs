@@ -4,7 +4,7 @@ use crate::writeback_gamedisk::GameDiskWriteback;
 use crate::writeback_cleanup;
 use crate::writeback_lifecycle::{SessionHandle, WritebackLifecycle};
 use crate::writeback_imagedisk;
-use crate::stats::ServerStats;
+use crate::stats::{ClientIOStats, ServerStats};
 use crate::pdu::{
     self, Pdu, OP_SCSI_CMD, OP_TMF_REQ,
     OP_NOP_OUT, OP_NOP_IN, OP_LOGOUT_REQ, OP_TEXT_REQ, OP_DATA_OUT,
@@ -129,6 +129,7 @@ pub struct SessionContext {
     pub exp_cmd_sn: AtomicU32,
     pub max_cmd_sn: AtomicU32,
     pub stats: Arc<ServerStats>,
+    pub client_io: Arc<ClientIOStats>,
     pub config: crate::config_manager::SharedConfig,
     pub throttle_window_start: AtomicU64,
     pub throttle_bytes_this_window: AtomicU64,
@@ -421,6 +422,7 @@ impl Session {
         let cache = Arc::new(SessionCache::new());
         crate::backend_cache::attach_session_cache(&backends, &cache, is_super);
 
+        let client_io = stats.client_handle(&client_ip);
         let context = Arc::new(SessionContext {
             client_ip,
             peer_addr,
@@ -437,6 +439,7 @@ impl Session {
             exp_cmd_sn: AtomicU32::new(exp_cmd_sn),
             max_cmd_sn: AtomicU32::new(max_cmd_sn),
             stats: Arc::clone(&stats),
+            client_io,
             config,
             throttle_window_start,
             throttle_bytes_this_window,
@@ -491,7 +494,7 @@ impl Session {
                                     expected_len: 0,
                                     actual_len: 0,
                                 }).await;
-                                write_context.stats.record_write(&write_context.client_ip, write_context.is_imagedisk, expected_len as u64);
+                                write_context.stats.record_write_for(&write_context.client_io, write_context.is_imagedisk, expected_len as u64);
                             }
                             Ok(Err(e)) => {
                                 error!("Gagal menulis data ke disk LUN {} LBA {}: {}", lun_id, lba, e);
@@ -648,8 +651,20 @@ impl Session {
                             if let Err(e) = context_reader.handle_scsi_cmd(req).await {
                                 error!("Gagal memproses SCSI-Cmd WRITE secara synchronous: {}", e);
                             }
+                        } else if scsi_opcode == 0x28 || scsi_opcode == 0x88 {
+                            match context_reader.try_handle_read_hit(&req).await {
+                                Ok(true) => {}
+                                Ok(false) => {
+                                    let ctx = Arc::clone(&context_reader);
+                                    tokio::spawn(async move {
+                                        if let Err(e) = ctx.handle_scsi_cmd(req).await {
+                                            error!("Gagal memproses SCSI-Cmd: {}", e);
+                                        }
+                                    });
+                                }
+                                Err(e) => error!("Gagal memproses SCSI-Cmd READ: {}", e),
+                            }
                         } else {
-                            // READ dan command lain tetap asynchronous untuk performa pipelining
                             let ctx = Arc::clone(&context_reader);
                             tokio::spawn(async move {
                                 if let Err(e) = ctx.handle_scsi_cmd(req).await {
