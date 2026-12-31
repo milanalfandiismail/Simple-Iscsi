@@ -1,0 +1,120 @@
+/* Tables in Dark Mode */
+html.dark thead tr,
+html.dark .bg-stone-50,
+html.dark .bg-zinc-50 {
+  background-color: #18181b !important;
+  border-color: #27272a !important;
+  color: #a1a1aa !important;
+}
+
+html.dark .bg-stone-100,
+html.dark .bg-zinc-100 {
+  background-color: #1f1f23 !important;
+  color: #e4e4e7 !important;
+}
+
+html.dark tr.hover\:bg-stone-50:hover,
+html.dark tr.hover\:bg-zinc-50:hover,
+html.dark tbody tr:hover {
+  background-color: #18181b !important;
+}
+
+/* Form Controls in Dark Mode */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #09090b !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  border-color: #71717a !important;
+  box-shadow: 0 0 0 1px #71717a !important;
+}
+
+/* Secondary Button Reset in Dark Mode */
+html.dark button.bg-white {
+  background-color: #18181b !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+html.dark button.bg-white:hover {
+  background-color: #27272a !important;
+  border-color: #3f3f46 !important;
+}
+
+/* Navigation Items in Dark Mode */
+html.dark .nav-item.active {
+  background-color: #27272a !important;
+  color: #fafafa !important;
+  border-color: #3f3f46 !important;
+}
+
+html.dark .nav-item:not(.active) {
+  color: #a1a1aa !important;
+}
+
+html.dark .nav-item:not(.active):hover {
+  background-color: #18181b !important;
+  color: #fafafa !important;
+}
+
+/* Minimalist Functional Status Badges in Dark Mode */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-500\/10 {
+  background-color: rgba(16, 185, 129, 0.1) !important;
+  color: #34d399 !important;
+  border-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-500\/10 {
+  background-color: rgba(239, 68, 68, 0.1) !important;
+  color: #f87171 !important;
+  border-color: rgba(239, 68, 68, 0.25) !important;
+}
+
+html.dark .bg-amber-100,
+html.dark .bg-amber-500\/10 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.25) !important;
+}
+
+html.dark .bg-indigo-100,
+html.dark .bg-zinc-100 {
+  background-color: #1f1f23 !important;
+  color: #d4d4d8 !important;
+  border-color: #27272a !important;
+}
+
+/* Context Menu in Dark Mode */
+html.dark .context-menu {
+  background-color: #121215 !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7) !important;
+}
+
+html.dark .context-item {
+  color: #d4d4d8 !important;
+}
+
+html.dark .context-item:hover {
+  background-color: #27272a !important;
+  color: #ffffff !important;
+}
+
+/* Scrollbar in Dark Mode */
+html.dark ::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+

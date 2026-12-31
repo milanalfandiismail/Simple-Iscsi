@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Shadcn / Minimalist Tech Design System (Zinc Monochrome)
+   ========================================================================== */
+
+/* Base Light Theme */
+html, body {
+  background-color: #fafafa;
+  color: #09090b;
+  font-family: var(--font-sans);
+}
+
+/* Base Dark Theme (Ergonomic 12-Hour Eye Comfort) */
+html.dark,
+body.dark {
+  background-color: #09090b !important;
+  color: #fafafa !important;
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #09090b !important;
+  color: #fafafa !important;
+}
+
+/* Primary Button in Dark Mode */
+html.dark .btn-primary {
+  background-color: #fafafa !important;
+  color: #09090b !important;
+  border-color: #ffffff !important;
+}
+html.dark .btn-primary:hover {
+  background-color: #e4e4e7 !important;
+}
+
+/* Secondary Button in Dark Mode */
+html.dark .btn-secondary {
+  color: #fafafa !important;
+  border-color: #3f3f46 !important;
+  background-color: #18181b !important;
+}
+html.dark .btn-secondary:hover {
+  background-color: #27272a !important;
+  border-color: #52525b !important;
+}
+
+/* Danger Button in Dark Mode */
+html.dark .btn-danger {
+  background-color: #4c0519 !important;
+  color: #fda4af !important;
+  border-color: #881337 !important;
+}
+html.dark .btn-danger:hover {
+  background-color: #881337 !important;
+  border-color: #be123c !important;
+}
+
+/* Base Surfaces & Cards in Dark Mode */
+html.dark aside,
+html.dark .bg-white,
+html.dark .card-flat,
+html.dark .modal-backdrop > div {
+  background-color: #121215 !important;
+  border-color: #27272a !important;
+  color: #fafafa !important;
+}
+
+/* Hairline Borders in Dark Mode */
+html.dark .border-stone-200,
+html.dark .border-stone-100,
+html.dark .border-stone-300,
+html.dark .border-zinc-200,
+html.dark .border-zinc-100,
+html.dark .border-zinc-300 {
+  border-color: #27272a !important;
+}
+
+html.dark .divide-stone-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-zinc-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27272a !important;
+}
+
+/* Headings & Text Colors in Dark Mode */
+html.dark .text-stone-900,
+html.dark .text-zinc-900,
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4 {
+  color: #fafafa !important;
+}
+
+html.dark .text-stone-800,
+html.dark .text-stone-700,
+html.dark .text-zinc-800,
+html.dark .text-zinc-700 {
+  color: #e4e4e7 !important;
+}
+
+html.dark .text-stone-600,
+html.dark .text-stone-500,
+html.dark .text-zinc-600,
+html.dark .text-zinc-500 {
+  color: #a1a1aa !important;
+}
+
+html.dark .text-stone-400,
+html.dark .text-zinc-400 {
+  color: #71717a !important;
+}
+
