@@ -1,17 +1,77 @@
 #[cfg(test)]
 mod tests {
+    use crate::config::{AddressConfig, CcbootCmdConfig, Config, DhcpConfig};
     use crate::config_manager::superclient::{update_super_client_config_file, clear_super_client_config};
     use crate::config_manager::shared::SharedConfig;
-    use crate::config_manager::watch::{plan_reload_services, ReloadServices};
+    use crate::config_manager::{plan_config_reload, ReloadAction, ReloadPlan};
+
+    fn base_config() -> Config {
+        let mut cfg = Config::default();
+        cfg.server.address = AddressConfig::Single("10.10.10.25".into());
+        cfg.server.port = 3260;
+        cfg.dhcp = Some(DhcpConfig {
+            enabled: true,
+            start_ip: "10.10.10.100".into(),
+            end_ip: Some("10.10.10.200".into()),
+            router: "10.10.10.1".into(),
+            dns: "8.8.8.8".into(),
+            next_server: "10.10.10.25".into(),
+            subnet_mask: "255.255.255.0".into(),
+            tftp_dir: "pxe".into(),
+            pxe_default: None,
+            nic_ips: None,
+            auto_add_client: true,
+            rename_boot_default: false,
+            pxe_http_port: 8081,
+        });
+        cfg.ccboot_cmd = CcbootCmdConfig { enabled: false, port: 1000 };
+        cfg
+    }
 
     #[test]
-    fn test_plan_reload_services_selective_restart() {
-        assert_eq!(plan_reload_services(false, true, true, true), ReloadServices::Start);
-        assert_eq!(plan_reload_services(true, false, false, false), ReloadServices::Stop);
-        assert_eq!(plan_reload_services(true, true, false, false), ReloadServices::None);
-        assert_eq!(plan_reload_services(true, true, true, false), ReloadServices::Restart { dhcp: true, tftp: false });
-        assert_eq!(plan_reload_services(true, true, false, true), ReloadServices::Restart { dhcp: false, tftp: true });
-        assert_eq!(plan_reload_services(false, false, true, true), ReloadServices::None);
+    fn test_plan_config_reload_dhcp_toggle_and_edit() {
+        let old = base_config();
+        let mut new = old.clone();
+        new.dhcp.as_mut().unwrap().enabled = false;
+        assert_eq!(plan_config_reload(&old, &new), ReloadPlan { dhcp: ReloadAction::Stop, tftp: ReloadAction::Stop, ccboot_cmd: ReloadAction::None });
+        assert_eq!(plan_config_reload(&new, &old), ReloadPlan { dhcp: ReloadAction::Start, tftp: ReloadAction::Start, ccboot_cmd: ReloadAction::None });
+
+        let mut tftp = old.clone();
+        tftp.dhcp.as_mut().unwrap().tftp_dir = "pxe2".into();
+        assert_eq!(plan_config_reload(&old, &tftp), ReloadPlan { dhcp: ReloadAction::None, tftp: ReloadAction::Restart, ccboot_cmd: ReloadAction::None });
+
+        let mut dhcp = old.clone();
+        dhcp.dhcp.as_mut().unwrap().start_ip = "10.10.10.120".into();
+        assert_eq!(plan_config_reload(&old, &dhcp), ReloadPlan { dhcp: ReloadAction::Restart, tftp: ReloadAction::None, ccboot_cmd: ReloadAction::None });
+
+        let mut addr = old.clone();
+        addr.server.address = AddressConfig::Single("10.10.10.26".into());
+        assert_eq!(plan_config_reload(&old, &addr), ReloadPlan { dhcp: ReloadAction::None, tftp: ReloadAction::Restart, ccboot_cmd: ReloadAction::None });
+    }
+
+    #[test]
+    fn test_plan_config_reload_ccboot_toggle_and_port() {
+        let old = base_config();
+        let mut enabled = old.clone();
+        enabled.ccboot_cmd.enabled = true;
+        assert_eq!(plan_config_reload(&old, &enabled).ccboot_cmd, ReloadAction::Start);
+        assert_eq!(plan_config_reload(&enabled, &old).ccboot_cmd, ReloadAction::Stop);
+
+        let mut port = enabled.clone();
+        port.ccboot_cmd.port = 1001;
+        assert_eq!(plan_config_reload(&enabled, &port).ccboot_cmd, ReloadAction::Restart);
+        let mut disabled_port = old.clone();
+        disabled_port.ccboot_cmd.port = 1001;
+        assert_eq!(plan_config_reload(&old, &disabled_port).ccboot_cmd, ReloadAction::None);
+        assert_eq!(plan_config_reload(&enabled, &enabled).ccboot_cmd, ReloadAction::None);
+    }
+
+    #[test]
+    fn test_plan_config_reload_ignores_iscsi_port() {
+        let old = base_config();
+        let mut new = old.clone();
+        new.server.port = 3261;
+        assert_eq!(plan_config_reload(&old, &new), ReloadPlan { dhcp: ReloadAction::None, tftp: ReloadAction::None, ccboot_cmd: ReloadAction::None });
     }
 
     #[test]
