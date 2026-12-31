@@ -16,6 +16,26 @@ function setServicePillState(serviceName, state) {
     }
 }
 
+function updateCcbootStatus(state) {
+    const el = document.getElementById('ccboot-cmd-status');
+    if (!el) return;
+    const map = {
+        Running: ['Aktif', 'text-emerald-400'],
+        Stopped: ['Mati', 'text-zinc-500'],
+        Restarting: ['Restart...', 'text-amber-400'],
+        Error: ['Error', 'text-red-400']
+    };
+    const [label, color] = map[state] || ['Mati', 'text-zinc-500'];
+    el.textContent = label;
+    el.className = `text-[10px] ${color}`;
+}
+
+async function refreshServiceStatus() {
+    const status = await apiGet('/api/services/status');
+    if (status) updateCcbootStatus(status.ccboot_cmd);
+    return status;
+}
+
 function setServiceBusy(serviceName, busy) {
     if (busy) serviceBusy.add(serviceName);
     else serviceBusy.delete(serviceName);

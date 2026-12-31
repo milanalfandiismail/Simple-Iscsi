@@ -41,7 +41,10 @@
                                 </div>
                                 <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
                                     <div>
-                                        <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCBoot Command (Port 1000)</div>
+                                        <div class="flex items-center gap-2">
+                                            <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCBoot Command (Port 1000)</div>
+                                            <span id="ccboot-cmd-status" class="text-[10px] text-zinc-500">Mati</span>
+                                        </div>
                                         <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Layanan CCBootClient TCP port 1000. Default off.</div>
                                     </div>
                                     <input type="checkbox" id="global-ccboot-cmd-enabled" class="rounded border-zinc-300 dark:border-zinc-700">

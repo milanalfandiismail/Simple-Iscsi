@@ -1,3 +1,5 @@
+let lastConfigSaveResponse = null;
+
 async function saveConfigJson(e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (!configObj) configObj = {};
@@ -57,7 +59,14 @@ async function saveConfigJson(e) {
 
     const success = await saveConfigJsonFull();
     if (success) {
-        showToast('Konfigurasi sentral berhasil disimpan', 'success');
+        await refreshServiceStatus();
+        const services = lastConfigSaveResponse?.services || {};
+        const failed = ['dhcp', 'tftp', 'ccboot_cmd'].filter(s => services[s] === 'Error');
+        if (failed.length) {
+            showToast(`Konfigurasi tersimpan, tetapi layanan error: ${failed.join(', ').toUpperCase()}`, 'warning');
+        } else {
+            showToast('Konfigurasi sentral berhasil disimpan', 'success');
+        }
         await loadConfigJson();
     } else {
         showToast('Gagal menyimpan konfigurasi sentral', 'error');
@@ -68,7 +77,8 @@ async function saveConfigJsonFull() {
     if (configObj && configObj.writeback) {
         delete configObj.writeback.max_cache_per_client_gb;
     }
-    const res = await apiPost('/api/config/json', configObj);
+    const res = await apiPost('/api/config/json', configObj, 15000);
+    lastConfigSaveResponse = res;
     return res && res.status === 'ok';
 }
 
