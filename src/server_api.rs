@@ -171,15 +171,15 @@ async fn handle_request(
                 .unwrap_or_else(|| "all".to_string());
             
             let sm = service_manager.clone();
-            tokio::spawn(async move {
-                match service.as_str() {
-                    "dhcp" => sm.restart_dhcp().await,
-                    "tftp" => sm.restart_tftp().await,
-                    "iscsi" => sm.restart_iscsi().await,
-                    _ => sm.restart_all().await,
-                }
-            });
-            build_response(200, "OK", "application/json", r#"{"status":"ok","message":"Restart initiated"}"#)
+            let service_name = service.clone();
+            match service.as_str() {
+                "dhcp" => sm.restart_dhcp().await,
+                "tftp" => sm.restart_tftp().await,
+                "iscsi" => sm.restart_iscsi().await,
+                _ => sm.restart_all().await,
+            }
+            let payload = json!({"status":"ok","service":service_name,"services":sm.get_status()});
+            build_response(200, "OK", "application/json", &payload.to_string())
         }
 
         ("POST", "/api/services/stop") => {
@@ -189,15 +189,15 @@ async fn handle_request(
                 .unwrap_or_else(|| "all".to_string());
             
             let sm = service_manager.clone();
-            tokio::spawn(async move {
-                match service.as_str() {
-                    "dhcp" => sm.stop_dhcp().await,
-                    "tftp" => sm.stop_tftp().await,
-                    "iscsi" => sm.stop_iscsi().await,
-                    _ => sm.stop_all().await,
-                }
-            });
-            build_response(200, "OK", "application/json", r#"{"status":"ok","message":"Stop initiated"}"#)
+            let service_name = service.clone();
+            match service.as_str() {
+                "dhcp" => sm.stop_dhcp().await,
+                "tftp" => sm.stop_tftp().await,
+                "iscsi" => sm.stop_iscsi().await,
+                _ => sm.stop_all().await,
+            }
+            let payload = json!({"status":"ok","service":service_name,"services":sm.get_status()});
+            build_response(200, "OK", "application/json", &payload.to_string())
         }
 
         ("POST", "/api/services/start") => {
@@ -207,15 +207,15 @@ async fn handle_request(
                 .unwrap_or_else(|| "all".to_string());
             
             let sm = service_manager.clone();
-            tokio::spawn(async move {
-                match service.as_str() {
-                    "dhcp" => sm.start_dhcp().await,
-                    "tftp" => sm.start_tftp().await,
-                    "iscsi" => sm.start_iscsi().await,
-                    _ => sm.start_all().await,
-                }
-            });
-            build_response(200, "OK", "application/json", r#"{"status":"ok","message":"Start initiated"}"#)
+            let service_name = service.clone();
+            match service.as_str() {
+                "dhcp" => sm.start_dhcp().await,
+                "tftp" => sm.start_tftp().await,
+                "iscsi" => sm.start_iscsi().await,
+                _ => sm.start_all().await,
+            }
+            let payload = json!({"status":"ok","service":service_name,"services":sm.get_status()});
+            build_response(200, "OK", "application/json", &payload.to_string())
         }
 
         ("GET", "/api/config") => {

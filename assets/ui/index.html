@@ -25,8 +25,8 @@
                 <!-- Brand Header -->
                 <div class="flex items-center justify-between pb-3.5 sm:pb-4 border-b border-zinc-100 dark:border-zinc-800/80 mb-4 sm:mb-5">
                     <div>
-                        <span class="font-bold text-sm sm:text-base text-zinc-900 dark:text-zinc-50 tracking-tight block leading-tight">Simple Iscsi</span>
-                        <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">v1.0</span>
+                        <span class="font-bold text-[12px] text-zinc-900 dark:text-zinc-50 tracking-tight block leading-tight">Simple Iscsi</span>
+                        <span class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono">v1.0</span>
                     </div>
 
                     <!-- Mobile Menu Button -->
@@ -36,7 +36,7 @@
                 </div>
 
                 <!-- Nav Tabs -->
-                <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-1 text-xs sm:text-sm font-medium">
+                <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-1 text-[12px] font-medium">
                     <button class="nav-item active px-3 py-2 rounded-md text-left transition-all bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-800 font-medium" onclick="switchTab('dashboard', this)"><span>Dashboard</span>
                     </button>
                     <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('clients', this)"><span>Klien Manager</span>
@@ -54,9 +54,9 @@
 
             <!-- Footer: Theme Toggle & Status Indicator -->
             <div class="p-4 sm:p-5 lg:p-4 xl:p-5 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-col gap-2.5">
-                <button type="button" id="theme-toggle-btn" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors">Mode Gelap
+                <button type="button" id="theme-toggle-btn" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-[12px] font-medium rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors">Mode Gelap
                 </button>
-                <div class="flex items-center text-[11px] text-zinc-500 dark:text-zinc-400 font-mono px-0.5">
+                <div class="flex items-center text-[8px] text-zinc-500 dark:text-zinc-400 font-mono px-0.5">
                     <span id="engine-status-indicator" class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live API</span>
                 </div>
             </div>
@@ -70,11 +70,11 @@
                 <!-- Header -->
                 <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h1 class="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Dashboard Overview</h1>
-                        <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Pantau performa live iSCSI, DHCP, TFTP, dan aktivitas I/O diskless real-time.</p>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Dashboard Overview</h1>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pantau performa live iSCSI, DHCP, TFTP, dan aktivitas I/O diskless real-time.</p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button onclick="restartAllServicesAction()" id="btn-restart-all-services" class="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium shadow-2xs transition-all cursor-pointer">
+                        <button onclick="restartAllServicesAction()" id="btn-restart-all-services" class="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium shadow-2xs transition-all cursor-pointer">
                              <span>Restart Semua Layanan</span>
                         </button>
                     </div>
@@ -85,36 +85,36 @@
                     <!-- iSCSI Card -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
                         <div class="min-w-0">
-                            <h3 class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">iSCSI Daemon</h3>
-                            <p id="iscsi-port-info" class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">iSCSI Daemon</h3>
+                            <p id="iscsi-port-info" class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="pill-status text-[11px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="iscsi-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('iscsi')" title="Restart iSCSI Daemon" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-xs border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <span class="pill-status text-[8px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="iscsi-status-pill"> Offline</span>
+                            <button onclick="restartServiceAction('iscsi')" data-service="iscsi" title="Restart iSCSI Daemon" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
                         </div>
                     </div>
 
                     <!-- DHCP Card -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
                         <div class="min-w-0">
-                            <h3 class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">DHCP Server</h3>
-                            <p id="dhcp-port-info" class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">DHCP Server</h3>
+                            <p id="dhcp-port-info" class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="pill-status text-[11px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="dhcp-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('dhcp')" title="Restart DHCP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-xs border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <span class="pill-status text-[8px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="dhcp-status-pill"> Offline</span>
+                            <button onclick="restartServiceAction('dhcp')" data-service="dhcp" title="Restart DHCP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
                         </div>
                     </div>
 
                     <!-- TFTP Card -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs sm:col-span-2 lg:col-span-1">
                         <div class="min-w-0">
-                            <h3 class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">TFTP Server</h3>
-                            <p id="tftp-port-info" class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">TFTP Server</h3>
+                            <p id="tftp-port-info" class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="pill-status text-[11px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="tftp-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('tftp')" title="Restart TFTP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-xs border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <span class="pill-status text-[8px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="tftp-status-pill"> Offline</span>
+                            <button onclick="restartServiceAction('tftp')" data-service="tftp" title="Restart TFTP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
                         </div>
                     </div>
                 </div>
@@ -122,33 +122,33 @@
                 <!-- Stats Counters Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
-                        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Active Connections</span>
-                        <span class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-conns">0</span>
+                        <span class="text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Active Connections</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-conns">0</span>
                     </div>
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
-                        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Configured PCs</span>
-                        <span class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-total-pcs">0</span>
+                        <span class="text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Configured PCs</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-total-pcs">0</span>
                     </div>
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
-                        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">ImageDisk Write</span>
-                        <span class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-id-write">0 B</span>
-                        <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-id-read">0 B</span></span>
+                        <span class="text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">ImageDisk Write</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-id-write">0 B</span>
+                        <span class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-id-read">0 B</span></span>
                     </div>
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
-                        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">GameDisk Write</span>
-                        <span class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-gd-write">0 B</span>
-                        <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-gd-read">0 B</span></span>
+                        <span class="text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">GameDisk Write</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-gd-write">0 B</span>
+                        <span class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-gd-read">0 B</span></span>
                     </div>
                 </div>
 
                 <!-- Real-time IO Clients Table Card -->
                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
                     <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between">
-                        <h2 class="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50">Daftar Penggunaan I/O Klien</h2>
-                        <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1 text-[11px] font-medium cursor-pointer" onclick="openDashboardClientsList()">Lihat semua</button><span class="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono">Live Monitoring</span></div>
+                        <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Daftar Penggunaan I/O Klien</h2>
+                        <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1 text-[8px] font-medium cursor-pointer" onclick="openDashboardClientsList()">Lihat semua</button><span class="text-[8px] text-zinc-400 dark:text-zinc-500 font-mono">Live Monitoring</span></div>
                     </div>
                     <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-xs lg:text-[11px] xl:text-xs border-collapse table-auto lg:table-fixed">
+                        <table class="w-full text-left text-[12px] border-collapse table-auto lg:table-fixed">
                             <colgroup>
                                 <col class="w-[18%] sm:w-[16%] lg:w-[14%] xl:w-[14%]">
                                 <col class="w-[32%] sm:w-[32%] lg:w-[32%] xl:w-[32%]">
@@ -157,10 +157,10 @@
                             </colgroup>
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2.5 px-2.5 xl:px-3 text-[10px] xl:text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
-                                    <th class="py-2.5 px-2.5 xl:px-3 text-[10px] xl:text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Hostname</th>
-                                    <th class="py-2.5 px-2.5 xl:px-3 text-[10px] xl:text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">IP Address</th>
-                                    <th class="py-2.5 px-2.5 xl:px-3 text-[10px] xl:text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">MAC Address</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Hostname</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">IP Address</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">MAC Address</th>
                                 </tr>
                             </thead>
                             <tbody id="dashboard-clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -178,52 +178,52 @@
                         <section id="tab-clients" class="tab-panel w-full">
                 <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-4 shrink-0">
                     <div>
-                        <h1 class="text-lg xl:text-xl 2xl:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Klien Manager</h1>
-                        <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
+                        <h1 class="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Klien Manager</h1>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <div class="relative">
-                            <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium cursor-pointer" onclick="toggleClientColumnsMenu()">Kolom</button>
+                            <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="toggleClientColumnsMenu()">Kolom</button>
                             <div id="client-columns-menu" class="hidden absolute right-0 mt-2 w-52 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg z-30 p-2">
-                                <div class="text-[10px] uppercase tracking-wider text-zinc-400 px-2 py-1">Tampilkan kolom</div>
+                                <div class="text-[8px] uppercase tracking-wider text-zinc-400 px-2 py-1">Tampilkan kolom</div>
                                 <div id="client-columns-list" class="flex flex-col gap-1"></div>
                             </div>
                         </div>
-                        <button class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer" onclick="autoAllocateNextServerIpsAction()">Auto-Allocate IPs</button>
-                        <button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer" onclick="openClientCrudModal(null)">Tambah Klien</button>
+                        <button class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="autoAllocateNextServerIpsAction()">Auto-Allocate IPs</button>
+                        <button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="openClientCrudModal(null)">Tambah Klien</button>
                     </div>
                 </header>
 
                 <div id="client-selection-toolbar" class="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 shrink-0">
-                    <span id="client-selection-count" class="text-xs font-medium text-zinc-700 dark:text-zinc-300">0 klien dipilih</span>
+                    <span id="client-selection-count" class="text-[12px] font-medium text-zinc-700 dark:text-zinc-300">0 klien dipilih</span>
                     <div class="flex-1"></div>
-                    <button id="btn-client-bulk-edit" disabled class="btn-secondary px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="openClientBulkEditModal()">Edit massal</button>
-                    <button id="btn-client-bulk-delete" disabled class="px-2.5 py-1 text-xs font-medium rounded-md border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="deleteSelectedClients()">Hapus</button>
-                    <button id="btn-client-bulk-clear" disabled class="btn-secondary px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="clearClientSelection()">Batal</button>
+                    <button id="btn-client-bulk-edit" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="openClientBulkEditModal()">Edit massal</button>
+                    <button id="btn-client-bulk-delete" disabled class="px-2.5 py-1 text-[12px] font-medium rounded-md border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="deleteSelectedClients()">Hapus</button>
+                    <button id="btn-client-bulk-clear" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="clearClientSelection()">Batal</button>
                 </div>
 
                                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
                     <div id="clients-table-wrap" class="w-full overflow-x-auto">
-                        <table id="clients-table" class="w-full min-w-max table-auto text-left text-xs border-collapse">
+                        <table id="clients-table" class="w-full min-w-max table-auto text-left text-[12px] border-collapse">
                             <thead class="bg-zinc-50 dark:bg-zinc-900/95 border-b border-zinc-200 dark:border-zinc-800">
                                 <tr>
                                     <th class="py-2 px-3 text-center"><input type="checkbox" id="clients-select-all" onchange="toggleSelectAllClients(this.checked)" aria-label="Pilih semua klien" class="rounded border-zinc-300 dark:border-zinc-700"></th>
-                                    <th class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Status</th>
-                                    <th class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Nama</th>
-                                    <th data-client-col="ip" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">IP Address</th>
-                                    <th data-client-col="read" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Read I/O</th>
-                                    <th data-client-col="write" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Write I/O</th>
-                                    <th data-client-col="wb_gamedisk" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">WB GameDisk</th>
-                                    <th data-client-col="wb_imagedisk" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">WB ImageDisk</th>
-                                    <th data-client-col="mac" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">MAC Address</th>
-                                    <th data-client-col="gateway" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Gateway</th>
-                                    <th data-client-col="dns" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">DNS</th>
-                                    <th data-client-col="next_server" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Next Server</th>
-                                    <th data-client-col="pxe" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">PXE</th>
-                                    <th data-client-col="image" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Image</th>
-                                    <th data-client-col="driver" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Driver</th>
-                                    <th data-client-col="cache" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Cache</th>
-                                    <th data-client-col="uptime" class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Uptime</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Status</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Nama</th>
+                                    <th data-client-col="ip" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">IP Address</th>
+                                    <th data-client-col="read" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Read I/O</th>
+                                    <th data-client-col="write" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Write I/O</th>
+                                    <th data-client-col="wb_gamedisk" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">WB GameDisk</th>
+                                    <th data-client-col="wb_imagedisk" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">WB ImageDisk</th>
+                                    <th data-client-col="mac" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">MAC Address</th>
+                                    <th data-client-col="gateway" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Gateway</th>
+                                    <th data-client-col="dns" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">DNS</th>
+                                    <th data-client-col="next_server" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Next Server</th>
+                                    <th data-client-col="pxe" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">PXE</th>
+                                    <th data-client-col="image" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Image</th>
+                                    <th data-client-col="driver" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Driver</th>
+                                    <th data-client-col="cache" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Cache</th>
+                                    <th data-client-col="uptime" class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Uptime</th>
                                 </tr>
                             </thead>
                             <tbody id="clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -238,15 +238,15 @@
             <section id="tab-vhd" class="tab-panel w-full">
                 <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
                     <div>
-                        <h1 class="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Image Manager</h1>
-                        <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi boot image VHD yang terdaftar di config.toml & kelola snapshot restore.</p>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Image Manager</h1>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi boot image VHD yang terdaftar di config.toml & kelola snapshot restore.</p>
                     </div>
-                    <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-xs font-medium cursor-pointer" onclick="openVhdListModal()">Lihat semua</button><button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal(null)">Tambah VHD Mapping</button></div>
+                    <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openVhdListModal()">Lihat semua</button><button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal(null)">Tambah VHD Mapping</button></div>
                 </header>
 
                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
                     <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-xs sm:text-sm border-collapse table-auto lg:table-fixed">
+                        <table class="w-full text-left text-[12px] border-collapse table-auto lg:table-fixed">
                             <colgroup>
                                 <col class="w-[46%] sm:w-[50%] lg:w-[48%] xl:w-[52%]">
                                 <col class="w-[26%] sm:w-[24%] lg:w-[24%] xl:w-[24%]">
@@ -254,9 +254,9 @@
                             </colgroup>
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2.5 px-3 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image Key & VHD Path</th>
-                                    <th class="py-2.5 px-3 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Snapshot Backups</th>
-                                    <th class="py-2.5 px-3 sm:px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                                    <th class="py-2.5 px-3 sm:px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image Key & VHD Path</th>
+                                    <th class="py-2.5 px-3 sm:px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Snapshot Backups</th>
+                                    <th class="py-2.5 px-3 sm:px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="vhds-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -271,22 +271,22 @@
                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 shadow-2xs">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                         <div>
-                            <h2 class="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-50">Per-Image Read Cache</h2>
-                            <p class="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Cache read-only base VHD per image; 0 = nonaktif. Total MB adalah batas memori untuk semua image.</p>
+                            <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Per-Image Read Cache</h2>
+                            <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Cache read-only base VHD per image; 0 = nonaktif. Total MB adalah batas memori untuk semua image.</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <label class="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-300 whitespace-nowrap" for="image-cache-max-mb">Max total (MB)</label>
-                            <input id="image-cache-max-mb" type="number" min="0" step="1" value="0" class="w-24 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-xs">
-                            <button type="button" class="btn-primary px-3 py-1.5 text-xs font-medium cursor-pointer" onclick="saveImageCacheSettings()">Simpan Cache</button>
+                            <label class="text-[8px] text-zinc-600 dark:text-zinc-300 whitespace-nowrap" for="image-cache-max-mb">Max total (MB)</label>
+                            <input id="image-cache-max-mb" type="number" min="0" step="1" value="0" class="w-24 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-[12px]">
+                            <button type="button" class="btn-primary px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="saveImageCacheSettings()">Simpan Cache</button>
                         </div>
                     </div>
                     <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image</th>
-                                    <th class="py-2 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Read Cache (MB)</th>
-                                    <th class="py-2 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Statistik</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Read Cache (MB)</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Statistik</th>
                                 </tr>
                             </thead>
                             <tbody id="image-cache-rows" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -300,8 +300,8 @@
             <!-- TAB 4: DISK MANAGEMENT -->
             <section id="tab-disk-mgmt" class="tab-panel w-full">
                 <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
-                    <h1 class="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Disk Management</h1>
-                    <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
+                    <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Disk Management</h1>
+                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
                 </header>
 
                 <!-- Dynamic Disk Grid -->
@@ -316,26 +316,26 @@
                         <div>
                             <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
-                                <h2 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-50 m-0">Global Storage Parameters</h2>
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Global Storage Parameters</h2>
                             </div>
-                            <div class="space-y-3.5 text-xs sm:text-sm mb-5">
+                            <div class="space-y-3.5 text-[12px] mb-5">
                                 <div class="hidden">
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Batas Writeback per Client (GB)</label>
-                                    <input type="number" min="0" step="1" id="disk-max-cache-gb" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
-                                    <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Tidak ada cap per client.</p>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Batas Writeback per Client (GB)</label>
+                                    <input type="number" min="0" step="1" id="disk-max-cache-gb" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Tidak ada cap per client.</p>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Max Write Speed Throttle (MB/s)</label>
-                                    <input type="number" id="disk-throttle-mb" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
-                                    <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Batas kecepatan tulis iSCSI agar tidak membanjiri I/O server.</p>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Max Write Speed Throttle (MB/s)</label>
+                                    <input type="number" id="disk-throttle-mb" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Batas kecepatan tulis iSCSI agar tidak membanjiri I/O server.</p>
                                 </div>
-                                <p id="writeback-empty-warning" class="hidden text-[11px] text-rose-600 dark:text-rose-400 leading-normal">
+                                <p id="writeback-empty-warning" class="hidden text-[8px] text-rose-600 dark:text-rose-400 leading-normal">
                                     Belum ada writeback path. Assign di Disk Management sebelum client boot.
                                 </p>
                             </div>
                         </div>
                         <div>
-                            <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-xs font-medium shadow-2xs cursor-pointer" onclick="saveGlobalStorageParams()"> Simpan Parameter Storage</button>
+                            <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="saveGlobalStorageParams()"> Simpan Parameter Storage</button>
                         </div>
                     </div>
 
@@ -345,71 +345,71 @@
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5">
                                 <div class="flex items-center gap-2">
 
-                                    <h2 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-50 m-0">Identitas & Vendor SCSI Disk</h2>
+                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Identitas & Vendor SCSI Disk</h2>
                                 </div>
-                                <span class="text-[10.5px] text-zinc-400 dark:text-zinc-500 font-mono">SPC-4 Inquiry</span>
+                                <span class="text-[8px] text-zinc-400 dark:text-zinc-500 font-mono">SPC-4 Inquiry</span>
                             </div>
 
                             <!-- Preset Quick Buttons -->
                             <div class="flex flex-wrap items-center gap-1.5 mb-3.5">
-                                <span class="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1">Preset:</span>
-                                <button type="button" class="btn-secondary px-2 py-0.5 text-[10.5px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('hypernvme')">HyperNVMe</button>
-                                <button type="button" class="btn-secondary px-2 py-0.5 text-[10.5px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('quantum')">Quantum</button>
-                                <button type="button" class="btn-secondary px-2 py-0.5 text-[10.5px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('apex')">ApexPulse</button>
-                                <button type="button" class="btn-secondary px-2 py-0.5 text-[10.5px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('genesis')">Genesis</button>
-                                <button type="button" class="btn-secondary px-2 py-0.5 text-[10.5px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('stealth')">Stealth</button>
-                                <button type="button" class="btn-secondary px-2 py-0.5 text-[10.5px] font-medium cursor-pointer text-zinc-400" onclick="applyDiskBrandingPreset('default')">Reset</button>
+                                <span class="text-[8px] text-zinc-500 dark:text-zinc-400 mr-1">Preset:</span>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[8px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('hypernvme')">HyperNVMe</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[8px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('quantum')">Quantum</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[8px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('apex')">ApexPulse</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[8px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('genesis')">Genesis</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[8px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('stealth')">Stealth</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[8px] font-medium cursor-pointer text-zinc-400" onclick="applyDiskBrandingPreset('default')">Reset</button>
                             </div>
 
                             <!-- Form Inputs -->
-                            <div class="space-y-3 text-xs mb-3.5">
+                            <div class="space-y-3 text-[12px] mb-3.5">
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Vendor OS Disk (Maks 8)</label>
-                                        <input type="text" id="disk-vendor-os" maxlength="8" placeholder="GENESIS" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                        <label class="block text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Vendor OS Disk (Maks 8)</label>
+                                        <input type="text" id="disk-vendor-os" maxlength="8" placeholder="GENESIS" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
                                     </div>
                                     <div>
-                                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Model OS Disk (Maks 16)</label>
-                                        <input type="text" id="disk-product-os" maxlength="16" placeholder="NVMe Boot Master" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                        <label class="block text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Model OS Disk (Maks 16)</label>
+                                        <input type="text" id="disk-product-os" maxlength="16" placeholder="NVMe Boot Master" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
                                     </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Vendor GameDisk (Maks 8)</label>
-                                        <input type="text" id="disk-vendor-game" maxlength="8" placeholder="HYPERVMD" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                        <label class="block text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Vendor GameDisk (Maks 8)</label>
+                                        <input type="text" id="disk-vendor-game" maxlength="8" placeholder="HYPERVMD" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
                                     </div>
                                     <div>
-                                        <label class="block text-[10.5px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Model GameDisk (Maks 16)</label>
-                                        <input type="text" id="disk-product-game" maxlength="16" placeholder="GameVault Pro" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                        <label class="block text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Model GameDisk (Maks 16)</label>
+                                        <input type="text" id="disk-product-game" maxlength="16" placeholder="GameVault Pro" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label class="block text-[10.5px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Firmware Revision (Maks 4)</label>
-                                    <input type="text" id="disk-revision-common" maxlength="4" placeholder="1.00" class="w-24 px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                    <label class="block text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Firmware Revision (Maks 4)</label>
+                                    <input type="text" id="disk-revision-common" maxlength="4" placeholder="1.00" class="w-24 px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
                                 </div>
                             </div>
 
                             <!-- Live Windows Simulation Preview Box -->
                             <div class="rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-2.5 mb-4 space-y-1.5">
-                                <div class="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+                                <div class="text-[8px] font-medium text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
 
                                     <span>Simulasi Nama Disk di Device Manager Windows:</span>
                                 </div>
-                                <div class="text-[11px] font-mono text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 px-2 py-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
-                                    <span class="text-zinc-400 text-[10px] shrink-0">Boot Disk:</span>
+                                <div class="text-[8px] font-mono text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 px-2 py-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
+                                    <span class="text-zinc-400 text-[8px] shrink-0">Boot Disk:</span>
                                     <span id="preview-os-disk-text" class="font-semibold text-emerald-600 dark:text-emerald-400 ml-2 break-words">GENESIS Virtual Boot SCSI Disk Device</span>
                                 </div>
-                                <div class="text-[11px] font-mono text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 px-2 py-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
-                                    <span class="text-zinc-400 text-[10px] shrink-0">GameDisk:</span>
+                                <div class="text-[8px] font-mono text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 px-2 py-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
+                                    <span class="text-zinc-400 text-[8px] shrink-0">GameDisk:</span>
                                     <span id="preview-game-disk-text" class="font-semibold text-sky-600 dark:text-sky-400 ml-2 break-words">HYPERVMD GameVault Pro SCSI Disk Device</span>
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-xs font-medium shadow-2xs cursor-pointer" onclick="saveDiskBrandingAction()"> Simpan Identitas Disk</button>
+                            <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="saveDiskBrandingAction()"> Simpan Identitas Disk</button>
                         </div>
                     </div>
                 </div>
@@ -418,17 +418,17 @@
                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
                     <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between gap-2">
                         <div>
-                            <h2 class="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50">Active Writeback Files</h2>
-                            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Ukuran fisik file writeback (sparse).</p>
+                            <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Active Writeback Files</h2>
+                            <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Ukuran fisik file writeback (sparse).</p>
                         </div>
-                        <span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
+                        <span class="text-[8px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
                     </div>
                     <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-xs border-collapse">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
-                                    <th class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Fisik</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
+                                    <th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Fisik</th>
                                 </tr>
                             </thead>
                             <tbody id="writeback-files-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -443,11 +443,11 @@
             <section id="tab-dhcp" class="tab-panel w-full">
                 <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
                     <div>
-                        <h1 class="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Pengaturan Sentral</h1>
-                        <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Pengaturan Sentral</h1>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
                     </div>
                     <div class="flex items-center gap-2.5 shrink-0">
-                        <button type="button" onclick="saveConfigJson(event)" class="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-medium shadow-2xs whitespace-nowrap cursor-pointer"> Simpan Konfigurasi</button>
+                        <button type="button" onclick="saveConfigJson(event)" class="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium shadow-2xs whitespace-nowrap cursor-pointer"> Simpan Konfigurasi</button>
                     </div>
                 </header>
 
@@ -457,25 +457,25 @@
                         <div>
                             <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
-                                <h2 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-50 m-0">Server & iSCSI Daemon</h2>
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Server & iSCSI Daemon</h2>
                             </div>
-                            <div class="space-y-3.5 text-xs sm:text-sm">
+                            <div class="space-y-3.5 text-[12px]">
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Listen IP Address</label>
-                                    <select id="set-server-address" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Listen IP Address</label>
+                                    <select id="set-server-address" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Port Server</label>
-                                    <select id="set-server-port" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"><option value="3260">3260 (standar)</option><option value="3300">3300 (default)</option></select>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Port Server</label>
+                                    <select id="set-server-port" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"><option value="3260">3260 (standar)</option><option value="3300">3300 (default)</option></select>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">iSCSI Target IQN Prefix</label>
-                                    <input type="text" id="set-gamedisk-iqn" placeholder="iqn.2024-01.com.tmdebug:gamedisks" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">iSCSI Target IQN Prefix</label>
+                                    <input type="text" id="set-gamedisk-iqn" placeholder="iqn.2024-01.com.tmdebug:gamedisks" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                 </div>
                                 <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
                                     <div>
-                                        <div class="text-xs font-medium text-zinc-800 dark:text-zinc-200">CCacheX Client Cache</div>
-                                        <div class="text-[10.5px] text-zinc-500 dark:text-zinc-400">Default off. Boot driver CCBootPNPX tetap aktif.</div>
+                                        <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCacheX Client Cache</div>
+                                        <div class="text-[8px] text-zinc-500 dark:text-zinc-400">Default off. Boot driver CCBootPNPX tetap aktif.</div>
                                     </div>
                                     <input type="checkbox" id="global-ccachex-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
                                 </div>
@@ -489,61 +489,62 @@
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
 
-                                    <h2 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-50 m-0">DHCP Server Configuration</h2>
+                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">DHCP Server Configuration</h2>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Auto-Add: Klien baru yang belum terdaftar otomatis ditambahkan ke clients.toml">
+                                <div class="flex flex-wrap items-center justify-end gap-2">
+                                    <button type="button" data-service="dhcp" onclick="restartServiceAction('dhcp')" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer">Restart DHCP</button>
+                                    <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Auto-Add: Klien baru yang belum terdaftar otomatis ditambahkan ke clients.toml">
                                         <input type="checkbox" id="set-dhcp-auto-add" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
                                         <span>Auto-Add</span>
                                     </label>
-                                    <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Rename in Booting: Klien baru otomatis masuk menu Rename in Booting">
+                                    <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Rename in Booting: Klien baru otomatis masuk menu Rename in Booting">
                                         <input type="checkbox" id="set-dhcp-rename-boot" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
                                         <span>Rename in Booting</span>
                                     </label>
-                                    <label class="flex items-center gap-1.5 text-xs font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">
+                                    <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">
                                         <input type="checkbox" id="set-dhcp-enabled" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
                                         <span>Aktif</span>
                                     </label>
                                 </div>
                             </div>
-                            <div class="space-y-3.5 text-xs sm:text-sm">
+                            <div class="space-y-3.5 text-[12px]">
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">IP Server DHCP (Next Server)</label>
-                                    <select id="set-dhcp-next" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
-                                    <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">IP Server perespons DHCP & PXE Boot klien (pilih dari daftar NIC).</p>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">IP Server DHCP (Next Server)</label>
+                                    <select id="set-dhcp-next" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
+                                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">IP Server perespons DHCP & PXE Boot klien (pilih dari daftar NIC).</p>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Start IP Pool</label>
-                                        <input type="text" id="set-dhcp-start-ip" placeholder="10.10.10.100" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Start IP Pool</label>
+                                        <input type="text" id="set-dhcp-start-ip" placeholder="10.10.10.100" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">End IP Pool</label>
-                                        <input type="text" id="set-dhcp-end-ip" placeholder="10.10.10.250" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">End IP Pool</label>
+                                        <input type="text" id="set-dhcp-end-ip" placeholder="10.10.10.250" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Subnet Mask</label>
-                                        <input type="text" id="set-dhcp-mask" placeholder="255.255.255.0" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Subnet Mask</label>
+                                        <input type="text" id="set-dhcp-mask" placeholder="255.255.255.0" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Gateway (Router)</label>
-                                        <input type="text" id="set-dhcp-gateway" placeholder="10.10.10.1" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Gateway (Router)</label>
+                                        <input type="text" id="set-dhcp-gateway" placeholder="10.10.10.1" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">DNS Server</label>
-                                    <input type="text" id="set-dhcp-dns" placeholder="8.8.8.8" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">DNS Server</label>
+                                    <input type="text" id="set-dhcp-dns" placeholder="8.8.8.8" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Load Balancing NIC IPs</label>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Load Balancing NIC IPs</label>
                                     <div class="flex gap-2 mb-2">
-                                        <select id="add-nic-ip-input" class="flex-1 min-w-0 px-3 py-1.5 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
-                                        <button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium shadow-2xs shrink-0 cursor-pointer" onclick="addNicIpAction()"> Add</button>
+                                        <select id="add-nic-ip-input" class="flex-1 min-w-0 px-3 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
+                                        <button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium shadow-2xs shrink-0 cursor-pointer" onclick="addNicIpAction()"> Add</button>
                                     </div>
-                                    <div id="nic-ips-list-container" class="border border-zinc-200 dark:border-zinc-800 rounded-md bg-zinc-50/50 dark:bg-zinc-950/50 p-2 flex flex-col gap-1.5 text-xs">
-                                        <span class="text-zinc-500 dark:text-zinc-400 text-center text-xs py-1">Belum ada IP ditambahkan.</span>
+                                    <div id="nic-ips-list-container" class="border border-zinc-200 dark:border-zinc-800 rounded-md bg-zinc-50/50 dark:bg-zinc-950/50 p-2 flex flex-col gap-1.5 text-[12px]">
+                                        <span class="text-zinc-500 dark:text-zinc-400 text-center text-[12px] py-1">Belum ada IP ditambahkan.</span>
                                     </div>
                                 </div>
                             </div>
@@ -553,18 +554,21 @@
                     <!-- CARD 3: TFTP Service & Boot Files -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
-                            <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <div class="flex items-center gap-2">
 
-                                <h2 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Service & Bootloader</h2>
+                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Service & Bootloader</h2>
+                                </div>
+                                <button type="button" data-service="tftp" onclick="restartServiceAction('tftp')" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer">Restart TFTP</button>
                             </div>
-                            <div class="space-y-3.5 text-xs sm:text-sm">
+                            <div class="space-y-3.5 text-[12px]">
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">TFTP Root Directory</label>
-                                    <input type="text" id="set-tftp-dir" placeholder="pxe" readonly title="Ubah lewat config.toml [dhcp] tftp_dir" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/70 text-zinc-500 dark:text-zinc-400 focus:outline-none cursor-not-allowed">
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">TFTP Root Directory</label>
+                                    <input type="text" id="set-tftp-dir" placeholder="pxe" readonly title="Ubah lewat config.toml [dhcp] tftp_dir" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/70 text-zinc-500 dark:text-zinc-400 focus:outline-none cursor-not-allowed">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Default PXE Bootloader</label>
-                                    <input type="text" id="set-pxe-default" autocomplete="off" placeholder="sb-custom" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Default PXE Bootloader</label>
+                                    <input type="text" id="set-pxe-default" autocomplete="off" placeholder="sb-custom" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                 </div>
                             </div>
                         </div>
@@ -577,20 +581,20 @@
                                 <div class="flex items-center gap-2">
 
                                     <div>
-                                        <h2 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Folders Manager</h2>
+                                        <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Folders Manager</h2>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-xs font-medium cursor-pointer" onclick="openTftpListModal()">Lihat semua</button><button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer" onclick="pickTftpFolderAction()">Pilih Folder</button></div>
+                                <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openTftpListModal()">Lihat semua</button><button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 cursor-pointer" onclick="pickTftpFolderAction()">Pilih Folder</button></div>
                             </div>
-                            <p id="tftp-folder-hint" class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
+                            <p id="tftp-folder-hint" class="text-[8px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
                                 Folder harus di dalam TFTP root: -
                             </p>
                             <div class="overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                                <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                                <table class="w-full text-left text-[12px] border-collapse">
                                     <thead>
                                         <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                            <th class="py-2.5 px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th>
-                                            <th class="py-2.5 px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                                            <th class="py-2.5 px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th>
+                                            <th class="py-2.5 px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tftp-folders-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -610,31 +614,31 @@
             <section id="tab-logs" class="tab-panel w-full">
                 <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-4">
                     <div>
-                        <h1 class="text-lg xl:text-xl 2xl:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Logs</h1>
-                        <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Hanya INFO penting: PC connect, VHD dibuat, service restart, warning/error.</p>
+                        <h1 class="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Logs</h1>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Hanya INFO penting: PC connect, VHD dibuat, service restart, warning/error.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <select id="logs-level" class="px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300">
+                        <select id="logs-level" class="px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300">
                             <option value="all">Semua</option>
                             <option value="warn">WARN + ERROR</option>
                             <option value="error">ERROR</option>
                         </select>
-                        <label class="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"><input type="checkbox" id="logs-autoscroll" checked class="rounded border-zinc-300 dark:border-zinc-700"> Auto-scroll</label>
-                        <button type="button" class="btn-secondary px-2.5 py-1.5 text-xs font-medium cursor-pointer" onclick="loadLogs(true)">Refresh</button>
-                        <button type="button" class="btn-secondary px-2.5 py-1.5 text-xs font-medium cursor-pointer" onclick="copyLogs()">Copy</button>
+                        <label class="inline-flex items-center gap-1.5 text-[12px] text-zinc-600 dark:text-zinc-400"><input type="checkbox" id="logs-autoscroll" checked class="rounded border-zinc-300 dark:border-zinc-700"> Auto-scroll</label>
+                        <button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="loadLogs(true)">Refresh</button>
+                        <button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="copyLogs()">Copy</button>
                     </div>
                 </header>
-                <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mb-2 flex flex-wrap gap-x-4 gap-y-1">
+                <div class="text-[8px] font-mono text-zinc-500 dark:text-zinc-400 mb-2 flex flex-wrap gap-x-4 gap-y-1">
                     <span id="logs-path">-</span>
                     <span id="logs-size">-</span>
                     <span id="logs-count">-</span>
                 </div>
-                <pre id="logs-pre" class="bg-zinc-950 text-emerald-400 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[11px] leading-5 font-mono overflow-auto h-[60vh] whitespace-pre-wrap break-words">Memuat log...</pre>
+                <pre id="logs-pre" class="bg-zinc-950 text-emerald-400 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[8px] leading-5 font-mono overflow-auto h-[60vh] whitespace-pre-wrap break-words">Memuat log...</pre>
             </section>
 
-            <footer class="mt-8 pt-6 pb-6 border-t border-zinc-200 dark:border-zinc-800 text-center text-[11px] text-zinc-500 dark:text-zinc-400 space-y-1">
+            <footer class="mt-8 pt-6 pb-6 border-t border-zinc-200 dark:border-zinc-800 text-center text-[8px] text-zinc-500 dark:text-zinc-400 space-y-1">
                 <p>Simple-Iscsi &copy; 2026 Milan Alfandi Ismail &mdash; Open Source under MIT License.</p>
-                <p class="text-[10px] text-zinc-400 dark:text-zinc-500">Semua nama produk, merek dagang, dan logo pihak ketiga (Windows, CCBoot, iPXE, VMware, Intel) adalah hak milik dari pemilik sah masing-masing. Simple-Iscsi adalah proyek independen dan tidak berafiliasi dengan pihak ketiga manapun.</p>
+                <p class="text-[8px] text-zinc-400 dark:text-zinc-500">Semua nama produk, merek dagang, dan logo pihak ketiga (Windows, CCBoot, iPXE, VMware, Intel) adalah hak milik dari pemilik sah masing-masing. Simple-Iscsi adalah proyek independen dan tidak berafiliasi dengan pihak ketiga manapun.</p>
             </footer>
         </main>
     </div>
@@ -642,60 +646,60 @@
     <!-- MODAL CRUD KLIEN -->
     <div id="client-crud-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
-            <h2 id="client-modal-title" class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form Data Klien</h2>
+            <h2 id="client-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form Data Klien</h2>
             <form id="client-crud-form" onsubmit="saveClientAction(event)" class="space-y-4">
                 <input type="hidden" id="client-old-mac">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Hostname / PC Name</label>
-                        <input type="text" id="client-hostname" placeholder="e.g. PC-01" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Hostname / PC Name</label>
+                        <input type="text" id="client-hostname" placeholder="e.g. PC-01" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">MAC Address</label>
-                        <input type="text" id="client-mac" placeholder="e.g. 00:0C:29:A4:BC:F2" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                    <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">IP Address</label>
-                        <input type="text" id="client-ip" placeholder="e.g. 10.10.10.101" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Gateway (Router)</label>
-                        <input type="text" id="client-gateway" placeholder="e.g. 10.10.10.1" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">MAC Address</label>
+                        <input type="text" id="client-mac" placeholder="e.g. 00:0C:29:A4:BC:F2" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">DNS Server</label>
-                        <input type="text" id="client-dns" placeholder="e.g. 8.8.8.8" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">IP Address</label>
+                        <input type="text" id="client-ip" placeholder="e.g. 10.10.10.101" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">iSCSI Boot Server IP</label>
-                        <select id="client-next-server" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors"></select>
-                        <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Multi-NIC / Next Server (opsional)</p>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Gateway (Router)</label>
+                        <input type="text" id="client-gateway" placeholder="e.g. 10.10.10.1" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">PXE Bootloader Folder</label>
-                        <input type="text" id="client-pxe" autocomplete="off" placeholder="e.g. sb-custom" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">DNS Server</label>
+                        <input type="text" id="client-dns" placeholder="e.g. 8.8.8.8" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Boot Image VHD</label>
-                        <select id="client-image-manager" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors"></select>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">iSCSI Boot Server IP</label>
+                        <select id="client-next-server" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors"></select>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Multi-NIC / Next Server (opsional)</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">PXE Bootloader Folder</label>
+                        <input type="text" id="client-pxe" autocomplete="off" placeholder="e.g. sb-custom" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Boot Image VHD</label>
+                        <select id="client-image-manager" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors"></select>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Boot Driver</label>
-                    <select id="client-driver" onchange="onClientDriverChange()" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Boot Driver</label>
+                    <select id="client-driver" onchange="onClientDriverChange()" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                         <option value="native">Native (driverless)</option>
                         <option value="ccboot">CCBootPNPX (Compatibility Driver)</option>
                     </select>
                 </div>
 
-                <label class="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                <label class="flex items-center gap-2 text-[12px] text-zinc-700 dark:text-zinc-300 cursor-pointer">
                     <input type="checkbox" id="client-rename-boot" class="rounded border-zinc-300 dark:border-zinc-700">
                     <span>Rename in Booting</span>
                 </label>
@@ -703,26 +707,26 @@
                 <div id="client-ccachex-section" class="hidden border border-zinc-200 dark:border-zinc-800 rounded-md p-3.5 space-y-3">
                     <div class="flex items-center justify-between gap-3">
                         <div>
-                            <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100">CCacheX Client Cache</div>
-                            <div class="text-[10.5px] text-zinc-500 dark:text-zinc-400">Kompatibilitas driver CCBootPNPX. Mode read-cache; writeback VHD differencing 2MB.</div>
+                            <div class="text-[12px] font-medium text-zinc-900 dark:text-zinc-100">CCacheX Client Cache</div>
+                            <div class="text-[8px] text-zinc-500 dark:text-zinc-400">Kompatibilitas driver CCBootPNPX. Mode read-cache; writeback VHD differencing 2MB.</div>
                         </div>
-                        <label class="inline-flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                        <label class="inline-flex items-center gap-2 text-[12px] text-zinc-700 dark:text-zinc-300">
                             <input type="checkbox" id="client-cache-enabled" onchange="onClientCacheToggle()" class="rounded border-zinc-300 dark:border-zinc-700">
                             Aktifkan
                         </label>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Ukuran cache (MB)</label>
-                        <input type="number" id="client-cache-size-mb" min="0" max="8192" step="16" value="0" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
-                        <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1.5">0 = otomatis 20% RAM. Min 32, maks 8192, kelipatan 16 MB. 1024 MB = 1 GB.</p>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Ukuran cache (MB)</label>
+                        <input type="number" id="client-cache-size-mb" min="0" max="8192" step="16" value="0" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-1.5">0 = otomatis 20% RAM. Min 32, maks 8192, kelipatan 16 MB. 1024 MB = 1 GB.</p>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-between gap-3 pt-4 sm:pt-5 border-t border-zinc-100 dark:border-zinc-800">
-                    <button type="button" id="btn-client-delete" class="btn-secondary inline-flex items-center justify-center gap-1 px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-900 transition-colors cursor-pointer" onclick="deleteClientAction()"> Hapus Klien</button>
+                    <button type="button" id="btn-client-delete" class="btn-secondary inline-flex items-center justify-center gap-1 px-3.5 py-2 text-[12px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-900 transition-colors cursor-pointer" onclick="deleteClientAction()"> Hapus Klien</button>
                     <div class="flex items-center gap-2 ml-auto">
-                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closeClientCrudModal()">Batal</button>
-                        <button type="submit" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium shadow-2xs cursor-pointer">Simpan Klien</button>
+                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closeClientCrudModal()">Batal</button>
+                        <button type="submit" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer">Simpan Klien</button>
                     </div>
                 </div>
             </form>
@@ -732,26 +736,26 @@
     <!-- MODAL CRUD VHD MAPPING -->
     <div id="vhd-crud-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-lg w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
-            <h2 id="vhd-modal-title" class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form VHD Mapping</h2>
+            <h2 id="vhd-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form VHD Mapping</h2>
             <form id="vhd-crud-form" onsubmit="saveVhdAction(event)" class="space-y-4">
                 <input type="hidden" id="vhd-old-key">
                 <div>
-                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Image Key / Alias</label>
-                    <input type="text" id="vhd-key" placeholder="e.g. Win10_Pro" required class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Image Key / Alias</label>
+                    <input type="text" id="vhd-key" placeholder="e.g. Win10_Pro" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Physical VHD File Path</label>
+                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Physical VHD File Path</label>
                     <div class="flex gap-2">
-                        <input type="text" id="vhd-path" placeholder="e.g. D:\Images\Windows10.vhd" required class="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
-                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-2 text-xs font-medium shrink-0 cursor-pointer" onclick="selectVhdFileViaExplorer()"> Browse</button>
+                        <input type="text" id="vhd-path" placeholder="e.g. D:\Images\Windows10.vhd" required class="flex-1 min-w-0 px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-2 text-[12px] font-medium shrink-0 cursor-pointer" onclick="selectVhdFileViaExplorer()"> Browse</button>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-between gap-3 pt-4 sm:pt-5 border-t border-zinc-100 dark:border-zinc-800">
-                    <button type="button" id="btn-vhd-delete" class="btn-secondary inline-flex items-center justify-center gap-1 px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-900 transition-colors cursor-pointer" onclick="deleteVhdAction()"> Hapus VHD</button>
+                    <button type="button" id="btn-vhd-delete" class="btn-secondary inline-flex items-center justify-center gap-1 px-3.5 py-2 text-[12px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 dark:hover:border-rose-900 transition-colors cursor-pointer" onclick="deleteVhdAction()"> Hapus VHD</button>
                     <div class="flex items-center gap-2 ml-auto">
-                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closeVhdCrudModal()">Batal</button>
-                        <button type="submit" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium shadow-2xs cursor-pointer">Simpan Mapping</button>
+                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closeVhdCrudModal()">Batal</button>
+                        <button type="submit" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer">Simpan Mapping</button>
                     </div>
                 </div>
             </form>
@@ -763,19 +767,19 @@
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <div class="flex items-center justify-between pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">
                 <div>
-                    <h2 class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight" id="snapshots-modal-title">Riwayat Snapshot VHD</h2>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Pilih salah satu snapshot untuk me-restore state boot disk VHD.</p>
+                    <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight" id="snapshots-modal-title">Riwayat Snapshot VHD</h2>
+                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pilih salah satu snapshot untuk me-restore state boot disk VHD.</p>
                 </div>
-                <button type="button" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1 text-base cursor-pointer" onclick="closeSnapshotsModal()">×</button>
+                <button type="button" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1 text-[14px] cursor-pointer" onclick="closeSnapshotsModal()">×</button>
             </div>
 
             <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800 mb-5">
-                <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <table class="w-full text-left text-[12px] border-collapse">
                     <thead>
                         <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                            <th class="py-2.5 px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File Snapshot</th>
-                            <th class="py-2.5 px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Ukuran</th>
-                            <th class="py-2.5 px-3.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                            <th class="py-2.5 px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File Snapshot</th>
+                            <th class="py-2.5 px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Ukuran</th>
+                            <th class="py-2.5 px-3.5 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="snapshots-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
@@ -787,7 +791,7 @@
             </div>
 
             <div class="flex justify-end">
-                <button type="button" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closeSnapshotsModal()">Tutup</button>
+                <button type="button" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeSnapshotsModal()">Tutup</button>
             </div>
         </div>
     </div>
@@ -798,69 +802,69 @@
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div class="flex items-center gap-2.5">
 
-                    <h2 class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Alokasikan Partisi Disk</h2>
+                    <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Alokasikan Partisi Disk</h2>
                 </div>
-                <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-lg p-1 cursor-pointer" onclick="closePartitionModal()">×</button>
+                <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[14px] p-1 cursor-pointer" onclick="closePartitionModal()">×</button>
             </div>
 
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4 leading-relaxed" id="partition-modal-desc">Pilih fungsi atau lepas alokasi untuk partisi disk.</p>
+            <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mb-4 leading-relaxed" id="partition-modal-desc">Pilih fungsi atau lepas alokasi untuk partisi disk.</p>
             <input type="hidden" id="partition-mount-point">
 
                 <div class="space-y-2.5 mb-5">
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
                         <input type="radio" name="partition-role" value="boot" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
-                            <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
                                 <span>Image Disk (Base OS Image)</span>
                             </span>
-                            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menyimpan direktori master image boot OS diskless</span>
+                            <span class="text-[8px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menyimpan direktori master image boot OS diskless</span>
                         </div>
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
                         <input type="radio" name="partition-role" value="writeback" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
-                            <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
                                 <span>Writeback Cache</span>
                             </span>
-                            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menampung file write diskless klien</span>
+                            <span class="text-[8px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menampung file write diskless klien</span>
                         </div>
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
                         <input type="radio" name="partition-role" value="gamedisk" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
-                            <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
                                 <span>Gamedisk Storage Volume</span>
                             </span>
-                            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Pilih volume game (contoh G:). Writeback VHD disimpan di writeback dirs.</span>
+                            <span class="text-[8px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Pilih volume game (contoh G:). Writeback VHD disimpan di writeback dirs.</span>
                         </div>
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
                         <input type="radio" name="partition-role" value="none" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
                         <div class="min-w-0">
-                            <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
                                 <span>Lepas Alokasi (None / Unassigned)</span>
                             </span>
-                            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Hapus seluruh peran yang melekat pada drive ini</span>
+                            <span class="text-[8px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Hapus seluruh peran yang melekat pada drive ini</span>
                         </div>
                     </label>
                 </div>
 
             <div id="partition-gamedisk-drive-wrap" class="hidden mb-4 p-3 rounded-md border border-zinc-200 dark:border-zinc-800">
-                <label class="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Client Drive Letter</label>
-                <input type="text" id="partition-client-drive" maxlength="1" placeholder="D" class="w-full px-3 py-2 text-xs sm:text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors uppercase">
-                <p class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1.5">Huruf D-Z untuk memetakan GameDisk ini ke drive client saat login.</p>
+                <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Client Drive Letter</label>
+                <input type="text" id="partition-client-drive" maxlength="1" placeholder="D" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors uppercase">
+                <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-1.5">Huruf D-Z untuk memetakan GameDisk ini ke drive client saat login.</p>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3.5 border-t border-zinc-100 dark:border-zinc-800">
-                <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closePartitionModal()">Batal</button>
-                <button type="button" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium shadow-2xs cursor-pointer" onclick="savePartitionRoleAction()">Simpan Alokasi</button>
+                <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closePartitionModal()">Batal</button>
+                <button type="button" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="savePartitionRoleAction()">Simpan Alokasi</button>
             </div>
         </div>
     </div>
@@ -869,11 +873,11 @@
     <div id="confirm-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-sm w-full shadow-xl text-center my-auto">
 
-            <h3 class="font-semibold text-base sm:text-lg text-zinc-900 dark:text-zinc-100 tracking-tight mb-1" id="confirm-title">Konfirmasi Aksi</h3>
-            <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mb-5" id="confirm-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <h3 class="font-semibold text-[14px] text-zinc-900 dark:text-zinc-100 tracking-tight mb-1" id="confirm-title">Konfirmasi Aksi</h3>
+            <p class="text-[8px] text-zinc-500 dark:text-zinc-400 mb-5" id="confirm-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
             <div class="flex items-center justify-center gap-2.5">
-                <button type="button" id="btn-confirm-cancel" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closeConfirmModal(false)">Batal</button>
-                <button type="button" id="btn-confirm-ok" class="inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium rounded-md bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-2xs" onclick="closeConfirmModal(true)">Lanjutkan</button>
+                <button type="button" id="btn-confirm-cancel" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeConfirmModal(false)">Batal</button>
+                <button type="button" id="btn-confirm-ok" class="inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium rounded-md bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-2xs" onclick="closeConfirmModal(true)">Lanjutkan</button>
             </div>
         </div>
     </div>
@@ -885,14 +889,14 @@
                 <div class="flex items-center gap-2.5">
 
                     <div>
-                        <h2 class="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Nonaktifkan Super Client</h2>
-                        <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono" id="superclient-modal-target">Klien: -</p>
+                        <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Nonaktifkan Super Client</h2>
+                        <p class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono" id="superclient-modal-target">Klien: -</p>
                     </div>
                 </div>
-                <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-lg p-1 cursor-pointer" onclick="closeSuperClientDisableModal()">×</button>
+                <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[14px] p-1 cursor-pointer" onclick="closeSuperClientDisableModal()">×</button>
             </div>
 
-            <p class="text-xs text-zinc-600 dark:text-zinc-300 mb-4 leading-relaxed">
+            <p class="text-[8px] text-zinc-600 dark:text-zinc-300 mb-4 leading-relaxed">
                 Pilih tindakan yang ingin dilakukan terhadap perubahan image OS yang dibuat selama sesi Super Client:
             </p>
 
@@ -902,11 +906,11 @@
                     <div class="flex items-center justify-between gap-2 mb-1">
                         <div class="flex items-center gap-2">
 
-                            <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100">Commit (Simpan ke Master VHD)</span>
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100">Commit (Simpan ke Master VHD)</span>
                         </div>
-                        <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                        <span class="text-[12px] text-emerald-600 dark:text-emerald-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
                     </div>
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal pl-6">
+                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 leading-normal pl-6">
                         Gabungkan semua perubahan secara permanen ke Master VHD di background dan nonaktifkan mode Super Client.
                     </p>
                 </button>
@@ -916,24 +920,24 @@
                     <div class="flex items-center justify-between gap-2 mb-1">
                         <div class="flex items-center gap-2">
 
-                            <span class="font-medium text-xs sm:text-sm text-zinc-900 dark:text-zinc-100">Discard (Buang Perubahan & Nonaktifkan)</span>
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100">Discard (Buang Perubahan & Nonaktifkan)</span>
                         </div>
-                        <span class="text-xs text-rose-600 dark:text-rose-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                        <span class="text-[12px] text-rose-600 dark:text-rose-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
                     </div>
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-normal pl-6">
+                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 leading-normal pl-6">
                         Hapus differencing VHD, batalkan seluruh perubahan sementara, dan kembalikan klien ke mode normal.
                     </p>
                 </button>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3.5 border-t border-zinc-100 dark:border-zinc-800">
-                <button type="button" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium cursor-pointer" onclick="closeSuperClientDisableModal()">Batal</button>
+                <button type="button" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeSuperClientDisableModal()">Batal</button>
             </div>
         </div>
     </div>
 
     <!-- CONTEXT MENU FOR CLIENT ROWS -->
-    <div id="context-menu" class="context-menu bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md p-1 shadow-md text-xs font-medium w-52">
+    <div id="context-menu" class="context-menu bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md p-1 shadow-md text-[12px] font-medium w-52">
         <button type="button" class="context-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 text-left transition-colors cursor-pointer" onclick="ctxToggleSuperClient()">
 
             <span id="ctx-super-client-label">Enable Super Client</span>
@@ -957,12 +961,12 @@
 
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2">
-                        <h3 class="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight break-words">Penggabungan VHD Super Client</h3>
-                        <span id="merge-modal-status-badge" class="px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0">
+                        <h3 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight break-words">Penggabungan VHD Super Client</h3>
+                        <span id="merge-modal-status-badge" class="px-2 py-0.5 text-[8px] font-semibold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0">
                             Sedang Berjalan
                         </span>
                     </div>
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono break-words" id="merge-modal-target-info">Base OS Image: -</p>
+                    <p class="text-[8px] text-zinc-500 dark:text-zinc-400 font-mono break-words" id="merge-modal-target-info">Base OS Image: -</p>
                 </div>
             </div>
 
@@ -970,12 +974,12 @@
             <div class="space-y-3 mb-5">
                 <div class="flex items-baseline justify-between">
                     <div class="flex items-baseline gap-2">
-                        <span id="merge-modal-pct" class="text-3xl sm:text-4xl font-extrabold font-mono text-zinc-900 dark:text-zinc-100 tracking-tight">0%</span>
-                        <span class="text-xs text-zinc-400 font-medium">Selesai</span>
+                        <span id="merge-modal-pct" class="text-[14px] font-extrabold font-mono text-zinc-900 dark:text-zinc-100 tracking-tight">0%</span>
+                        <span class="text-[12px] text-zinc-400 font-medium">Selesai</span>
                     </div>
-                    <div class="text-right font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                    <div class="text-right font-mono text-[12px] text-zinc-500 dark:text-zinc-400">
                         <div id="merge-modal-blocks">Blok: 0 / 0</div>
-                        <div id="merge-modal-size" class="text-[11px] text-zinc-400">0 MB / 0 MB</div>
+                        <div id="merge-modal-size" class="text-[8px] text-zinc-400">0 MB / 0 MB</div>
                     </div>
                 </div>
 
@@ -986,14 +990,14 @@
 
                 <!-- Live Message Box -->
                 <div class="bg-zinc-50 dark:bg-zinc-950/70 p-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800/80">
-                    <div class="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-1">Status Aktivitas:</div>
-                    <p id="merge-modal-msg" class="text-xs font-mono text-zinc-700 dark:text-zinc-300 leading-relaxed break-words">
+                    <div class="text-[8px] font-medium text-zinc-400 uppercase tracking-wider mb-1">Status Aktivitas:</div>
+                    <p id="merge-modal-msg" class="text-[12px] font-mono text-zinc-700 dark:text-zinc-300 leading-relaxed break-words">
                         Mempersiapkan snapshot & backup metadata...
                     </p>
                 </div>
 
                 <!-- Info Safety Advice / Warning (visible while running) -->
-                <div id="merge-modal-safety-notice" class="text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-lg p-3 flex items-start gap-2.5 leading-relaxed">
+                <div id="merge-modal-safety-notice" class="text-[12px] text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-lg p-3 flex items-start gap-2.5 leading-relaxed">
 
                     <div>
                         <strong class="font-semibold">Penting:</strong> Penggabungan data VHD skala besar (hingga 10GB+) sedang berlangsung langsung pada block-level disk. Harap jangan mematikan server atau menutup tab ini hingga proses selesai 100%.
@@ -1001,7 +1005,7 @@
                 </div>
 
                 <!-- Success Confirmation Box (visible upon 100% completion) -->
-                <div id="merge-modal-success-box" class="hidden text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3.5 flex items-start gap-2.5 leading-relaxed">
+                <div id="merge-modal-success-box" class="hidden text-[12px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3.5 flex items-start gap-2.5 leading-relaxed">
 
                     <div>
                         <strong class="font-semibold block mb-0.5">Commit Super Client Berhasil!</strong>
@@ -1010,7 +1014,7 @@
                 </div>
 
                 <!-- Error Confirmation Box (visible upon failure) -->
-                <div id="merge-modal-error-box" class="hidden text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg p-3.5 flex items-start gap-2.5 leading-relaxed">
+                <div id="merge-modal-error-box" class="hidden text-[12px] text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg p-3.5 flex items-start gap-2.5 leading-relaxed">
 
                     <div>
                         <strong class="font-semibold block mb-0.5">Penggabungan Gagal!</strong>
@@ -1021,8 +1025,8 @@
 
             <!-- Modal Footer Action -->
             <div id="merge-modal-footer">
-                <button id="merge-modal-action-btn" type="button" disabled class="w-full py-2.5 px-4 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 text-xs sm:text-sm font-semibold cursor-not-allowed flex items-center justify-center gap-2 transition-all">
-                    <span id="merge-modal-spinner" class="animate-spin text-sm">⏳</span>
+                <button id="merge-modal-action-btn" type="button" disabled class="w-full py-2.5 px-4 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 text-[12px] font-semibold cursor-not-allowed flex items-center justify-center gap-2 transition-all">
+                    <span id="merge-modal-spinner" class="animate-spin text-[12px]">⏳</span>
                     <span id="merge-modal-btn-text">Sedang Menggabungkan VHD...</span>
                 </button>
             </div>
@@ -1034,16 +1038,16 @@
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div>
-                    <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Edit Massal Klien</h2>
-                    <p id="client-bulk-summary" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+                    <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">Edit Massal Klien</h2>
+                    <p id="client-bulk-summary" class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
                 </div>
                 <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1 cursor-pointer" onclick="closeClientBulkEditModal()">×</button>
             </div>
             <form id="client-bulk-form" onsubmit="saveClientBulkEdit(event)">
                 <div id="client-bulk-fields" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div>
                 <div class="flex justify-end gap-2 pt-4 mt-4 border-t border-zinc-100 dark:border-zinc-800">
-                    <button type="button" class="btn-secondary px-3.5 py-2 text-xs font-medium cursor-pointer" onclick="closeClientBulkEditModal()">Batal</button>
-                    <button type="submit" class="btn-primary px-4 py-2 text-xs font-medium cursor-pointer">Simpan Perubahan</button>
+                    <button type="button" class="btn-secondary px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closeClientBulkEditModal()">Batal</button>
+                    <button type="submit" class="btn-primary px-4 py-2 text-[12px] font-medium cursor-pointer">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
@@ -1055,14 +1059,14 @@
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-5xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div>
-                    <h2 id="list-modal-title" class="text-base font-semibold text-zinc-900 dark:text-zinc-100">Lihat semua</h2>
-                    <p id="list-modal-subtitle" class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
+                    <h2 id="list-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">Lihat semua</h2>
+                    <p id="list-modal-subtitle" class="text-[8px] text-zinc-500 dark:text-zinc-400 mt-0.5"></p>
                 </div>
                 <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1 cursor-pointer" onclick="closeListModal()">×</button>
             </div>
             <div id="list-modal-body" class="max-h-[70vh] overflow-y-auto"></div>
             <div class="flex justify-end pt-4 mt-4 border-t border-zinc-100 dark:border-zinc-800">
-                <button type="button" class="btn-secondary px-4 py-2 text-xs font-medium cursor-pointer" onclick="closeListModal()">Tutup</button>
+                <button type="button" class="btn-secondary px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeListModal()">Tutup</button>
             </div>
         </div>
     </div>

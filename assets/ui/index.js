@@ -314,10 +314,10 @@ function escapeHtml(str) {
 function renderCacheBadge(c) {
     if (!c || c.driver !== 'ccboot') return '';
     if (!c.cache_enabled) {
-        return '<div class="mt-0.5"><span class="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">Cache: Off</span></div>';
+        return '<div class="mt-0.5"><span class="inline-flex items-center text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">Cache: Off</span></div>';
     }
     const label = c.cache_size_mb ? escapeHtml(String(c.cache_size_mb)) + ' MB' : 'Auto';
-    return '<div class="mt-0.5"><span class="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Cache: ' + label + '</span></div>';
+    return '<div class="mt-0.5"><span class="inline-flex items-center text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">Cache: ' + label + '</span></div>';
 }
 
 function onClientDriverChange() {
@@ -418,12 +418,12 @@ function showToast(message, type = 'info', title = null) {
     const dots = { success: 'bg-emerald-500', error: 'bg-rose-500', warning: 'bg-amber-500', info: 'bg-sky-500' };
     const durations = { success: 4000, info: 4000, warning: 5000, error: 6000 };
     const toast = document.createElement('div');
-    toast.className = 'toast-msg pointer-events-auto flex items-start gap-2.5 px-3.5 py-3 rounded-md text-xs sm:text-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-lg';
+    toast.className = 'toast-msg pointer-events-auto flex items-start gap-2.5 px-3.5 py-3 rounded-md text-[12px] border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-lg';
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     toast.innerHTML = '<span class="mt-1 h-2 w-2 shrink-0 rounded-full ' + (dots[type] || dots.info) + '"></span>'
         + '<div class="min-w-0 flex-1"><div class="font-medium leading-4">' + escapeHtml(title || titles[type] || titles.info) + '</div>'
-        + '<div class="mt-0.5 text-[11.5px] leading-4 text-zinc-500 dark:text-zinc-400 break-words">' + escapeHtml(message == null ? '' : String(message)) + '</div></div>'
-        + '<button type="button" class="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-sm leading-none cursor-pointer" data-toast-close aria-label="Tutup">×</button>';
+        + '<div class="mt-0.5 text-[8px] leading-4 text-zinc-500 dark:text-zinc-400 break-words">' + escapeHtml(message == null ? '' : String(message)) + '</div></div>'
+        + '<button type="button" class="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[12px] leading-none cursor-pointer" data-toast-close aria-label="Tutup">×</button>';
 
     const remove = () => {
         toast.classList.remove('show');
@@ -623,7 +623,7 @@ function handleStatsData(data) {
             }
 
             const statusText = statsInfo.active ? ' Online' : ' Offline';
-            const statusClass = `client-status-badge inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md ${statsInfo.active ? 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`;
+            const statusClass = `client-status-badge inline-flex items-center gap-1 text-[8px] font-medium px-1.5 py-0.5 rounded-md ${statsInfo.active ? 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`;
 
             const updateRowStats = (row) => {
                 if (!row) return;
@@ -661,7 +661,7 @@ function handleStatsData(data) {
                 const uptimeEl = row.querySelector('.client-uptime');
                 if (uptimeEl) {
                     setTextIfChanged(uptimeEl, statsInfo.active ? formatDuration(statsInfo.uptime_secs) : 'Offline');
-                    uptimeEl.className = `client-uptime text-xs font-medium ${statsInfo.active ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'}`;
+                    uptimeEl.className = `client-uptime text-[12px] font-medium ${statsInfo.active ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'}`;
                 }
             };
 
@@ -674,14 +674,16 @@ function handleStatsData(data) {
 function updateServiceCard(name, service) {
     const portEl = document.getElementById(`${name}-port-info`);
     const pillEl = document.getElementById(`${name}-status-pill`);
-    if (portEl && pillEl) {
+    if (portEl) {
         portEl.textContent = `Port: ${service.port || 0}`;
+    }
+    if (pillEl && serviceBusy.size === 0) {
         if (service.enabled) {
-            pillEl.textContent = ' Enabled';
-            pillEl.className = 'pill-status text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap shrink-0';
+            pillEl.textContent = 'Enabled';
+            pillEl.className = 'pill-status text-[8px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap shrink-0';
         } else {
-            pillEl.textContent = ' Disabled';
-            pillEl.className = 'pill-status text-[11px] font-medium px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 whitespace-nowrap shrink-0';
+            pillEl.textContent = 'Disabled';
+            pillEl.className = 'pill-status text-[8px] font-medium px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 whitespace-nowrap shrink-0';
         }
     }
 }
@@ -732,7 +734,7 @@ function renderClientColumnsMenu() {
     const list = document.getElementById('client-columns-list');
     if (!list) return;
     list.innerHTML = CLIENT_COLUMN_DEFS.map(d =>
-        `<label class="flex items-center gap-2 px-2 py-1 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer"><input type="checkbox" data-client-column="${d.key}" ${clientColumns[d.key] !== false ? 'checked' : ''} class="rounded border-zinc-300 dark:border-zinc-700"><span>${d.label}</span></label>`
+        `<label class="flex items-center gap-2 px-2 py-1 text-[12px] text-zinc-700 dark:text-zinc-300 cursor-pointer"><input type="checkbox" data-client-column="${d.key}" ${clientColumns[d.key] !== false ? 'checked' : ''} class="rounded border-zinc-300 dark:border-zinc-700"><span>${d.label}</span></label>`
     ).join('');
     list.querySelectorAll('[data-client-column]').forEach(cb => {
         cb.addEventListener('change', () => setClientColumn(cb.dataset.clientColumn, cb.checked));
@@ -767,10 +769,10 @@ function applyClientColumns() {
 
 function dashboardClientCells(c, statsInfo) {
     const status = statsInfo.active
-        ? '<span class="client-status-badge inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Online</span>'
-        : '<span class="client-status-badge inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800"><span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>Offline</span>';
+        ? '<span class="client-status-badge inline-flex items-center gap-1 text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Online</span>'
+        : '<span class="client-status-badge inline-flex items-center gap-1 text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800"><span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>Offline</span>';
     const isSuper = configObj && configObj.windows && configObj.windows.super_client_ip === c.ip;
-    const superBadge = isSuper ? ' <span class="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
+    const superBadge = isSuper ? ' <span class="inline-flex items-center text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
 
     return `<td class="py-2 px-2 whitespace-nowrap">${status}</td>`
         + `<td class="py-2 px-2 min-w-0 font-medium text-zinc-900 dark:text-zinc-100 break-words">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
@@ -781,18 +783,18 @@ function dashboardClientCells(c, statsInfo) {
 function clientManagerCells(c, statsInfo, speedInfo) {
     const selected = selectedClientMacs.has(String(c.mac || '').toLowerCase());
     const status = statsInfo.active
-        ? '<span class="client-status-badge inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Online</span>'
-        : '<span class="client-status-badge inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800"><span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>Offline</span>';
+        ? '<span class="client-status-badge inline-flex items-center gap-1 text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Online</span>'
+        : '<span class="client-status-badge inline-flex items-center gap-1 text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800"><span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>Offline</span>';
     const isSuper = configObj && configObj.windows && configObj.windows.super_client_ip === c.ip;
-    const superBadge = isSuper ? ' <span class="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
+    const superBadge = isSuper ? ' <span class="inline-flex items-center text-[8px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
     const driver = c.driver === 'ccboot' ? 'CCBoot' : 'Native';
 
     return `<td data-select-cell class="py-2 px-3 text-center"><input type="checkbox" data-client-select="${escapeHtml(c.mac)}" ${selected ? 'checked' : ''} aria-label="Pilih ${escapeHtml(c.hostname || c.ip)}" class="rounded border-zinc-300 dark:border-zinc-700"></td>`
         + `<td class="client-col-status py-2 px-3 whitespace-nowrap">${status}</td>`
         + `<td class="client-col-name py-2 px-3 whitespace-nowrap font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
         + `<td class="client-col-ip py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.ip || '-')}</td>`
-        + '<td class="client-col-read py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-read-total">' + formatBytes(statsInfo.bytes_read) + '</span> - <span class="client-read-speed">' + formatSpeed(speedInfo.readSpeed) + '</span><div class="text-[10px] text-zinc-400">GD <span class="client-read-gd">' + formatBytes(statsInfo.gamedisk_bytes_read || 0) + '</span> - ID <span class="client-read-id">' + formatBytes(statsInfo.imagedisk_bytes_read || 0) + '</span></div></td>'
-        + '<td class="client-col-write py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-write-total">' + formatBytes(statsInfo.bytes_written) + '</span> - <span class="client-write-speed">' + formatSpeed(speedInfo.writeSpeed) + '</span><div class="text-[10px] text-zinc-400">GD <span class="client-write-gd">' + formatBytes(statsInfo.gamedisk_bytes_written || 0) + '</span> - ID <span class="client-write-id">' + formatBytes(statsInfo.imagedisk_bytes_written || 0) + '</span></div></td>'
+        + '<td class="client-col-read py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-read-total">' + formatBytes(statsInfo.bytes_read) + '</span> - <span class="client-read-speed">' + formatSpeed(speedInfo.readSpeed) + '</span><div class="text-[8px] text-zinc-400">GD <span class="client-read-gd">' + formatBytes(statsInfo.gamedisk_bytes_read || 0) + '</span> - ID <span class="client-read-id">' + formatBytes(statsInfo.imagedisk_bytes_read || 0) + '</span></div></td>'
+        + '<td class="client-col-write py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-write-total">' + formatBytes(statsInfo.bytes_written) + '</span> - <span class="client-write-speed">' + formatSpeed(speedInfo.writeSpeed) + '</span><div class="text-[8px] text-zinc-400">GD <span class="client-write-gd">' + formatBytes(statsInfo.gamedisk_bytes_written || 0) + '</span> - ID <span class="client-write-id">' + formatBytes(statsInfo.imagedisk_bytes_written || 0) + '</span></div></td>'
         + '<td class="client-col-wb_gamedisk py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-wb-gamedisk">' + escapeHtml((statsInfo.gamedisk_writeback_paths || []).join(', ') || '-') + '</span></td>'
         + '<td class="client-col-wb_imagedisk py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-wb-imagedisk">' + escapeHtml(statsInfo.imagedisk_writeback_path || '-') + '</span></td>'
         + `<td class="client-col-mac py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.mac || '-')}</td>`
@@ -918,7 +920,7 @@ function renderDashboardClientsTable() {
     const all = getMergedDashboardClients();
     renderedDashboardIps = all.map(c => c.ip);
     if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-xs">Belum ada klien terdaftar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien terdaftar.</td></tr>';
         const totalPcsEl = document.getElementById('stat-total-pcs');
         if (totalPcsEl) totalPcsEl.textContent = 0;
         return;
@@ -949,7 +951,7 @@ function renderClientsManagerTable() {
     Array.from(selectedClientMacs).forEach(m => { if (!macs.has(m)) selectedClientMacs.delete(m); });
 
     if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-xs">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="15" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
         updateClientSelectionUI();
         return;
     }
@@ -986,15 +988,15 @@ const BULK_FIELDS = [
 function bulkInputHtml(f) {
     if (f.key === 'image_manager') {
         const opts = [['', 'None (Gamedisk)']].concat(Object.keys((configObj && configObj.image_manager) || {}).map(k => [k, k]));
-        return '<select data-bulk-input class="ui-input w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100" disabled>' + opts.map(o => '<option value="' + escapeHtml(o[0]) + '">' + escapeHtml(o[1]) + '</option>').join('') + '</select>';
+        return '<select data-bulk-input class="ui-input w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100" disabled>' + opts.map(o => '<option value="' + escapeHtml(o[0]) + '">' + escapeHtml(o[1]) + '</option>').join('') + '</select>';
     }
     if (f.type === 'select') {
-        return '<select data-bulk-input class="ui-input w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100" disabled>' + f.options.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select>';
+        return '<select data-bulk-input class="ui-input w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100" disabled>' + f.options.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select>';
     }
     const min = f.min !== undefined ? ' min="' + f.min + '"' : '';
     const max = f.max !== undefined ? ' max="' + f.max + '"' : '';
     const step = f.step !== undefined ? ' step="' + f.step + '"' : '';
-    return '<input data-bulk-input type="' + f.type + '" placeholder="' + (f.placeholder || '') + '"' + min + max + step + ' class="ui-input w-full px-2.5 py-1.5 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100" disabled>';
+    return '<input data-bulk-input type="' + f.type + '" placeholder="' + (f.placeholder || '') + '"' + min + max + step + ' class="ui-input w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100" disabled>';
 }
 
 function openClientBulkEditModal() {
@@ -1007,9 +1009,9 @@ function openClientBulkEditModal() {
     if (!fields) return;
     fields.innerHTML = BULK_FIELDS.map(f =>
         '<div class="grid grid-cols-1 xl:grid-cols-[170px_1fr_95px] gap-2 items-center py-2 border-b border-zinc-100 dark:border-zinc-800" data-bulk-key="' + f.key + '">'
-        + '<label class="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300"><input type="checkbox" data-bulk-toggle class="rounded border-zinc-300 dark:border-zinc-700">' + f.label + '</label>'
+        + '<label class="flex items-center gap-2 text-[12px] font-medium text-zinc-700 dark:text-zinc-300"><input type="checkbox" data-bulk-toggle class="rounded border-zinc-300 dark:border-zinc-700">' + f.label + '</label>'
         + '<div>' + bulkInputHtml(f) + '</div>'
-        + (f.clearable === false ? '' : '<label class="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400"><input type="checkbox" data-bulk-clear class="rounded border-zinc-300 dark:border-zinc-700" disabled>Kosongkan</label>')
+        + (f.clearable === false ? '' : '<label class="flex items-center gap-1 text-[8px] text-zinc-500 dark:text-zinc-400"><input type="checkbox" data-bulk-clear class="rounded border-zinc-300 dark:border-zinc-700" disabled>Kosongkan</label>')
         + '</div>'
     ).join('');
     fields.querySelectorAll('[data-bulk-key]').forEach(row => {        const toggle = row.querySelector('[data-bulk-toggle]');
@@ -1152,8 +1154,8 @@ function closeListModal() {
 }
 
 function simpleListTable(headers, rows) {
-    return '<div class="overflow-x-hidden rounded-md border border-zinc-200 dark:border-zinc-800"><table class="w-full table-fixed text-left text-xs"><thead class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800"><tr>'
-        + headers.map(h => '<th class="py-2 px-3 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">' + h + '</th>').join('')
+    return '<div class="overflow-x-hidden rounded-md border border-zinc-200 dark:border-zinc-800"><table class="w-full table-fixed text-left text-[12px]"><thead class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800"><tr>'
+        + headers.map(h => '<th class="py-2 px-3 text-[8px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">' + h + '</th>').join('')
         + '</tr></thead><tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/80">'
         + (rows.length ? rows.join('') : '<tr><td colspan="' + headers.length + '" class="py-8 px-4 text-center text-zinc-500 dark:text-zinc-400">Tidak ada data.</td></tr>')
         + '</tbody></table></div>';
@@ -1163,9 +1165,9 @@ function openDashboardClientsList() {
     const all = getMergedDashboardClients();
     const rows = all.map(c => {
         const s = activeSessionsMap.get(c.ip) || { active: false };
-        return '<tr><td class="py-2 px-3 min-w-0"><div class="font-medium text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(c.hostname || c.ip) + '</div><div class="text-[10px] font-mono text-zinc-500">' + escapeHtml(c.ip) + '</div></td>'
-            + '<td class="py-2 px-3 text-[11px] font-mono text-zinc-500 break-words">' + escapeHtml(c.image_manager || 'Gamedisk') + '</td>'
-            + '<td class="py-2 px-3 text-[11px]">' + (s.active ? 'Online' : 'Offline') + '</td></tr>';
+        return '<tr><td class="py-2 px-3 min-w-0"><div class="font-medium text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(c.hostname || c.ip) + '</div><div class="text-[8px] font-mono text-zinc-500">' + escapeHtml(c.ip) + '</div></td>'
+            + '<td class="py-2 px-3 text-[8px] font-mono text-zinc-500 break-words">' + escapeHtml(c.image_manager || 'Gamedisk') + '</td>'
+            + '<td class="py-2 px-3 text-[8px]">' + (s.active ? 'Online' : 'Offline') + '</td></tr>';
     });
     openListModal('Semua Klien', all.length + ' klien terdaftar', simpleListTable(['Klien', 'Image', 'Status'], rows));
 }
@@ -1174,14 +1176,14 @@ function openVhdListModal() {
     const entries = Object.entries((configObj && configObj.image_manager) || {});
     const rows = entries.map(([key, path]) => {
         const safeKey = String(key).replace(/'/g, "\\'");
-        return '<tr><td class="py-2 px-3 min-w-0"><div class="font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(key) + '</div><div class="text-[10px] font-mono text-zinc-500 break-words">' + escapeHtml(path) + '</div></td>'
-            + '<td class="py-2 px-3 text-right"><button class="btn-secondary px-2 py-1 text-[11px] cursor-pointer" onclick="openVhdCrudModal(\'' + safeKey + '\')">Edit</button> <button class="btn-primary px-2 py-1 text-[11px] cursor-pointer" onclick="showVhdSnapshots(\'' + safeKey + '\')">Snapshot</button> <button class="text-rose-600 dark:text-rose-400 hover:text-rose-700 px-1.5 py-1 text-[11px] font-medium cursor-pointer" onclick="deleteVhdMapping(\'' + safeKey + '\')">Hapus</button></td></tr>';
+        return '<tr><td class="py-2 px-3 min-w-0"><div class="font-mono text-[12px] font-semibold text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(key) + '</div><div class="text-[8px] font-mono text-zinc-500 break-words">' + escapeHtml(path) + '</div></td>'
+            + '<td class="py-2 px-3 text-right"><button class="btn-secondary px-2 py-1 text-[8px] cursor-pointer" onclick="openVhdCrudModal(\'' + safeKey + '\')">Edit</button> <button class="btn-primary px-2 py-1 text-[8px] cursor-pointer" onclick="showVhdSnapshots(\'' + safeKey + '\')">Snapshot</button> <button class="text-rose-600 dark:text-rose-400 hover:text-rose-700 px-1.5 py-1 text-[8px] font-medium cursor-pointer" onclick="deleteVhdMapping(\'' + safeKey + '\')">Hapus</button></td></tr>';
     });
     openListModal('Semua VHD Mapping', entries.length + ' mapping', simpleListTable(['Image & Path', 'Aksi'], rows));
 }
 
 function openTftpListModal() {
-    const rows = (tftpFoldersCache || []).map(f => '<tr><td class="py-2 px-3 font-mono text-xs text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(f) + '</td><td class="py-2 px-3 text-right"><button class="text-rose-600 dark:text-rose-400 text-[11px] font-medium cursor-pointer" onclick="deleteTftpFolderAction(\'' + String(f).replace(/'/g, "\\'") + '\')">Hapus</button></td></tr>');
+    const rows = (tftpFoldersCache || []).map(f => '<tr><td class="py-2 px-3 font-mono text-[12px] text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(f) + '</td><td class="py-2 px-3 text-right"><button class="text-rose-600 dark:text-rose-400 text-[8px] font-medium cursor-pointer" onclick="deleteTftpFolderAction(\'' + String(f).replace(/'/g, "\\'") + '\')">Hapus</button></td></tr>');
     openListModal('Semua Folder TFTP', (tftpFoldersCache || []).length + ' folder', simpleListTable(['Nama Folder', 'Aksi'], rows));
 }
 
@@ -1410,8 +1412,8 @@ function renderVhdTable() {
     if (!configObj || !configObj.image_manager || Object.keys(configObj.image_manager).length === 0) {
         tbody.innerHTML = `<tr><td colspan="3" class="py-12 px-6 text-center">
             <div class="flex flex-col items-center justify-center text-center gap-2">
-                <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 tracking-tight">Belum Ada VHD</h3>
-                <p class="text-zinc-500 dark:text-zinc-400 text-xs max-w-sm">Daftarkan file VHD Windows yang akan di-boot oleh klien Anda.</p>
+                <h3 class="font-semibold text-[14px] text-zinc-900 dark:text-zinc-100 tracking-tight">Belum Ada VHD</h3>
+                <p class="text-zinc-500 dark:text-zinc-400 text-[12px] max-w-sm">Daftarkan file VHD Windows yang akan di-boot oleh klien Anda.</p>
             </div>
         </td></tr>`;
         return;
@@ -1426,19 +1428,19 @@ function renderVhdTable() {
             <td class="py-2.5 px-3 sm:py-3 sm:px-3.5 min-w-0">
                 <div class="flex items-center gap-2">
 
-                    <span class="font-mono text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100">${key}</span>
+                    <span class="font-mono text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">${key}</span>
                 </div>
-                <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 max-w-full mt-0.5 break-words" title="${path}">${path}</div>
+                <div class="text-[8px] font-mono text-zinc-500 dark:text-zinc-400 max-w-full mt-0.5 break-words" title="${path}">${path}</div>
             </td>
             <td class="py-2.5 px-3 sm:py-3 sm:px-3.5 min-w-0">
-                <div class="text-xs font-medium text-zinc-800 dark:text-zinc-200" id="snapshots-count-${key}">Loading...</div>
-                <div class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5">Auto Snapshot Ready</div>
+                <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200" id="snapshots-count-${key}">Loading...</div>
+                <div class="text-[8px] text-zinc-400 dark:text-zinc-500 mt-0.5">Auto Snapshot Ready</div>
             </td>
             <td class="py-2.5 px-2.5 sm:py-3 sm:px-3.5 text-right">
                 <div class="inline-flex items-center gap-1.5 justify-end">
-                    <button class="btn-secondary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[11px] xl:text-xs font-medium cursor-pointer" onclick="openVhdCrudModal('${safeKey}')">Edit</button>
-                    <button class="btn-primary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[11px] xl:text-xs font-medium shadow-2xs cursor-pointer" onclick="showVhdSnapshots('${safeKey}')">Snapshots</button>
-                    <button class="text-rose-600 dark:text-rose-400 hover:text-rose-700 px-1.5 py-1 text-[11px] xl:text-xs font-medium cursor-pointer" onclick="deleteVhdMapping('${safeKey}')">Hapus</button>
+                    <button class="btn-secondary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[8px] font-medium cursor-pointer" onclick="openVhdCrudModal('${safeKey}')">Edit</button>
+                    <button class="btn-primary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[8px] font-medium shadow-2xs cursor-pointer" onclick="showVhdSnapshots('${safeKey}')">Snapshots</button>
+                    <button class="text-rose-600 dark:text-rose-400 hover:text-rose-700 px-1.5 py-1 text-[8px] font-medium cursor-pointer" onclick="deleteVhdMapping('${safeKey}')">Hapus</button>
                 </div>
             </td>
         `;
@@ -1468,11 +1470,11 @@ function renderImageCacheSettings() {
     const targets = getImageCacheTargetMap();
     tbody.innerHTML = images.map(key => `
         <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 transition-colors">
-            <td class="py-2 px-3 font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(key)}</td>
+            <td class="py-2 px-3 font-mono text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">${escapeHtml(key)}</td>
             <td class="py-2 px-3">
-                <input type="number" min="0" step="1" value="${targets[key] || 0}" data-image-cache-key="${escapeHtml(key)}" class="w-24 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-xs">
+                <input type="number" min="0" step="1" value="${targets[key] || 0}" data-image-cache-key="${escapeHtml(key)}" class="w-24 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-[12px]">
             </td>
-            <td class="py-2 px-3 text-[11px] text-zinc-600 dark:text-zinc-300" data-image-cache-stat="${escapeHtml(key)}">-</td>
+            <td class="py-2 px-3 text-[8px] text-zinc-600 dark:text-zinc-300" data-image-cache-stat="${escapeHtml(key)}">-</td>
         </tr>
     `).join('');
     updateImageCacheStats();
@@ -1638,25 +1640,25 @@ async function showVhdSnapshots(imageKey) {
         row.className = "hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80";
         const displayName = snap.name || (snap.path ? snap.path.split(/[\\/]/).pop() : `Snapshot #${snap.index}`);
         const displaySize = snap.size ? formatBytes(snap.size) : 'Auto Meta';
-        const dateDisplay = snap.date ? `<span class="text-[10px] text-zinc-400 dark:text-zinc-500 block">${snap.date}</span>` : '';
+        const dateDisplay = snap.date ? `<span class="text-[8px] text-zinc-400 dark:text-zinc-500 block">${snap.date}</span>` : '';
         const safeImgKey = imageKey.replace(/'/g, "\\'");
         const safeName = displayName.replace(/'/g, "\\'");
 
         row.innerHTML = `
             <td class="py-2.5 px-3.5">
-                <div class="font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                <div class="font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
                     <span>${displayName}</span>
-                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-normal">#${snap.index}</span>
+                    <span class="text-[8px] text-zinc-400 dark:text-zinc-500 font-normal">#${snap.index}</span>
                 </div>
-                <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 max-w-xs mt-0.5 break-words" title="${snap.path}">${snap.path}</div>
+                <div class="text-[8px] font-mono text-zinc-500 dark:text-zinc-400 max-w-xs mt-0.5 break-words" title="${snap.path}">${snap.path}</div>
                 ${dateDisplay}
             </td>
-            <td class="py-2.5 px-3.5 font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                <span class="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px]">${displaySize}</span>
+            <td class="py-2.5 px-3.5 font-mono text-[12px] text-zinc-600 dark:text-zinc-400">
+                <span class="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[8px]">${displaySize}</span>
             </td>
             <td class="py-2.5 px-3.5 text-right">
-                <button class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium hover:border-amber-400 dark:hover:border-amber-600 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer" onclick="restoreSnapshotAction('${safeImgKey}', ${snap.index}, '${safeName}')">⏪ Restore</button>
+                <button class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-[12px] font-medium hover:border-amber-400 dark:hover:border-amber-600 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer" onclick="restoreSnapshotAction('${safeImgKey}', ${snap.index}, '${safeName}')">⏪ Restore</button>
             </td>
         `;
         tbody.appendChild(row);
@@ -1722,7 +1724,7 @@ function renderDiskGrid(drives) {
     if (!container) return;
 
     if (!Array.isArray(drives) || drives.length === 0) {
-        container.innerHTML = `<div class="col-span-full py-10 text-center text-zinc-500 dark:text-zinc-400 text-xs">Memindai disk fisik...</div>`;
+        container.innerHTML = `<div class="col-span-full py-10 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Memindai disk fisik...</div>`;
         return;
     }
 
@@ -1820,23 +1822,23 @@ function renderDiskGrid(drives) {
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="min-w-0 flex-1">
-                            <h3 class="font-semibold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 leading-tight">Drive ${drive.letter}</h3>
+                            <h3 class="font-semibold text-[14px] text-zinc-900 dark:text-zinc-100 leading-tight">Drive ${drive.letter}</h3>
                         </div>
                     </div>
-                    <span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md border shrink-0 ${roleConfig.badgeClass}">
+                    <span class="inline-flex items-center gap-1 text-[8px] font-medium px-2 py-0.5 rounded-md border shrink-0 ${roleConfig.badgeClass}">
                         <span>${roleConfig.icon}</span>
                         <span>${roleConfig.label}</span>
                     </span>
                 </div>
 
                 <!-- Role Info Description -->
-                <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-3.5 flex items-center justify-between px-0.5">
+                <div class="text-[8px] text-zinc-500 dark:text-zinc-400 mb-3.5 flex items-center justify-between px-0.5">
                     <span class="font-medium">Fungsi Disk:</span>
                     <span class="font-medium ${roleConfig.colorAccent}">${roleConfig.desc}</span>
                 </div>
 
                 ${currentRole === 'gamedisk' ? `
-                <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-3.5 flex items-center justify-between px-0.5">
+                <div class="text-[8px] text-zinc-500 dark:text-zinc-400 mb-3.5 flex items-center justify-between px-0.5">
                     <span class="font-medium">Client drive :</span>
                     <span class="font-semibold text-emerald-600 dark:text-emerald-400">${escapeHtml(gamediskClientDrive)}</span>
                 </div>` : ''}
@@ -1845,9 +1847,9 @@ function renderDiskGrid(drives) {
                 <button type="button" class="w-full px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/50 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 cursor-pointer flex items-center justify-between transition-colors text-left" onclick="openPartitionModal('${letter}', '${currentRole}')">
                     <div class="flex items-center gap-1.5">
 
-                        <span class="font-medium text-xs text-zinc-800 dark:text-zinc-200">Ubah Alokasi Role</span>
+                        <span class="font-medium text-[12px] text-zinc-800 dark:text-zinc-200">Ubah Alokasi Role</span>
                     </div>
-                    <span class="text-xs text-zinc-400 font-medium">→</span>
+                    <span class="text-[8px] text-zinc-400 font-medium">→</span>
                 </button>
             </div>
         `;
@@ -2251,7 +2253,7 @@ function renderNicIpsList(nicIps) {
     if (!container) return;
 
     if (!nicIps || nicIps.length === 0) {
-        container.innerHTML = `<span class="text-zinc-500 dark:text-zinc-400 text-center text-xs py-1">Belum ada IP ditambahkan.</span>`;
+        container.innerHTML = `<span class="text-zinc-500 dark:text-zinc-400 text-center text-[12px] py-1">Belum ada IP ditambahkan.</span>`;
         return;
     }
 
@@ -2260,7 +2262,7 @@ function renderNicIpsList(nicIps) {
         const tag = document.createElement('div');
         tag.className = "flex items-center justify-between px-2.5 py-1 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800";
         tag.innerHTML = `
-            <span class="font-mono text-xs text-zinc-900 dark:text-zinc-100">${ip}</span>
+            <span class="font-mono text-[12px] text-zinc-900 dark:text-zinc-100">${ip}</span>
             <button type="button" class="text-rose-600 dark:text-rose-400 hover:text-rose-700 font-medium p-0.5 cursor-pointer" onclick="removeNicIpAction('${ip}')" title="Hapus IP" aria-label="Hapus IP">✕</button>
         `;
         container.appendChild(tag);
@@ -2381,8 +2383,8 @@ function renderPxeCombo() {
     pxeComboItems = (tftpFoldersCache || []).filter(f => !term || String(f).toLowerCase().includes(term));
     if (pxeComboIndex >= pxeComboItems.length) pxeComboIndex = pxeComboItems.length - 1;
     pxeComboPanel.innerHTML = pxeComboItems.length
-        ? pxeComboItems.map((f, i) => '<div data-pxe-idx="' + i + '" class="px-3 py-1.5 text-xs cursor-pointer ' + (i === pxeComboIndex ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800') + '">' + escapeHtml(f) + '</div>').join('')
-        : '<div class="px-3 py-1.5 text-xs text-zinc-500 dark:text-zinc-400">Tidak ada folder cocok. Nilai manual tetap dipakai.</div>';
+        ? pxeComboItems.map((f, i) => '<div data-pxe-idx="' + i + '" class="px-3 py-1.5 text-[12px] cursor-pointer ' + (i === pxeComboIndex ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800') + '">' + escapeHtml(f) + '</div>').join('')
+        : '<div class="px-3 py-1.5 text-[8px] text-zinc-500 dark:text-zinc-400">Tidak ada folder cocok. Nilai manual tetap dipakai.</div>';
 }
 
 function openPxeCombo(input) {
@@ -2479,7 +2481,7 @@ async function loadTftpFolders() {
     if (!tbody) return;
     const visible = tftpFoldersCache.slice(0, 5);
     if (visible.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-xs">Belum ada folder bootloader kustom.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada folder bootloader kustom.</td></tr>';
         return;
     }
 
@@ -2487,8 +2489,8 @@ async function loadTftpFolders() {
     visible.forEach(f => {
         const row = document.createElement('tr');
         row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80';
-        row.innerHTML = '<td class="py-2 px-4 font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">' + escapeHtml(f) + '</td>'
-            + '<td class="py-2 px-4 text-right"><button type="button" data-tftp-delete class="text-rose-600 dark:text-rose-400 hover:text-rose-700 text-xs font-medium cursor-pointer">Hapus</button></td>';
+        row.innerHTML = '<td class="py-2 px-4 font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100">' + escapeHtml(f) + '</td>'
+            + '<td class="py-2 px-4 text-right"><button type="button" data-tftp-delete class="text-rose-600 dark:text-rose-400 hover:text-rose-700 text-[12px] font-medium cursor-pointer">Hapus</button></td>';
         row.querySelector('[data-tftp-delete]').addEventListener('click', () => deleteTftpFolderAction(f));
         tbody.appendChild(row);
     });
@@ -2657,7 +2659,7 @@ function showMergeModal(targetInfo = 'Base OS Image') {
     }
     if (badgeEl) {
         badgeEl.textContent = 'Sedang Berjalan';
-        badgeEl.className = 'px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0';
+        badgeEl.className = 'px-2 py-0.5 text-[8px] font-semibold rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0';
     }
     if (targetInfoEl) targetInfoEl.textContent = `Target: ${targetInfo}`;
     if (pctEl) pctEl.textContent = '0%';
@@ -2672,7 +2674,7 @@ function showMergeModal(targetInfo = 'Base OS Image') {
 
     if (actionBtn) {
         actionBtn.disabled = true;
-        actionBtn.className = 'w-full py-2.5 px-4 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 text-xs sm:text-sm font-semibold cursor-not-allowed flex items-center justify-center gap-2 transition-all';
+        actionBtn.className = 'w-full py-2.5 px-4 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 text-[12px] font-semibold cursor-not-allowed flex items-center justify-center gap-2 transition-all';
         actionBtn.onclick = null;
     }
     if (spinner) spinner.classList.remove('hidden');
@@ -2718,11 +2720,11 @@ function setMergeModalSuccess(msg) {
 
     if (iconEl) {
         iconEl.textContent = '';
-        iconEl.className = 'text-emerald-500 text-lg';
+        iconEl.className = 'text-emerald-500 text-[14px]';
     }
     if (badgeEl) {
         badgeEl.textContent = 'Selesai 100%';
-        badgeEl.className = 'px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0';
+        badgeEl.className = 'px-2 py-0.5 text-[8px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0';
     }
 
     if (safetyNotice) safetyNotice.classList.add('hidden');
@@ -2734,7 +2736,7 @@ function setMergeModalSuccess(msg) {
 
     if (actionBtn) {
         actionBtn.disabled = false;
-        actionBtn.className = 'w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2';
+        actionBtn.className = 'w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-[12px] font-semibold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2';
         actionBtn.onclick = closeMergeModal;
     }
 }
@@ -2751,11 +2753,11 @@ function setMergeModalError(errMsg) {
 
     if (iconEl) {
         iconEl.textContent = '';
-        iconEl.className = 'text-rose-500 text-lg';
+        iconEl.className = 'text-rose-500 text-[14px]';
     }
     if (badgeEl) {
         badgeEl.textContent = 'Gagal';
-        badgeEl.className = 'px-2 py-0.5 text-[10px] sm:text-xs font-semibold rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 shrink-0';
+        badgeEl.className = 'px-2 py-0.5 text-[8px] font-semibold rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 shrink-0';
     }
 
     if (safetyNotice) safetyNotice.classList.add('hidden');
@@ -2767,7 +2769,7 @@ function setMergeModalError(errMsg) {
 
     if (actionBtn) {
         actionBtn.disabled = false;
-        actionBtn.className = 'w-full py-2.5 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2';
+        actionBtn.className = 'w-full py-2.5 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[12px] font-semibold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2';
         actionBtn.onclick = closeMergeModal;
     }
 }
@@ -2916,46 +2918,105 @@ function closeConfirmModal(confirmed = false) {
 }
 
 // Service Management Quick Actions
-async function restartServiceAction(serviceName) {
+const serviceBusy = new Set();
+
+function setServicePillState(serviceName, state) {
     const pill = document.getElementById(`${serviceName}-status-pill`);
-    if (pill) {
-        pill.textContent = '⏳ Restarting...';
-        pill.className = 'pill-status text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap';
-    }
-    showToast(`Memulai restart layanan ${serviceName.toUpperCase()}...`, 'info');
-    const res = await apiPost('/api/services/restart', { service: serviceName });
-    if (res && res.status === 'ok') {
-        setTimeout(async () => {
-            showToast(`Layanan ${serviceName.toUpperCase()} berhasil di-restart secara instan!`, 'success');
-            await loadInitialData();
-        }, 300);
-    } else {
-        showToast(`Gagal merestart layanan ${serviceName.toUpperCase()}`, 'error');
+    if (!pill) return;
+    const base = 'pill-status text-[8px] font-medium px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0';
+    if (state === 'restarting') {
+        pill.textContent = 'Restarting...';
+        pill.className = `${base} bg-amber-50 text-amber-700 border-amber-200`;
+    } else if (state === 'running') {
+        pill.textContent = 'Running';
+        pill.className = `${base} bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800`;
+    } else if (state === 'error') {
+        pill.textContent = 'Error';
+        pill.className = `${base} bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800`;
     }
 }
 
-async function restartAllServicesAction() {
-    const btn = document.getElementById('btn-restart-all-services');
-    if (btn) btn.disabled = true;
-    showToast('Memulai restart seluruh layanan Simple-Iscsi...', 'info');
+function setServiceBusy(serviceName, busy) {
+    if (busy) serviceBusy.add(serviceName);
+    else serviceBusy.delete(serviceName);
+    const locked = serviceBusy.size > 0;
+    document.querySelectorAll('[data-service]').forEach(btn => { btn.disabled = locked; });
+    const allBtn = document.getElementById('btn-restart-all-services');
+    if (allBtn) allBtn.disabled = locked;
+}
 
-    ['iscsi', 'dhcp', 'tftp'].forEach(s => {
-        const pill = document.getElementById(`${s}-status-pill`);
-        if (pill) {
-            pill.textContent = '⏳ Restarting...';
-            pill.className = 'pill-status text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap';
+async function waitForServiceState(serviceName, timeoutMs = 15000) {
+    const expected = serviceName === 'all' ? ['iscsi', 'dhcp', 'tftp'] : [serviceName];
+    const started = Date.now();
+    let last = null;
+    while (Date.now() - started < timeoutMs) {
+        const status = await apiGet('/api/services/status', 2500);
+        if (status) {
+            last = status;
+            let allRunning = true;
+            for (const svc of expected) {
+                const state = status[svc];
+                if (state === 'Error' || state === 'Stopped') {
+                    return { ok: false, service: svc, state, status };
+                }
+                if (state !== 'Running') allRunning = false;
+            }
+            if (allRunning) return { ok: true, status };
         }
-    });
-
-    const res = await apiPost('/api/services/restart', { service: 'all' });
-    if (res && res.status === 'ok') {
-        setTimeout(async () => {
-            showToast('Seluruh layanan berhasil di-restart secara instan!', 'success');
-            await loadInitialData();
-            if (btn) btn.disabled = false;
-        }, 400);
-    } else {
-        showToast('Gagal merestart layanan', 'error');
-        if (btn) btn.disabled = false;
+        await new Promise(resolve => setTimeout(resolve, 250));
     }
+    return { ok: false, timeout: true, status: last };
+}
+
+async function restartServiceAction(serviceName) {
+    if (serviceBusy.size > 0) return;
+    setServiceBusy(serviceName, true);
+    const targets = serviceName === 'all' ? ['iscsi', 'dhcp', 'tftp'] : [serviceName];
+    targets.forEach(s => setServicePillState(s, 'restarting'));
+    showToast(`Memulai restart layanan ${serviceName.toUpperCase()}...`, 'info');
+    const res = await apiPost('/api/services/restart', { service: serviceName }, 30000);
+    if (!res || res.status !== 'ok') {
+        setServiceBusy(serviceName, false);
+        targets.forEach(s => setServicePillState(s, 'error'));
+        showToast(`Gagal merestart layanan ${serviceName.toUpperCase()}${res && res.message ? `: ${res.message}` : ''}`, 'error');
+        await loadInitialData();
+        return;
+    }
+    const waited = await waitForServiceState(serviceName);
+    setServiceBusy(serviceName, false);
+    if (waited.ok) {
+        targets.forEach(s => setServicePillState(s, 'running'));
+        showToast(`Layanan ${serviceName.toUpperCase()} berhasil di-restart.`, 'success');
+    } else {
+        targets.forEach(s => setServicePillState(s, 'error'));
+        const detail = waited.timeout ? 'timeout menunggu status Running' : `${waited.service} = ${waited.state}`;
+        showToast(`Gagal merestart layanan ${serviceName.toUpperCase()}: ${detail}`, 'error');
+    }
+    await loadInitialData();
+}
+
+async function restartAllServicesAction() {
+    if (serviceBusy.size > 0) return;
+    setServiceBusy('all', true);
+    showToast('Memulai restart seluruh layanan Simple-Iscsi...', 'info');
+    ['iscsi', 'dhcp', 'tftp'].forEach(s => setServicePillState(s, 'restarting'));
+    const res = await apiPost('/api/services/restart', { service: 'all' }, 30000);
+    if (!res || res.status !== 'ok') {
+        setServiceBusy('all', false);
+        ['iscsi', 'dhcp', 'tftp'].forEach(s => setServicePillState(s, 'error'));
+        showToast(`Gagal merestart seluruh layanan${res && res.message ? `: ${res.message}` : ''}`, 'error');
+        await loadInitialData();
+        return;
+    }
+    const waited = await waitForServiceState('all');
+    setServiceBusy('all', false);
+    if (waited.ok) {
+        ['iscsi', 'dhcp', 'tftp'].forEach(s => setServicePillState(s, 'running'));
+        showToast('Seluruh layanan berhasil di-restart.', 'success');
+    } else {
+        ['iscsi', 'dhcp', 'tftp'].forEach(s => setServicePillState(s, 'error'));
+        const detail = waited.timeout ? 'timeout menunggu status Running' : `${waited.service} = ${waited.state}`;
+        showToast(`Gagal merestart seluruh layanan: ${detail}`, 'error');
+    }
+    await loadInitialData();
 }
