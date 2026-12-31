@@ -552,7 +552,10 @@ impl Backend {
             let slice_end = end_byte.min(page_start + PAGE_SIZE as u64);
             let len = (slice_end - slice_start) as usize;
             let in_page = (slice_start - page_start) as usize;
-            let mut data = if let Some(p) = cache.get_write(disk_id, page_idx) {
+            let full_page = in_page == 0 && len == PAGE_SIZE;
+            let mut data = if full_page {
+                vec![0u8; PAGE_SIZE]
+            } else if let Some(p) = cache.get_write(disk_id, page_idx) {
                 (*p).clone()
             } else if let Some(p) = cache.get_read(disk_id, page_idx) {
                 (*p).clone()
@@ -577,18 +580,41 @@ impl Backend {
         }
         let bs = self.block_size;
         let mut flushed = Vec::with_capacity(pages.len());
-        for (page_idx, data) in pages {
-            flushed.push(page_idx);
+        let mut i = 0usize;
+        while i < pages.len() {
+            let (page_idx, ref data) = pages[i];
             let page_start = page_idx * PAGE_SIZE as u64;
             if page_start >= self.total_size {
+                flushed.push(page_idx);
+                i += 1;
                 continue;
             }
-            let len = (self.total_size - page_start).min(PAGE_SIZE as u64) as usize;
-            let blocks = (len as u64 / bs) as u32;
-            if blocks == 0 {
-                continue;
+            let first_len = (self.total_size - page_start).min(PAGE_SIZE as u64) as usize;
+            let mut run_pages = vec![page_idx];
+            let mut run_data = data[..first_len].to_vec();
+            let mut next_page = page_idx + 1;
+            let mut j = i + 1;
+            while j < pages.len() && run_data.len() < 4 * 1024 * 1024 {
+                let (idx, ref page) = pages[j];
+                if idx != next_page {
+                    break;
+                }
+                let start = idx * PAGE_SIZE as u64;
+                if start >= self.total_size {
+                    break;
+                }
+                let len = (self.total_size - start).min(PAGE_SIZE as u64) as usize;
+                run_data.extend_from_slice(&page[..len]);
+                run_pages.push(idx);
+                next_page = idx + 1;
+                j += 1;
             }
-            self.write_blocks_direct(page_start / bs, blocks, &data[..blocks as usize * bs as usize])?;
+            let blocks = (run_data.len() as u64 / bs) as u32;
+            if blocks > 0 {
+                self.write_blocks_direct(page_start / bs, blocks, &run_data[..blocks as usize * bs as usize])?;
+            }
+            flushed.extend(run_pages);
+            i = j;
         }
         cache.flush_complete(disk_id, &flushed);
         Ok(())
@@ -611,7 +637,7 @@ impl Backend {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "Write melebihi ukuran disk"));
         }
         if let Some(att) = self.cache_attachment() {
-            if PAGE_SIZE as u64 % bs == 0 {
+            if PAGE_SIZE as u64 % bs == 0 && write_len as usize >= PAGE_SIZE {
                 return self.write_blocks_cached(&att.cache, att.disk_id, lba, write_len as usize, &buf[..write_len as usize]);
             }
         }

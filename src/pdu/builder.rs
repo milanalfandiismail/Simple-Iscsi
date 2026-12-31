@@ -47,7 +47,7 @@ pub fn write_bhs(pdu: &Pdu, bhs: &mut [u8; 48]) -> u32 {
                 }
             }
             0x21 | 0x22 | 0x24 | 0x25 => 0xFFFFFFFFu32,
-            0x31 => pdu.initiator_task_tag, // R2T MUST NOT be 0xFFFFFFFF per RFC 7143 Section 11.8.3
+            0x31 => pdu.target_transfer_tag,
             _ => 0xFFFFFFFFu32, // Default safe 0xFFFFFFFF per RFC 7143 Section 11.4.3 & 11.6
         };
         bhs[20..24].copy_from_slice(&ttt.to_be_bytes());
@@ -130,6 +130,22 @@ mod tests {
         let mut bhs_tmf = [0u8; 48];
         write_bhs(&tmf_resp, &mut bhs_tmf);
         assert_eq!(&bhs_tmf[20..24], &[0xFF, 0xFF, 0xFF, 0xFF]);
+    }
+
+    #[test]
+    fn test_r2t_target_transfer_tag_and_fields() {
+        let mut r2t = Pdu::default();
+        r2t.opcode = 0x31;
+        r2t.target_transfer_tag = 0x11223344;
+        r2t.custom_bhs[4..8].copy_from_slice(&7u32.to_be_bytes());
+        r2t.custom_bhs[8..12].copy_from_slice(&4096u32.to_be_bytes());
+        r2t.custom_bhs[12..16].copy_from_slice(&65536u32.to_be_bytes());
+        let mut bhs = [0u8; 48];
+        write_bhs(&r2t, &mut bhs);
+        assert_eq!(&bhs[20..24], &[0x11, 0x22, 0x33, 0x44]);
+        assert_eq!(u32::from_be_bytes(bhs[36..40].try_into().unwrap()), 7);
+        assert_eq!(u32::from_be_bytes(bhs[40..44].try_into().unwrap()), 4096);
+        assert_eq!(u32::from_be_bytes(bhs[44..48].try_into().unwrap()), 65536);
     }
 
     #[test]

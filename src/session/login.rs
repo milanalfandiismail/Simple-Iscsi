@@ -88,6 +88,7 @@ impl Session {
                 // MaxOutstandingR2T: MIN (client, server).
                 let client_val = val.parse::<u32>().unwrap_or(1);
                 let resp_val = client_val.min(16).max(1);
+                self.max_outstanding_r2t = resp_val;
                 resp_params.push(("MaxOutstandingR2T".to_string(), resp_val.to_string()));
             }
             if let Some(val) = params.get("MaxConnections") {
@@ -126,12 +127,14 @@ impl Session {
                 // FirstBurstLength: MIN (client, server).
                 let client_val = val.parse::<u32>().unwrap_or(65536);
                 let resp_val = client_val.min(4194304);
+                self.first_burst_length = resp_val;
                 resp_params.push(("FirstBurstLength".to_string(), resp_val.to_string()));
             }
             if let Some(val) = params.get("MaxBurstLength") {
                 // MaxBurstLength: MIN (client, server).
                 let client_val = val.parse::<u32>().unwrap_or(262144);
-                let resp_val = client_val.min(4194304);
+                let resp_val = client_val.min(4194304).max(512);
+                self.max_burst_length = resp_val;
                 resp_params.push(("MaxBurstLength".to_string(), resp_val.to_string()));
             }
 

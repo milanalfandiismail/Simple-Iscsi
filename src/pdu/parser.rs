@@ -20,6 +20,7 @@ pub async fn read_pdu<R: AsyncRead + Unpin>(reader: &mut R) -> std::io::Result<P
 
     let lun = u64::from_be_bytes(bhs[8..16].try_into().unwrap());
     let initiator_task_tag = u32::from_be_bytes(bhs[16..20].try_into().unwrap());
+    let target_transfer_tag = u32::from_be_bytes(bhs[20..24].try_into().unwrap());
     
     let (expected_data_len, cmd_sn, exp_stat_sn, max_cmd_sn) = if opcode == 0x01 { // OP_SCSI_CMD
         (
@@ -75,6 +76,7 @@ pub async fn read_pdu<R: AsyncRead + Unpin>(reader: &mut R) -> std::io::Result<P
         data_segment_len: data_len as u32,
         lun,
         initiator_task_tag,
+        target_transfer_tag,
         expected_data_len,
         cmd_sn,
         exp_stat_sn,
@@ -125,6 +127,19 @@ pub fn parse_text_parameters(data: &[u8]) -> HashMap<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn test_data_out_buffer_offset_decoded_from_bhs() {
+        let mut pdu = Pdu::default();
+        pdu.opcode = 0x05;
+        pdu.initiator_task_tag = 0x11223344;
+        pdu.custom_bhs[4..8].copy_from_slice(&0x00012345u32.to_be_bytes());
+        let packet = crate::pdu::builder::build_pdu(&pdu);
+        let mut cursor = std::io::Cursor::new(packet);
+        let parsed = read_pdu(&mut cursor).await.unwrap();
+        assert_eq!(parsed.opcode, 0x05);
+        assert_eq!(u32::from_be_bytes(parsed.custom_bhs[4..8].try_into().unwrap()), 0x00012345);
+    }
 
     #[test]
     fn test_parse_text_parameters() {

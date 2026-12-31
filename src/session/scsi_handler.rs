@@ -122,23 +122,12 @@ impl SessionContext {
 
         // --- SYNCHRONIZE CACHE (10/16) ---
         } else if opcode == 0x35 || opcode == 0x91 {
-            let backend_clone = backend.clone();
             let itt = req.initiator_task_tag;
-            let write_guard = self.write_lock.clone().lock_owned().await;
-            let res = tokio::task::spawn_blocking(move || {
-                let _write_guard = write_guard;
-                backend_clone.sync()
-            }).await.unwrap();
-
-            match res {
-                Ok(_) => {
-                    self.send_scsi_response(itt, 0x00, 0, 0, 0).await?;
-                }
-                Err(e) => {
-                    error!("Gagal melakukan sinkronisasi cache LUN {}: {}", req.lun, e);
-                    self.send_scsi_check_condition(itt, 0x03, 0x0C, 0x00).await?;
-                }
-            }
+            let _ = self.write_tx.send(crate::session::DiskWriteJob::Sync {
+                itt,
+                lun_id,
+                lun: req.lun,
+            }).await;
 
         // --- WRITE10/16: dispatch to specialized handlers ---
         } else if opcode == 0x2A || opcode == 0x8A {
@@ -173,16 +162,9 @@ impl SessionContext {
 
     pub(super) async fn handle_data_out(&self, req: Pdu) -> Result<(), std::io::Error> {
         let itt = req.initiator_task_tag;
-        let buffer_offset = u32::from_be_bytes(req.custom_bhs[8..12].try_into().unwrap()) as usize;
-        
-        let mut is_complete = false;
-        let mut pending_lba = 0;
-        let mut expected_len = 0;
-        let mut num_blocks = 0;
-        let mut lun_id = 0;
-        let mut data_sn_count = 0;
-        let mut fua = false;
-        let mut buffer_clone = Vec::new();
+        let buffer_offset = u32::from_be_bytes(req.custom_bhs[4..8].try_into().unwrap()) as usize;
+        let mut complete = None;
+        let mut next_r2t = None;
 
         {
             let mut pending_guard = self.pending_writes.lock();
@@ -196,77 +178,60 @@ impl SessionContext {
                     pending.buffer[buffer_offset..buffer_offset + data_len].copy_from_slice(&req.data);
                 }
 
-                // Cek final flag (F bit = 0x80) atau buffer terisi penuh
-                if (req.flags & 0x80) != 0 || buffer_offset + data_len >= pending.expected_len {
-                    is_complete = true;
+                let end = buffer_offset.saturating_add(data_len);
+                let sequence_done = (req.flags & 0x80) != 0 || end >= pending.requested_until;
+                if sequence_done {
+                    if end < pending.expected_len {
+                        let offset = end.min(pending.expected_len);
+                        let remaining = pending.expected_len - offset;
+                        let max_burst = (self.max_burst_length as usize).max(512);
+                        let desired = remaining.min(max_burst);
+                        pending.r2tsn += 1;
+                        pending.requested_until = offset + desired;
+                        next_r2t = Some((
+                            pending.lun,
+                            offset as u32,
+                            desired as u32,
+                            pending.r2tsn,
+                            self.next_r2t_ttt(),
+                        ));
+                    } else if let Some(pending) = pending_guard.remove(&itt) {
+                        complete = Some((
+                            pending.lun_id,
+                            pending.lba,
+                            pending.num_blocks,
+                            pending.expected_len,
+                            pending.data_sn_count,
+                            pending.fua,
+                            pending.buffer,
+                        ));
+                    }
                 }
             } else {
-                warn!("Menerima Data-Out untuk task tag {} yang tidak ada di pending_writes. data_len={}, data_segment_len={}", 
+                warn!("Menerima Data-Out untuk task tag {} yang tidak ada di pending_writes. data_len={}, data_segment_len={}",
                       itt, req.data.len(), req.data_segment_len);
                 return Ok(());
             }
-
-            if is_complete {
-                if let Some(pending) = pending_guard.remove(&itt) {
-                    pending_lba = pending.lba;
-                    expected_len = pending.expected_len;
-                    num_blocks = pending.num_blocks;
-                    lun_id = pending.lun_id;
-                    data_sn_count = pending.data_sn_count;
-                    fua = pending.fua;
-                    buffer_clone = pending.buffer;
-                }
-            }
         }
 
-        if is_complete {
-            trace!("DATA_OUT Complete for ITT {}: buffer_len={}, expected_len={}, data_sn_count={}", 
-                  itt, buffer_clone.len(), expected_len, data_sn_count);
-
-            let backend = self.backends.get(&lun_id).cloned().unwrap();
-            let tx = self.tx.clone();
-            let stats = std::sync::Arc::clone(&self.stats);
-            let client_ip = self.client_ip.clone();
-            let is_imagedisk = self.is_imagedisk;
-            let write_guard = self.write_lock.clone().lock_owned().await;
-
-            tokio::spawn(async move {
-                let _write_guard = write_guard;
-                let res = tokio::task::spawn_blocking(move || {
-                    backend.write_blocks(pending_lba, num_blocks, &buffer_clone)?;
-                    if fua {
-                        backend.sync()?;
-                    }
-                    Ok::<(), std::io::Error>(())
-                }).await;
-
-                match res {
-                    Ok(Ok(_)) => {
-                        let _ = tx.send(WriterMessage::ScsiResponse {
-                            itt,
-                            status: 0x00,
-                            exp_data_sn: data_sn_count,
-                            expected_len: 0,
-                            actual_len: 0,
-                        }).await;
-                        stats.record_write(&client_ip, is_imagedisk, expected_len as u64);
-                    }
-                    Ok(Err(e)) => {
-                        error!("Gagal menulis data (Data-Out) ke disk LUN {} LBA {}: {}", lun_id, pending_lba, e);
-                        let _ = tx.send(WriterMessage::CheckCondition {
-                            itt,
-                            key: 0x03,
-                            asc: 0x0C,
-                            ascq: 0x00,
-                        }).await;
-                    }
-                    Err(e) => {
-                        error!("Disk write task panicked: {}", e);
-                    }
-                }
-            });
+        if let Some((lun, offset, desired, r2tsn, ttt)) = next_r2t {
+            self.send_r2t(itt, lun, offset, desired, r2tsn, ttt).await?;
         }
-        
+
+        if let Some((lun_id, lba, num_blocks, expected_len, data_sn_count, fua, buffer)) = complete {
+            trace!("DATA_OUT Complete for ITT {}: buffer_len={}, expected_len={}, data_sn_count={}",
+                  itt, buffer.len(), expected_len, data_sn_count);
+            let _ = self.write_tx.send(crate::session::DiskWriteJob::Write {
+                itt,
+                lun_id,
+                lba,
+                num_blocks,
+                buffer,
+                expected_len,
+                fua,
+                exp_data_sn: data_sn_count,
+            }).await;
+        }
         Ok(())
     }
 }

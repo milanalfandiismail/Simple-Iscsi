@@ -45,70 +45,42 @@ impl SessionContext {
             bytes_received = copy_len;
         }
 
+        let itt = req.initiator_task_tag;
         if bytes_received < expected_len {
-            let remaining = (expected_len - bytes_received) as u32;
+            let remaining = expected_len - bytes_received;
+            let desired = remaining.min((self.max_burst_length as usize).max(512));
+            let ttt = self.next_r2t_ttt();
             trace!("WRITE (gamedisk) LUN {} LBA {} ({} blocks): R2T offset={} desired={}",
-                lun_id, lba, num_blocks, bytes_received, remaining);
-            
+                lun_id, lba, num_blocks, bytes_received, desired);
             {
                 let mut pending_guard = self.pending_writes.lock();
-                pending_guard.insert(req.initiator_task_tag, crate::session::PendingWrite {
+                pending_guard.insert(itt, crate::session::PendingWrite {
                     lun_id,
+                    lun: req.lun,
                     lba,
                     num_blocks,
                     expected_len,
                     buffer: write_buf,
                     data_sn_count: 0,
                     fua,
+                    r2tsn: 0,
+                    requested_until: bytes_received + desired,
                 });
             }
-            
-            self.send_r2t(req.initiator_task_tag, req.lun, bytes_received as u32, remaining).await?;
+            self.send_r2t(itt, req.lun, bytes_received as u32, desired as u32, 0, ttt).await?;
             return Ok(());
         }
 
-        let itt = req.initiator_task_tag;
-        let backend = self.backends.get(&lun_id).cloned().unwrap();
-        let tx = self.tx.clone();
-        let stats = std::sync::Arc::clone(&self.stats);
-        let client_ip = self.client_ip.clone();
-        let write_guard = self.write_lock.clone().lock_owned().await;
-
-        tokio::spawn(async move {
-            let _write_guard = write_guard;
-            let res = tokio::task::spawn_blocking(move || {
-                backend.write_blocks(lba, num_blocks, &write_buf)?;
-                if fua {
-                    backend.sync()?;
-                }
-                Ok::<(), std::io::Error>(())
-            }).await;
-
-            match res {
-                Ok(Ok(_)) => {
-                    let _ = tx.send(crate::session::WriterMessage::ScsiResponse {
-                        itt,
-                        status: 0x00,
-                        exp_data_sn: 0,
-                        expected_len: 0,
-                        actual_len: 0,
-                    }).await;
-                    stats.record_write(&client_ip, false, expected_len as u64);
-                }
-                Ok(Err(e)) => {
-                    tracing::error!("Gagal menulis data ke disk LUN {} LBA {}: {}", lun_id, lba, e);
-                    let _ = tx.send(crate::session::WriterMessage::CheckCondition {
-                        itt,
-                        key: 0x03,
-                        asc: 0x0C,
-                        ascq: 0x00,
-                    }).await;
-                }
-                Err(e) => {
-                    tracing::error!("Disk write task panicked: {}", e);
-                }
-            }
-        });
+        let _ = self.write_tx.send(crate::session::DiskWriteJob::Write {
+            itt,
+            lun_id,
+            lba,
+            num_blocks,
+            buffer: write_buf,
+            expected_len,
+            fua,
+            exp_data_sn: 0,
+        }).await;
         Ok(())
     }
 }

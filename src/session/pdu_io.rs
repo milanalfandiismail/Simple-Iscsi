@@ -28,18 +28,19 @@ pub async fn write_message(
             let packet = pdu::builder::build_pdu(&pdu);
             write_half.write_all(&packet).await?;
         }
-        WriterMessage::R2T { itt, lun, buffer_offset, desired_len } => {
+        WriterMessage::R2T { itt, lun, buffer_offset, desired_len, r2tsn, ttt } => {
             let mut resp = Pdu::default();
             resp.opcode = OP_R2T;
             resp.flags = 0x80; // F (Final)
             resp.lun = lun;
             resp.initiator_task_tag = itt;
+            resp.target_transfer_tag = ttt;
             resp.cmd_sn = *stat_sn; // RFC 7143 Section 11.8.3: StatSN carries next StatSN, NOT advanced
             resp.exp_stat_sn = context.exp_cmd_sn.load(std::sync::atomic::Ordering::Relaxed);
             resp.max_cmd_sn = context.max_cmd_sn.load(std::sync::atomic::Ordering::Relaxed);
 
             // custom_bhs[4..8]  = bytes 36-39: R2TSN
-            resp.custom_bhs[4..8].copy_from_slice(&0u32.to_be_bytes());
+            resp.custom_bhs[4..8].copy_from_slice(&r2tsn.to_be_bytes());
             // custom_bhs[8..12]  = bytes 40-43: Buffer Offset
             resp.custom_bhs[8..12].copy_from_slice(&buffer_offset.to_be_bytes());
             // custom_bhs[12..16] = bytes 44-47: Desired Data Transfer Length
@@ -184,12 +185,16 @@ impl SessionContext {
         lun: u64,
         buffer_offset: u32,
         desired_len: u32,
+        r2tsn: u32,
+        ttt: u32,
     ) -> Result<(), std::io::Error> {
         let _ = self.tx.send(WriterMessage::R2T {
             itt,
             lun,
             buffer_offset,
             desired_len,
+            r2tsn,
+            ttt,
         }).await;
         Ok(())
     }

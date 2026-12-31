@@ -39,12 +39,15 @@ fn strip_ccboot_suffix(name: &str) -> &str {
 
 pub struct PendingWrite {
     pub lun_id: u8,
+    pub lun: u64,
     pub lba: u64,
     pub num_blocks: u32,
     pub expected_len: usize,
     pub buffer: Vec<u8>,
     pub data_sn_count: u32,
     pub fua: bool,
+    pub r2tsn: u32,
+    pub requested_until: usize,
 }
 
 pub struct WriteJob {
@@ -52,6 +55,30 @@ pub struct WriteJob {
     pub lba: u64,
     pub num_blocks: u32,
     pub buffer: Vec<u8>,
+}
+
+pub enum DiskWriteJob {
+    Write {
+        itt: u32,
+        lun_id: u8,
+        lba: u64,
+        num_blocks: u32,
+        buffer: Vec<u8>,
+        expected_len: usize,
+        fua: bool,
+        exp_data_sn: u32,
+    },
+    Sync {
+        itt: u32,
+        lun_id: u8,
+        lun: u64,
+    },
+    Flush {
+        done: tokio::sync::oneshot::Sender<Result<(), String>>,
+    },
+    Shutdown {
+        done: tokio::sync::oneshot::Sender<Result<(), String>>,
+    },
 }
 
 // Messages sent from worker tasks to the dedicated Writer Task
@@ -68,6 +95,8 @@ pub enum WriterMessage {
         lun: u64,
         buffer_offset: u32,
         desired_len: u32,
+        r2tsn: u32,
+        ttt: u32,
     },
     ScsiResponse {
         itt: u32,
@@ -93,6 +122,9 @@ pub struct SessionContext {
     pub is_super: bool,
     pub is_discovery: bool,
     pub max_recv_data_segment_len: usize,
+    pub max_burst_length: u32,
+    pub first_burst_length: u32,
+    pub max_outstanding_r2t: u32,
     pub pending_writes: Mutex<HashMap<u32, PendingWrite>>,
     pub exp_cmd_sn: AtomicU32,
     pub max_cmd_sn: AtomicU32,
@@ -100,9 +132,10 @@ pub struct SessionContext {
     pub config: crate::config_manager::SharedConfig,
     pub throttle_window_start: AtomicU64,
     pub throttle_bytes_this_window: AtomicU64,
-    pub write_lock: Arc<tokio::sync::Mutex<()>>,
     pub cache: Arc<SessionCache>,
     pub tx: mpsc::Sender<WriterMessage>,
+    pub write_tx: mpsc::Sender<DiskWriteJob>,
+    pub r2t_ttt_counter: AtomicU32,
 }
 
 impl Drop for SessionContext {
@@ -112,6 +145,18 @@ impl Drop for SessionContext {
 }
 
 impl SessionContext {
+    pub(super) fn next_r2t_ttt(&self) -> u32 {
+        let mut value = self.r2t_ttt_counter.fetch_add(1, Ordering::Relaxed);
+        if value == 0xFFFFFFFF {
+            value = self.r2t_ttt_counter.fetch_add(1, Ordering::Relaxed);
+        }
+        if value == 0 {
+            1
+        } else {
+            value
+        }
+    }
+
     pub async fn throttle_write(&self, bytes_to_write: usize) {
         let max_speed_mbps = self.config.read().writeback.max_write_speed_mbps;
         if max_speed_mbps == 0 {
@@ -196,6 +241,9 @@ pub struct Session {
     exp_cmd_sn: u32,
     max_cmd_sn: u32,
     max_recv_data_segment_len: usize,
+    max_burst_length: u32,
+    first_burst_length: u32,
+    max_outstanding_r2t: u32,
     pub pending_writes: HashMap<u32, PendingWrite>,
     throttle_window_start: AtomicU64,
     throttle_bytes_this_window: AtomicU64,
@@ -237,6 +285,9 @@ impl Session {
             exp_cmd_sn: 0,
             max_cmd_sn: 256,
             max_recv_data_segment_len: 4194304, // 4MB
+            max_burst_length: 262144,
+            first_burst_length: 65536,
+            max_outstanding_r2t: 1,
             pending_writes: HashMap::new(),
             throttle_window_start: AtomicU64::new(0),
             throttle_bytes_this_window: AtomicU64::new(0),
@@ -347,6 +398,9 @@ impl Session {
             is_imagedisk,
             is_super,
             max_recv_data_segment_len,
+            max_burst_length,
+            first_burst_length,
+            max_outstanding_r2t,
             pending_writes,
             exp_cmd_sn,
             max_cmd_sn,
@@ -362,6 +416,7 @@ impl Session {
         // 3. Split TCP Stream dan Setup Channel
         let (mut read_half, mut write_half) = stream.into_split();
         let (tx, mut rx) = mpsc::channel::<WriterMessage>(1024);
+        let (write_tx, mut write_rx) = mpsc::channel::<DiskWriteJob>(256);
 
         let cache = Arc::new(SessionCache::new());
         crate::backend_cache::attach_session_cache(&backends, &cache, is_super);
@@ -375,6 +430,9 @@ impl Session {
             is_super,
             is_discovery,
             max_recv_data_segment_len,
+            max_burst_length,
+            first_burst_length,
+            max_outstanding_r2t,
             pending_writes: Mutex::new(pending_writes),
             exp_cmd_sn: AtomicU32::new(exp_cmd_sn),
             max_cmd_sn: AtomicU32::new(max_cmd_sn),
@@ -382,9 +440,10 @@ impl Session {
             config,
             throttle_window_start,
             throttle_bytes_this_window,
-            write_lock: Arc::new(tokio::sync::Mutex::new(())),
             cache,
             tx,
+            write_tx,
+            r2t_ttt_counter: AtomicU32::new(1),
         });
         context.stats.record_session_start(&context.client_ip);
 
@@ -409,6 +468,80 @@ impl Session {
             }
         });
 
+        let write_context = Arc::clone(&context);
+        let write_task = tokio::spawn(async move {
+            while let Some(job) = write_rx.recv().await {
+                match job {
+                    DiskWriteJob::Write { itt, lun_id, lba, num_blocks, buffer, expected_len, fua, exp_data_sn } => {
+                        let Some(backend) = write_context.backends.get(&lun_id).cloned() else {
+                            let _ = write_context.tx.send(WriterMessage::CheckCondition { itt, key: 0x05, asc: 0x25, ascq: 0x00 }).await;
+                            continue;
+                        };
+                        let res = tokio::task::spawn_blocking(move || {
+                            backend.write_blocks(lba, num_blocks, &buffer)?;
+                            if fua { backend.sync()?; }
+                            Ok::<(), std::io::Error>(())
+                        }).await;
+                        match res {
+                            Ok(Ok(())) => {
+                                let _ = write_context.tx.send(WriterMessage::ScsiResponse {
+                                    itt,
+                                    status: 0x00,
+                                    exp_data_sn,
+                                    expected_len: 0,
+                                    actual_len: 0,
+                                }).await;
+                                write_context.stats.record_write(&write_context.client_ip, write_context.is_imagedisk, expected_len as u64);
+                            }
+                            Ok(Err(e)) => {
+                                error!("Gagal menulis data ke disk LUN {} LBA {}: {}", lun_id, lba, e);
+                                let _ = write_context.tx.send(WriterMessage::CheckCondition { itt, key: 0x03, asc: 0x0C, ascq: 0x00 }).await;
+                            }
+                            Err(e) => error!("Disk write task panicked: {}", e),
+                        }
+                    }
+                    DiskWriteJob::Sync { itt, lun_id, lun } => {
+                        let Some(backend) = write_context.backends.get(&lun_id).cloned() else {
+                            let _ = write_context.tx.send(WriterMessage::CheckCondition { itt, key: 0x05, asc: 0x25, ascq: 0x00 }).await;
+                            continue;
+                        };
+                        let res = tokio::task::spawn_blocking(move || backend.sync()).await;
+                        match res {
+                            Ok(Ok(())) => {
+                                let _ = write_context.tx.send(WriterMessage::ScsiResponse { itt, status: 0x00, exp_data_sn: 0, expected_len: 0, actual_len: 0 }).await;
+                            }
+                            Ok(Err(e)) => {
+                                error!("Gagal sinkronisasi cache LUN {}: {}", lun, e);
+                                let _ = write_context.tx.send(WriterMessage::CheckCondition { itt, key: 0x03, asc: 0x0C, ascq: 0x00 }).await;
+                            }
+                            Err(e) => error!("Sync task panicked: {}", e),
+                        }
+                    }
+                    DiskWriteJob::Flush { done } => {
+                        let backends = write_context.backends.clone();
+                        let res = tokio::task::spawn_blocking(move || crate::backend_cache::flush_backends(&backends)).await;
+                        let msg = match res {
+                            Ok(Ok(())) => Ok(()),
+                            Ok(Err(e)) => Err(e.to_string()),
+                            Err(e) => Err(e.to_string()),
+                        };
+                        let _ = done.send(msg);
+                    }
+                    DiskWriteJob::Shutdown { done } => {
+                        let backends = write_context.backends.clone();
+                        let res = tokio::task::spawn_blocking(move || crate::backend_cache::flush_backends(&backends)).await;
+                        let msg = match res {
+                            Ok(Ok(())) => Ok(()),
+                            Ok(Err(e)) => Err(e.to_string()),
+                            Err(e) => Err(e.to_string()),
+                        };
+                        let _ = done.send(msg);
+                        break;
+                    }
+                }
+            }
+        });
+
         let idle_context = Arc::downgrade(&context);
         let idle_handle = tokio::spawn(async move {
             let mut ticker = tokio::time::interval(std::time::Duration::from_secs(1));
@@ -418,13 +551,11 @@ impl Session {
                 if !ctx.cache.should_idle_flush() {
                     continue;
                 }
-                let guard = ctx.write_lock.clone().lock_owned().await;
-                let backends = ctx.backends.clone();
-                let res = tokio::task::spawn_blocking(move || {
-                    let _guard = guard;
-                    crate::backend_cache::flush_backends(&backends)
-                }).await;
-                if let Ok(Err(e)) = res {
+                let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+                if ctx.write_tx.send(DiskWriteJob::Flush { done: done_tx }).await.is_err() {
+                    break;
+                }
+                if let Ok(Err(e)) = done_rx.await {
                     error!("Idle flush cache gagal: {}", e);
                 }
             }
@@ -549,15 +680,13 @@ impl Session {
 
         idle_handle.abort();
         let _ = idle_handle.await;
-        let flush_guard = context.write_lock.clone().lock_owned().await;
-        let flush_backends = context.backends.clone();
-        let flush_res = tokio::task::spawn_blocking(move || {
-            let _guard = flush_guard;
-            crate::backend_cache::flush_backends(&flush_backends)
-        }).await;
-        if let Ok(Err(e)) = flush_res {
-            error!("Gagal flush cache sesi: {}", e);
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+        if context.write_tx.send(DiskWriteJob::Shutdown { done: done_tx }).await.is_ok() {
+            if let Ok(Err(e)) = done_rx.await {
+                error!("Gagal flush cache sesi: {}", e);
+            }
         }
+        let _ = write_task.await;
 
         let sess_read = context.stats.bytes_read.load(std::sync::atomic::Ordering::Relaxed).saturating_sub(sess_read0);
         let sess_write = context.stats.bytes_written.load(std::sync::atomic::Ordering::Relaxed).saturating_sub(sess_write0);
