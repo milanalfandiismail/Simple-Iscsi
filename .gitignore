@@ -49,6 +49,9 @@ package-lock.json
 config.toml
 clients.toml
 
+# Public release package
+/release-public/
+
 # CCBoot local logs, dumps, and ini files
 /dump/
 /Log/
