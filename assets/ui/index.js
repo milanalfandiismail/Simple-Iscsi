@@ -2204,6 +2204,8 @@ async function loadConfigJson() {
         const globalCacheEl = document.getElementById('global-ccachex-enabled');
         if (globalCacheEl) globalCacheEl.checked = !!(currentCfg.windows && currentCfg.windows.client_cache_enabled);
         applyGlobalCacheState();
+        const ccbootCmdEl = document.getElementById('global-ccboot-cmd-enabled');
+        if (ccbootCmdEl) ccbootCmdEl.checked = !!(currentCfg.ccboot_cmd && currentCfg.ccboot_cmd.enabled);
 
         // Target IQN Prefix
         const iqnEl = document.getElementById('set-gamedisk-iqn');
@@ -2330,6 +2332,10 @@ async function saveConfigJson(e) {
     if (configObj.windows) {
         configObj.windows.client_cache_enabled = document.getElementById('global-ccachex-enabled')?.checked ?? false;
     }
+
+    if (!configObj.ccboot_cmd) configObj.ccboot_cmd = { enabled: false, port: 1000 };
+    configObj.ccboot_cmd.enabled = document.getElementById('global-ccboot-cmd-enabled')?.checked ?? false;
+    configObj.ccboot_cmd.port = configObj.ccboot_cmd.port || 1000;
 
     if (!configObj.gamedisk_target) {
         configObj.gamedisk_target = {
