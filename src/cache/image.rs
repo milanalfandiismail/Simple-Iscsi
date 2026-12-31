@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use parking_lot::{Mutex, RwLock};
 use serde::Serialize;
@@ -318,4 +318,10 @@ mod tests {
         reg.apply_config(&zero, None).unwrap();
         assert_eq!(reg.total_capacity_bytes(), 0);
     }
+}
+
+static GLOBAL_REGISTRY: OnceLock<Arc<ImageCacheRegistry>> = OnceLock::new();
+
+pub fn global_image_cache() -> &'static Arc<ImageCacheRegistry> {
+    GLOBAL_REGISTRY.get_or_init(|| Arc::new(ImageCacheRegistry::new()))
 }

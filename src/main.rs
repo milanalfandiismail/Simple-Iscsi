@@ -191,6 +191,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // === Normal Server Start ===
     let config = config::load_config(&config_path)?;
+    match crate::cache::image::global_image_cache().apply_config(&config.image_cache, config.image_manager.as_ref()) {
+        Ok(()) => {
+            let mb = crate::cache::image::global_image_cache().total_capacity_bytes() / (1024 * 1024);
+            if mb > 0 { info!("Image read cache aktif: {} MB", mb); }
+        }
+        Err(e) => error!("Gagal mengalokasikan image read cache: {}", e),
+    }
     let shared_config = SharedConfig::new(config.clone());
 
     info!(

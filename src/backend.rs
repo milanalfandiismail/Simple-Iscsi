@@ -5,7 +5,7 @@ use parking_lot::RwLock;
 use tracing::{info, warn, error};
 
 use crate::fs_utils::{file_read_exact_at, file_write_all_at};
-use crate::cache::{CacheStats, Page, SessionCache, PAGE_SIZE};
+use crate::cache::{CacheStats, ImageCache, Page, SessionCache, PAGE_SIZE};
 
 #[derive(Clone)]
 pub struct CacheAttachment {
@@ -78,6 +78,28 @@ impl BackendType {
         false
     }
 
+    fn range_unallocated(&self, lba: u64, block_size: u64, buf_len: usize) -> bool {
+        let vhd = match self {
+            BackendType::VhdDiff { ref child, .. } => child,
+            _ => return false,
+        };
+        if vhd.disk_type == 2 || buf_len == 0 {
+            return false;
+        }
+        let vhd_block_size = vhd.vhd_block_size as u64;
+        let start_block = (lba * block_size) / vhd_block_size;
+        let end_block = ((lba * block_size + buf_len as u64 - 1) / vhd_block_size) + 1;
+        if start_block >= vhd.bat.len() as u64 {
+            return false;
+        }
+        for block_idx in start_block..end_block.min(vhd.bat.len() as u64) {
+            if vhd.bat[block_idx as usize] != 0xFFFFFFFF {
+                return false;
+            }
+        }
+        true
+    }
+
     fn write_concurrently(&self, lba: u64, block_size: u64, buf: &[u8]) -> io::Result<()> {
         match self {
             BackendType::RawDisk(ref file) => {
@@ -144,6 +166,7 @@ pub struct Backend {
     pub product_revision: String,
     pub serial: Option<String>,
     pub cache: RwLock<Option<CacheAttachment>>,
+    pub image_cache: Option<Arc<ImageCache>>,
     pub io_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
@@ -159,6 +182,7 @@ impl Clone for Backend {
             product_revision: self.product_revision.clone(),
             serial: self.serial.clone(),
             cache: RwLock::new(self.cache.read().clone()),
+            image_cache: self.image_cache.clone(),
             io_semaphore: Arc::clone(&self.io_semaphore),
         }
     }
@@ -239,6 +263,7 @@ impl Backend {
             product_revision: rev.to_string(),
             serial: None,
             cache: RwLock::new(None),
+            image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -292,6 +317,7 @@ impl Backend {
             product_revision: rev.to_string(),
             serial: None,
             cache: RwLock::new(None),
+            image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -335,6 +361,7 @@ impl Backend {
             product_revision: rev.to_string(),
             serial: None,
             cache: RwLock::new(None),
+            image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -353,6 +380,10 @@ impl Backend {
     }
 
     pub fn new_vhd_diff(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
+        Self::new_vhd_diff_with_image_cache(child_path, parent_path, block_size, vendor, product, rev, None)
+    }
+
+    pub fn new_vhd_diff_with_image_cache(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str, image_cache: Option<Arc<ImageCache>>) -> io::Result<Self> {
         info!("Membuka VHD differencing child: {}, parent: {}", child_path, parent_path);
 
         let mut child_options = std::fs::OpenOptions::new();
@@ -448,6 +479,7 @@ impl Backend {
             product_revision: rev.to_string(),
             serial: None,
             cache: RwLock::new(None),
+            image_cache,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         })
     }
@@ -486,7 +518,22 @@ impl Backend {
         let blocks = (valid as u64 / self.block_size) as u32;
         let mut data = vec![0u8; PAGE_SIZE];
         let inner = self.inner.read();
+        let cache_ok = self.image_cache.is_some()
+            && matches!(inner.backend, BackendType::VhdDiff { parent: Some(_), .. })
+            && inner.backend.range_unallocated(page_start / self.block_size, self.block_size, valid);
+        if cache_ok {
+            if let Some(cache) = &self.image_cache {
+                if cache.get_page(page_idx, &mut data[..valid]) {
+                    return Ok(Arc::new(data));
+                }
+            }
+        }
         inner.backend.read_exact_at(page_start / self.block_size, self.block_size, &mut data[..blocks as usize * self.block_size as usize])?;
+        if cache_ok {
+            if let Some(cache) = &self.image_cache {
+                cache.insert_page(page_idx, &data);
+            }
+        }
         Ok(Arc::new(data))
     }
 
@@ -838,9 +885,107 @@ impl Backend {
             product_revision: rev.to_string(),
             serial: None,
             cache: RwLock::new(None),
+            image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
         }
     }
 }
 
 
+
+#[cfg(test)]
+mod image_cache_tests {
+    use super::*;
+    use crate::vhd::VhdBackend;
+
+    #[test]
+    fn image_cache_serves_parent_page_across_sessions_and_bypasses_allocated_child() {
+        let dir = std::env::temp_dir().join(format!("imgcache_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let parent = dir.join("base.vhd");
+        let child = dir.join("child.vhd");
+        VhdBackend::create_dynamic(parent.to_str().unwrap(), 256 * 1024, 64 * 1024).unwrap();
+        let data = vec![0x5Au8; 4096];
+        {
+            let mut opts = std::fs::OpenOptions::new();
+            opts.read(true).write(true);
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::OpenOptionsExt;
+                opts.share_mode(1 | 2 | 4);
+            }
+            let mut v = VhdBackend::open(opts.open(&parent).unwrap()).unwrap();
+            v.write_blocks(0, 512, &data).unwrap();
+        }
+        VhdBackend::create_differencing(parent.to_str().unwrap(), child.to_str().unwrap()).unwrap();
+        let ic = Arc::new(ImageCache::new("w11".into(), 128 * 1024).unwrap());
+        let b = Backend::new_vhd_diff_with_image_cache(child.to_str().unwrap(), parent.to_str().unwrap(), 512, "v", "p", "r", Some(ic.clone())).unwrap();
+        let s1 = Arc::new(SessionCache::new());
+        b.attach_cache(s1, 0);
+        let mut out = vec![0u8; 4096];
+        b.read_blocks(0, 8, &mut out).unwrap();
+        assert!(out.iter().all(|&x| x == 0x5A));
+        b.detach_cache();
+        assert_eq!(ic.stats().misses, 1);
+        let s2 = Arc::new(SessionCache::new());
+        b.attach_cache(s2, 0);
+        let mut out2 = vec![0u8; 4096];
+        b.read_blocks(0, 8, &mut out2).unwrap();
+        assert!(out2.iter().all(|&x| x == 0x5A));
+        assert_eq!(ic.stats().hits, 1);
+        b.detach_cache();
+        let mut w = vec![0xCCu8; 512];
+        b.write_blocks(0, 1, &mut w).unwrap();
+        b.sync().unwrap();
+        drop(b);
+        let b2 = Backend::new_vhd_diff_with_image_cache(child.to_str().unwrap(), parent.to_str().unwrap(), 512, "v", "p", "r", Some(ic.clone())).unwrap();
+        let s3 = Arc::new(SessionCache::new());
+        b2.attach_cache(s3, 0);
+        let mut out3 = vec![0u8; 512];
+        b2.read_blocks(0, 1, &mut out3).unwrap();
+        assert!(out3.iter().all(|&x| x == 0xCC));
+        assert_eq!(ic.stats().hits, 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn image_cache_handles_unaligned_read_crossing_page_boundary() {
+        let dir = std::env::temp_dir().join(format!("imgcache_cross_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let parent = dir.join("base.vhd");
+        let child = dir.join("child.vhd");
+        VhdBackend::create_dynamic(parent.to_str().unwrap(), 256 * 1024, 64 * 1024).unwrap();
+        let mut pattern = vec![0u8; 128 * 1024];
+        for (i, b) in pattern.iter_mut().enumerate() { *b = (i % 251) as u8; }
+        {
+            let mut opts = std::fs::OpenOptions::new();
+            opts.read(true).write(true);
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::OpenOptionsExt;
+                opts.share_mode(1 | 2 | 4);
+            }
+            let mut v = VhdBackend::open(opts.open(&parent).unwrap()).unwrap();
+            v.write_blocks(0, 512, &pattern).unwrap();
+        }
+        VhdBackend::create_differencing(parent.to_str().unwrap(), child.to_str().unwrap()).unwrap();
+        let ic = Arc::new(ImageCache::new("cross".into(), 128 * 1024).unwrap());
+        let b = Backend::new_vhd_diff_with_image_cache(child.to_str().unwrap(), parent.to_str().unwrap(), 512, "v", "p", "r", Some(ic.clone())).unwrap();
+        let offset = 60 * 1024u64;
+        let len = 10 * 1024usize;
+        let lba = offset / 512;
+        let blocks = (len / 512) as u32;
+        let mut out = vec![0u8; len];
+        b.attach_cache(Arc::new(SessionCache::new()), 0);
+        b.read_blocks(lba, blocks, &mut out).unwrap();
+        assert_eq!(&out[..], &pattern[offset as usize..offset as usize + len]);
+        assert_eq!(ic.stats().misses, 2);
+        b.detach_cache();
+        let mut out2 = vec![0u8; len];
+        b.attach_cache(Arc::new(SessionCache::new()), 0);
+        b.read_blocks(lba, blocks, &mut out2).unwrap();
+        assert_eq!(&out2[..], &pattern[offset as usize..offset as usize + len]);
+        assert_eq!(ic.stats().hits, 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

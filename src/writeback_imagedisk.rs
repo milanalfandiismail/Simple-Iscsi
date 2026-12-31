@@ -83,7 +83,8 @@ pub fn init_child_vhd(config: &Config, client_ip: &str, target_suffix: &str, is_
     let child_path = Path::new(&dir).join(format!("{}-{}.vhd", safe_name(client_ip), safe_name(target_suffix)));
     let child_str = child_path.to_string_lossy().to_string();
     ensure_child(&base_path, &child_str).map_err(|e| { error!("Gagal menyiapkan child VHD {}: {}", child_str, e); e })?;
-    let backend = Backend::new_vhd_diff(&child_str, &base_path, block_size, &vendor, &product, &rev)?;
+    let image_cache = crate::cache::image::global_image_cache().get(target_suffix);
+    let backend = Backend::new_vhd_diff_with_image_cache(&child_str, &base_path, block_size, &vendor, &product, &rev, image_cache)?;
     info!("ImageDisk writeback VHD: {} (base: {})", child_str, base_path);
     Ok(ChildVhdResult { backend: Arc::new(backend), writeback_path: Some(child_str) })
 }

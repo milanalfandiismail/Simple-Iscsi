@@ -157,6 +157,18 @@ pub fn start_config_watcher(
 
                 let reload_actions = match crate::config::load_config(&config_path) {
                     Ok(new_config) => {
+                        match crate::cache::image::global_image_cache().apply_config(&new_config.image_cache, new_config.image_manager.as_ref()) {
+                            Ok(()) => {
+                                let mb = crate::cache::image::global_image_cache().total_capacity_bytes() / (1024 * 1024);
+                                info!("Image read cache diterapkan: {} MB", mb);
+                            }
+                            Err(e) => {
+                                error!("Gagal menerapkan image read cache: {}", e);
+                                last_config_mtime = current_config_mtime;
+                                last_clients_mtime = current_clients_mtime;
+                                continue;
+                            }
+                        }
                         let old_config = shared_config.read();
                         let mut backends_map = gamedisk_backends.write().unwrap();
                         let mut new_map = std::collections::HashMap::new();

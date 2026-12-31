@@ -316,6 +316,7 @@ pub fn post_superclient_commit(
                     // 2. Jalankan merge differencing VHD ke Base VHD
                     match crate::vhd_merge::merge_vhd(super_path.clone(), base_path).await {
                         Ok(_) => {
+                            crate::cache::image::global_image_cache().invalidate(&img_key_clone);
                             let _ = crate::writeback_super::delete_super(&super_path);
                             let _ = crate::config_manager::clear_super_client_config(&config_path);
                             cfg_clone.clear_super_client();
