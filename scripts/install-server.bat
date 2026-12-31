@@ -6,7 +6,11 @@ cd /d "%~dp0"
 net session >nul 2>&1
 if !ERRORLEVEL! neq 0 (
     echo [!] Meminta hak akses Administrator via UAC...
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd.exe -ArgumentList '/k \"\"%~f0\"\"' -Verb RunAs"
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    if !ERRORLEVEL! neq 0 (
+        echo [!] Gagal meminta hak Administrator. Klik kanan install-server.bat lalu Run as administrator.
+        pause
+    )
     exit /b
 )
 
@@ -44,7 +48,7 @@ echo [2/3] Menyiapkan bootstrap PXE HTTP...
 if exist "scripts\install-rename-pxe.ps1" (
     if exist "pxe\" (
         powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\install-rename-pxe.ps1" -TftpDir "pxe" -Port 8081
-        if !ERRORLEVEL! neq 0 echo       [!] Gagal menyiapkan bootstrap PXE (lanjut).
+        if !ERRORLEVEL! neq 0 echo       [!] Gagal menyiapkan bootstrap PXE - lanjut.
     )
 ) else (
     echo       [!] scripts\install-rename-pxe.ps1 tidak ada; dilewati.
