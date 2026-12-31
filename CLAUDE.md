@@ -1,5 +1,12 @@
 # CLAUDE.md
 
+## ATURAN KRITIS (WAJIB)
+- **Batas keras 200 baris per file kode** (termasuk test; konfigurasi dikecualikan). File >200 baris wajib dipecah bertahap; dilarang menambah baris ke file >200 tanpa memecahnya.
+- **Refactor dilarang mengubah perilaku** publik, protokol iSCSI/PXE/DHCP, format konfigurasi, API, atau data VHD. Verifikasi dengan `cargo test` + build sebelum klaim berhasil.
+- **Patch sekecil mungkin**, tanpa komentar kode, tanpa abstraksi/helper/opsi yang tidak diminta.
+- **Wajib perbarui `AGENTS.md`** dan catat aktivitas/temuan di `CLAUDE.md` pada perubahan yang sama.
+- **Jangan klaim selesai tanpa bukti** test/build yang dijalankan.
+
 ## ATURAN INTI
 1. Akses file, terminal, Git, jaringan: gunakan tool native (bukan MCP `fast`).
 2. Kerjakan persis sesuai instruksi. Tanpa refactor, opsi alternatif, atau file tidak diminta.
