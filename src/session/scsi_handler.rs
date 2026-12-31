@@ -208,24 +208,30 @@ impl SessionContext {
 
     pub(super) async fn handle_data_out(&self, req: Pdu) -> Result<(), std::io::Error> {
         let itt = req.initiator_task_tag;
-        let buffer_offset = u32::from_be_bytes(req.custom_bhs[4..8].try_into().unwrap()) as usize;
+        let data_sn = u32::from_be_bytes(req.custom_bhs[4..8].try_into().unwrap());
+        let buffer_offset = u32::from_be_bytes(req.custom_bhs[8..12].try_into().unwrap()) as usize;
         let mut complete = None;
         let mut next_r2t = None;
 
         {
             let mut pending_guard = self.pending_writes.lock();
             if let Some(pending) = pending_guard.get_mut(&itt) {
-                pending.data_sn_count += 1;
+                pending.data_sn_count = data_sn.wrapping_add(1);
                 let data_len = req.data.len();
-                if buffer_offset + data_len <= pending.expected_len {
-                    if pending.buffer.len() < pending.expected_len {
-                        pending.buffer.resize(pending.expected_len, 0);
-                    }
-                    pending.buffer[buffer_offset..buffer_offset + data_len].copy_from_slice(&req.data);
-                }
-
                 let end = buffer_offset.saturating_add(data_len);
-                let sequence_done = (req.flags & 0x80) != 0 || end >= pending.requested_until;
+                if end > pending.expected_len {
+                    warn!("Data-Out ITT {} melebihi expected_len: offset={}, data_len={}, expected={}",
+                          itt, buffer_offset, data_len, pending.expected_len);
+                    return Ok(());
+                }
+                if pending.buffer.len() < pending.expected_len {
+                    pending.buffer.resize(pending.expected_len, 0);
+                }
+                pending.buffer[buffer_offset..end].copy_from_slice(&req.data);
+
+                let sequence_done = (req.flags & 0x80) != 0
+                    || end >= pending.requested_until
+                    || end >= pending.expected_len;
                 if sequence_done {
                     if end < pending.expected_len {
                         let offset = end.min(pending.expected_len);
