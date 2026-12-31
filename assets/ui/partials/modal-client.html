@@ -1,0 +1,122 @@
+    </div>
+
+    <!-- MODAL CRUD KLIEN -->
+    <div id="client-crud-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
+            <h2 id="client-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form Data Klien</h2>
+            <form id="client-crud-form" onsubmit="saveClientAction(event)" class="space-y-4">
+                <input type="hidden" id="client-old-mac">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Hostname / PC Name</label>
+                        <input type="text" id="client-hostname" placeholder="e.g. PC-01" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">MAC Address</label>
+                        <input type="text" id="client-mac" placeholder="e.g. 00:0C:29:A4:BC:F2" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">IP Address</label>
+                        <input type="text" id="client-ip" placeholder="e.g. 10.10.10.101" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Gateway (Router)</label>
+                        <input type="text" id="client-gateway" placeholder="e.g. 10.10.10.1" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">DNS Server</label>
+                        <input type="text" id="client-dns" placeholder="e.g. 8.8.8.8" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">iSCSI Boot Server IP</label>
+                        <select id="client-next-server" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors"></select>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Multi-NIC / Next Server (opsional)</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">PXE Bootloader Folder</label>
+                        <input type="text" id="client-pxe" autocomplete="off" placeholder="e.g. sb-custom" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Boot Image VHD</label>
+                        <select id="client-image-manager" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Boot Driver</label>
+                    <select id="client-driver" onchange="onClientDriverChange()" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <option value="native">Native (driverless)</option>
+                        <option value="ccboot">CCBootPNPX (Compatibility Driver)</option>
+                    </select>
+                </div>
+
+                <label class="flex items-center gap-2 text-[12px] text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                    <input type="checkbox" id="client-rename-boot" class="rounded border-zinc-300 dark:border-zinc-700">
+                    <span>Rename in Booting</span>
+                </label>
+
+                <div id="client-ccachex-section" class="hidden border border-zinc-200 dark:border-zinc-800 rounded-md p-3.5 space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-[12px] font-medium text-zinc-900 dark:text-zinc-100">CCacheX Client Cache</div>
+                            <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Kompatibilitas driver CCBootPNPX. Mode read-cache; writeback VHD differencing 2MB.</div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-[12px] text-zinc-700 dark:text-zinc-300">
+                            <input type="checkbox" id="client-cache-enabled" onchange="onClientCacheToggle()" class="rounded border-zinc-300 dark:border-zinc-700">
+                            Aktifkan
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Ukuran cache (MB)</label>
+                        <input type="number" id="client-cache-size-mb" min="0" max="8192" step="16" value="0" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1.5">0 = otomatis 20% RAM. Min 32, maks 8192, kelipatan 16 MB. 1024 MB = 1 GB.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-4 sm:pt-5 border-t border-zinc-100 dark:border-zinc-800">
+                    <button type="button" id="btn-client-delete" class="btn-danger inline-flex items-center justify-center gap-1 px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="deleteClientAction()"> Hapus Klien</button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closeClientCrudModal()">Batal</button>
+                        <button type="submit" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer">Simpan Klien</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CRUD VHD MAPPING -->
+    <div id="vhd-crud-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-lg w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
+            <h2 id="vhd-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form VHD Mapping</h2>
+            <form id="vhd-crud-form" onsubmit="saveVhdAction(event)" class="space-y-4">
+                <input type="hidden" id="vhd-old-key">
+                <div>
+                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Image Key / Alias</label>
+                    <input type="text" id="vhd-key" placeholder="e.g. Win10_Pro" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Physical VHD File Path</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="vhd-path" placeholder="e.g. D:\Images\Windows10.vhd" required class="flex-1 min-w-0 px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors">
+                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-2 text-[12px] font-medium shrink-0 cursor-pointer" onclick="selectVhdFileViaExplorer()"> Browse</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-4 sm:pt-5 border-t border-zinc-100 dark:border-zinc-800">
+                    <button type="button" id="btn-vhd-delete" class="btn-danger inline-flex items-center justify-center gap-1 px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="deleteVhdAction()"> Hapus VHD</button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closeVhdCrudModal()">Batal</button>
+                        <button type="submit" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer">Simpan Mapping</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL VHD SNAPSHOTS HISTORY -->

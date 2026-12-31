@@ -1,0 +1,61 @@
+
+
+            <!-- TAB 2: KLIEN MANAGER -->
+                        <section id="tab-clients" class="tab-panel w-full">
+                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-4 shrink-0">
+                    <div>
+                        <h1 class="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Klien Manager</h1>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <div class="relative">
+                            <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="toggleClientColumnsMenu()">Kolom</button>
+                            <div id="client-columns-menu" class="hidden absolute right-0 mt-2 w-52 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg z-30 p-2">
+                                <div class="text-[10px] uppercase tracking-wider text-zinc-400 px-2 py-1">Tampilkan kolom</div>
+                                <div id="client-columns-list" class="flex flex-col gap-1"></div>
+                            </div>
+                        </div>
+                        <button class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="autoAllocateNextServerIpsAction()">Auto-Allocate IPs</button>
+                        <button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="openClientCrudModal(null)">Tambah Klien</button>
+                    </div>
+                </header>
+
+                <div id="client-selection-toolbar" class="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 shrink-0">
+                    <span id="client-selection-count" class="text-[12px] font-medium text-zinc-700 dark:text-zinc-300">0 klien dipilih</span>
+                    <div class="flex-1"></div>
+                    <button id="btn-client-bulk-edit" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="openClientBulkEditModal()">Edit massal</button>
+                    <button id="btn-client-bulk-delete" disabled class="btn-danger px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="deleteSelectedClients()">Hapus</button>
+                    <button id="btn-client-bulk-clear" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="clearClientSelection()">Batal</button>
+                </div>
+
+                                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
+                    <div id="clients-table-wrap" class="w-full overflow-x-auto">
+                        <table id="clients-table" class="w-full min-w-max table-auto text-left text-[12px] border-collapse">
+                            <thead class="bg-zinc-50 dark:bg-zinc-900/95 border-b border-zinc-200 dark:border-zinc-800">
+                                <tr>
+                                    <th class="py-2 px-3 text-center"><input type="checkbox" id="clients-select-all" onchange="toggleSelectAllClients(this.checked)" aria-label="Pilih semua klien" class="rounded border-zinc-300 dark:border-zinc-700"></th>
+                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Status</th>
+                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Nama</th>
+                                    <th data-client-col="ip" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">IP Address</th>
+                                    <th data-client-col="read" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Read I/O</th>
+                                    <th data-client-col="write" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Write I/O</th>
+                                    <th data-client-col="wb_gamedisk" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">WB GameDisk</th>
+                                    <th data-client-col="wb_imagedisk" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">WB ImageDisk</th>
+                                    <th data-client-col="mac" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">MAC Address</th>
+                                    <th data-client-col="gateway" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Gateway</th>
+                                    <th data-client-col="dns" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">DNS</th>
+                                    <th data-client-col="next_server" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Next Server</th>
+                                    <th data-client-col="pxe" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">PXE</th>
+                                    <th data-client-col="image" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Image</th>
+                                    <th data-client-col="driver" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Driver</th>
+                                    <th data-client-col="cache" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Cache</th>
+                                    <th data-client-col="uptime" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Uptime</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                <tr><td colspan="17" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat daftar klien...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>

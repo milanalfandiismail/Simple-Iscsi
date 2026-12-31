@@ -1,0 +1,142 @@
+
+            <!-- TAB 4: DISK MANAGEMENT -->
+            <section id="tab-disk-mgmt" class="tab-panel w-full">
+                <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
+                    <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Disk Management</h1>
+                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
+                </header>
+
+                <!-- Dynamic Disk Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6" id="disk-grid-container">
+                    <!-- Disk cards loaded dynamically here -->
+                </div>
+
+                <!-- Storage Parameters & SCSI Disk Identity 2-Column Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
+                    <!-- Card 1: Global Storage Parameters -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Global Storage Parameters</h2>
+                            </div>
+                            <div class="space-y-3.5 text-[12px] mb-5">
+                                <div class="hidden">
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Batas Writeback per Client (GB)</label>
+                                    <input type="number" min="0" step="1" id="disk-max-cache-gb" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Tidak ada cap per client.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Max Write Speed Throttle (MB/s)</label>
+                                    <input type="number" id="disk-throttle-mb" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">Batas kecepatan tulis iSCSI agar tidak membanjiri I/O server.</p>
+                                </div>
+                                <p id="writeback-empty-warning" class="hidden text-[10px] text-rose-600 dark:text-rose-400 leading-normal">
+                                    Belum ada writeback path. Assign di Disk Management sebelum client boot.
+                                </p>
+                            </div>
+                        </div>
+                        <div>
+                            <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="saveGlobalStorageParams()"> Simpan Parameter Storage</button>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Identitas & Vendor SCSI Disk -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5">
+                                <div class="flex items-center gap-2">
+
+                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Identitas & Vendor SCSI Disk</h2>
+                                </div>
+                                <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono">SPC-4 Inquiry</span>
+                            </div>
+
+                            <!-- Preset Quick Buttons -->
+                            <div class="flex flex-wrap items-center gap-1.5 mb-3.5">
+                                <span class="text-[12px] text-zinc-500 dark:text-zinc-400 mr-1">Preset:</span>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[12px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('hypernvme')">HyperNVMe</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[12px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('quantum')">Quantum</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[12px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('apex')">ApexPulse</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[12px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('genesis')">Genesis</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[12px] font-medium cursor-pointer" onclick="applyDiskBrandingPreset('stealth')">Stealth</button>
+                                <button type="button" class="btn-secondary px-2 py-0.5 text-[12px] font-medium cursor-pointer text-zinc-400" onclick="applyDiskBrandingPreset('default')">Reset</button>
+                            </div>
+
+                            <!-- Form Inputs -->
+                            <div class="space-y-3 text-[12px] mb-3.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Vendor OS Disk (Maks 8)</label>
+                                        <input type="text" id="disk-vendor-os" maxlength="8" placeholder="GENESIS" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Model OS Disk (Maks 16)</label>
+                                        <input type="text" id="disk-product-os" maxlength="16" placeholder="NVMe Boot Master" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Vendor GameDisk (Maks 8)</label>
+                                        <input type="text" id="disk-vendor-game" maxlength="8" placeholder="HYPERVMD" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Model GameDisk (Maks 16)</label>
+                                        <input type="text" id="disk-product-game" maxlength="16" placeholder="GameVault Pro" oninput="updateDiskBrandingPreview()" class="w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Firmware Revision (Maks 4)</label>
+                                    <input type="text" id="disk-revision-common" maxlength="4" placeholder="1.00" class="w-24 px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                </div>
+                            </div>
+
+                            <!-- Live Windows Simulation Preview Box -->
+                            <div class="rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-2.5 mb-4 space-y-1.5">
+                                <div class="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+
+                                    <span>Simulasi Nama Disk di Device Manager Windows:</span>
+                                </div>
+                                <div class="text-[12px] font-mono text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 px-2 py-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
+                                    <span class="text-zinc-400 text-[12px] shrink-0">Boot Disk:</span>
+                                    <span id="preview-os-disk-text" class="font-semibold text-emerald-600 dark:text-emerald-400 ml-2 break-words">GENESIS Virtual Boot SCSI Disk Device</span>
+                                </div>
+                                <div class="text-[12px] font-mono text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 px-2 py-1 rounded border border-zinc-200/80 dark:border-zinc-800/80 flex items-center justify-between">
+                                    <span class="text-zinc-400 text-[12px] shrink-0">GameDisk:</span>
+                                    <span id="preview-game-disk-text" class="font-semibold text-sky-600 dark:text-sky-400 ml-2 break-words">HYPERVMD GameVault Pro SCSI Disk Device</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="saveDiskBrandingAction()"> Simpan Identitas Disk</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Writeback Files Manager Card -->
+                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
+                    <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Active Writeback Files</h2>
+                            <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Ukuran fisik file writeback (sparse).</p>
+                        </div>
+                        <span class="text-[12px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
+                    </div>
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
+                            <thead>
+                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
+                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Fisik</th>
+                                </tr>
+                            </thead>
+                            <tbody id="writeback-files-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                <tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Memuat writeback...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                </section>

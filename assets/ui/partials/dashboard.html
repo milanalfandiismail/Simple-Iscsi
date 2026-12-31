@@ -1,0 +1,110 @@
+        <!-- MAIN VIEW CANVAS -->
+        <main class="flex-1 p-3.5 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 w-full min-w-0 overflow-x-hidden">
+
+            <!-- TAB 1: DASHBOARD -->
+            <section id="tab-dashboard" class="tab-panel active w-full">
+                <!-- Header -->
+                <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Dashboard Overview</h1>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pantau performa live iSCSI, DHCP, TFTP, dan aktivitas I/O diskless real-time.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="restartAllServicesAction()" id="btn-restart-all-services" class="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium shadow-2xs transition-all cursor-pointer">
+                             <span>Restart Semua Layanan</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Service Status Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-5 sm:mb-6">
+                    <!-- iSCSI Card -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
+                        <div class="min-w-0">
+                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">iSCSI Daemon</h3>
+                            <p id="iscsi-port-info" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="iscsi-status-pill"> Offline</span>
+                            <button onclick="restartServiceAction('iscsi')" data-service="iscsi" title="Restart iSCSI Daemon" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                        </div>
+                    </div>
+
+                    <!-- DHCP Card -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
+                        <div class="min-w-0">
+                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">DHCP Server</h3>
+                            <p id="dhcp-port-info" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="dhcp-status-pill"> Offline</span>
+                            <button onclick="restartServiceAction('dhcp')" data-service="dhcp" title="Restart DHCP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                        </div>
+                    </div>
+
+                    <!-- TFTP Card -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs sm:col-span-2 lg:col-span-1">
+                        <div class="min-w-0">
+                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">TFTP Server</h3>
+                            <p id="tftp-port-info" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="tftp-status-pill"> Offline</span>
+                            <button onclick="restartServiceAction('tftp')" data-service="tftp" title="Restart TFTP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Counters Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                        <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Active Connections</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-conns">0</span>
+                    </div>
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                        <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Configured PCs</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-total-pcs">0</span>
+                    </div>
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                        <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">ImageDisk Write</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-id-write">0 B</span>
+                        <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-id-read">0 B</span></span>
+                    </div>
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                        <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">GameDisk Write</span>
+                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-gd-write">0 B</span>
+                        <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-gd-read">0 B</span></span>
+                    </div>
+                </div>
+
+                <!-- Real-time IO Clients Table Card -->
+                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
+                    <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between">
+                        <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Daftar Penggunaan I/O Klien</h2>
+                        <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" onclick="openDashboardClientsList()">Lihat semua</button><span class="text-[12px] text-zinc-400 dark:text-zinc-500 font-mono">Live Monitoring</span></div>
+                    </div>
+                    <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse table-auto lg:table-fixed">
+                            <colgroup>
+                                <col class="w-[18%] sm:w-[16%] lg:w-[14%] xl:w-[14%]">
+                                <col class="w-[32%] sm:w-[32%] lg:w-[32%] xl:w-[32%]">
+                                <col class="w-[25%] sm:w-[26%] lg:w-[27%] xl:w-[27%]">
+                                <col class="w-[25%] sm:w-[26%] lg:w-[27%] xl:w-[27%]">
+                            </colgroup>
+                            <thead>
+                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Hostname</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">IP Address</th>
+                                    <th class="py-2.5 px-2.5 xl:px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">MAC Address</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                <tr>
+                                    <td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat data klien...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
