@@ -32,6 +32,10 @@ fn bind_transfer_socket(bind_ip: &str) -> std::io::Result<UdpSocket> {
     UdpSocket::from_std(sock.into())
 }
 
+fn is_peer_closed(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::ConnectionAborted)
+}
+
 fn match_ack(wire: u16, last_acked: u64, last_sent: u64) -> Option<u64> {
     if last_sent < last_acked { return None; }
     for count in last_acked..=last_sent {
@@ -251,7 +255,14 @@ impl TftpServer {
                             }
                         }
                     }
-                    Ok(Err(e)) => error!("TFTP Socket error: {}", e),
+                    Ok(Err(e)) if is_peer_closed(&e) => {
+                        warn!("TFTP OACK dibatalkan: klien {} menutup port transfer ({})", client_addr, e);
+                        return;
+                    }
+                    Ok(Err(e)) => {
+                        error!("TFTP Socket error: {}", e);
+                        return;
+                    }
                     Err(_) => {
                         warn!("TFTP OACK timeout, retry...");
                         retries += 1;
@@ -311,7 +322,14 @@ impl TftpServer {
                         }
                     }
                 }
-                Ok(Err(e)) => error!("TFTP Socket error: {}", e),
+                Ok(Err(e)) if is_peer_closed(&e) => {
+                    warn!("TFTP transfer dihentikan: klien {} menutup port transfer ({})", client_addr, e);
+                    return;
+                }
+                Ok(Err(e)) => {
+                    error!("TFTP Socket error: {}", e);
+                    return;
+                }
                 Err(_) => {
                     retries += 1;
                     if retries > 3 {
