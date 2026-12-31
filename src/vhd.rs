@@ -1,7 +1,7 @@
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use tracing::info;
-use crate::fs_utils::{file_read_exact_at, file_write_all_at};
+use crate::fs_utils::{file_read_exact_at, file_write_all_at, mark_sparse};
 
 static VHD_BITMAP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -277,6 +277,7 @@ impl VhdBackend {
         }
 
         let mut child_file = child_options.open(child_path)?;
+        mark_sparse(&child_file)?;
         use std::io::Write;
 
         // VHD structure:
@@ -368,6 +369,7 @@ impl VhdBackend {
             options.share_mode(1 | 2 | 4);
         }
         let mut file = options.open(path)?;
+        mark_sparse(&file)?;
         use std::io::Write;
         file.write_all(&footer)?;
         file.write_all(&header)?;
@@ -929,5 +931,38 @@ mod tests {
 
         let _ = std::fs::remove_file(parent_path);
         let _ = std::fs::remove_file(child_path);
+    }
+
+    #[test]
+    fn test_sparse_dynamic_vhd_allocated_size_tracks_writes() {
+        let path = std::env::temp_dir().join(format!("sparse_dyn_{}.vhd", uuid::Uuid::new_v4()));
+        let path_str = path.to_str().unwrap();
+        VhdBackend::create_dynamic(path_str, 8 * 1024 * 1024, 128 * 1024).unwrap();
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        let mut vhd = VhdBackend::open(f).unwrap();
+        vhd.write_overlay_blocks(0, 512, &vec![0xCDu8; 512]).unwrap();
+        drop(vhd);
+        let allocated = crate::fs_utils::allocated_size(&path).unwrap();
+        let logical = std::fs::metadata(&path).unwrap().len();
+        assert!(allocated < 128 * 1024, "allocated={}", allocated);
+        assert!(logical >= 128 * 1024, "logical={}", logical);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_sparse_differencing_vhd_allocated_size_tracks_writes() {
+        let dir = std::env::temp_dir();
+        let parent = dir.join(format!("sparse_parent_{}.vhd", uuid::Uuid::new_v4()));
+        let child = dir.join(format!("sparse_child_{}.vhd", uuid::Uuid::new_v4()));
+        VhdBackend::create_dynamic(parent.to_str().unwrap(), 8 * 1024 * 1024, 2 * 1024 * 1024).unwrap();
+        VhdBackend::create_differencing(parent.to_str().unwrap(), child.to_str().unwrap()).unwrap();
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(&child).unwrap();
+        let mut vhd = VhdBackend::open(f).unwrap();
+        vhd.diff_write_blocks(&None, 0, 512, &vec![0xEEu8; 512]).unwrap();
+        drop(vhd);
+        let allocated = crate::fs_utils::allocated_size(&child).unwrap();
+        assert!(allocated < 128 * 1024, "allocated={}", allocated);
+        let _ = std::fs::remove_file(parent);
+        let _ = std::fs::remove_file(child);
     }
 }
