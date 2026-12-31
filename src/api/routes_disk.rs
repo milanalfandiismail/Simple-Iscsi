@@ -157,10 +157,12 @@ pub fn get_writeback_files(config: &SharedConfig) -> String {
                 let path = entry.path();
                 let filename = path.file_name().and_then(|f| f.to_str()).unwrap_or_default().to_string();
                 if filename.ends_with(".vhd") {
-                    let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                    let logical_size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                    let size = crate::fs_utils::allocated_size(&path).unwrap_or(logical_size);
                     list.push(json!({
                         "name": filename,
                         "size": size,
+                        "logical_size": logical_size,
                         "path": path.to_str().unwrap_or_default(),
                     }));
                 }
@@ -214,5 +216,49 @@ pub fn post_writeback_clear(config: &SharedConfig, body: &str) -> String {
             }
         }
         Err(_) => build_response(400, "Bad Request", "text/plain", "Invalid JSON body"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{Config, WritebackConfig};
+
+    #[test]
+    fn test_get_writeback_files_reports_allocated_size() {
+        let dir = std::env::temp_dir().join(format!("wb_api_{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("client.vhd");
+        let file = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(true).open(&path).unwrap();
+        crate::fs_utils::mark_sparse(&file).unwrap();
+        file.set_len(8 * 1024 * 1024).unwrap();
+        crate::fs_utils::file_write_all_at(&file, 0, &vec![0x11u8; 4096]).unwrap();
+        file.sync_all().unwrap();
+        drop(file);
+
+        let config = Config {
+            server: Default::default(),
+            gamedisk_target: Default::default(),
+            gamedisk: Vec::new(),
+            windows: None,
+            writeback: WritebackConfig {
+                writeback_dirs: vec![dir.to_str().unwrap().to_string()],
+                ..Default::default()
+            },
+            image_manager: None,
+            dhcp: None,
+            ccboot_cmd: Default::default(),
+        };
+        let shared = SharedConfig::new(config);
+        let response = get_writeback_files(&shared);
+        let body = response.split("\r\n\r\n").nth(1).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(body).unwrap();
+        let item = &parsed[0];
+        let size = item["size"].as_u64().unwrap();
+        let logical = item["logical_size"].as_u64().unwrap();
+        assert!(size < 256 * 1024, "size={}", size);
+        assert!(size >= 4096, "size={}", size);
+        assert!(logical >= 8 * 1024 * 1024, "logical={}", logical);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
