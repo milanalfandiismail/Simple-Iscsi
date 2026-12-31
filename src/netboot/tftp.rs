@@ -4,7 +4,7 @@ use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tracing::{info, warn, error, debug};
-use std::net::{SocketAddrV4, SocketAddr};
+use std::net::SocketAddr;
 use std::path::Path;
 use bytes::{BytesMut, BufMut, Buf};
 use socket2::{Socket, Domain, Type, Protocol};
@@ -61,65 +61,125 @@ fn match_ack(wire: u16, last_acked: u64, last_sent: u64) -> Option<u64> {
     None
 }
 
+fn tftp_listen_ips(config: &SharedConfig) -> Vec<String> {
+    let snapshot = config.read();
+    let mut ips = Vec::new();
+    if let Some(dhcp) = &snapshot.dhcp {
+        if let Some(nics) = &dhcp.nic_ips {
+            for ip in nics {
+                if !ip.is_empty() && ip != "0.0.0.0" && !ips.contains(ip) {
+                    ips.push(ip.clone());
+                }
+            }
+        }
+        if !dhcp.next_server.is_empty() && dhcp.next_server != "0.0.0.0" && !ips.contains(&dhcp.next_server) {
+            ips.push(dhcp.next_server.clone());
+        }
+    }
+    for ip in snapshot.server.address.as_vec() {
+        if !ip.is_empty() && ip != "0.0.0.0" && !ips.contains(&ip) {
+            ips.push(ip);
+        }
+    }
+    if ips.is_empty() {
+        ips.push("0.0.0.0".to_string());
+    }
+    ips
+}
+
 pub struct TftpServer {
     config: SharedConfig,
-    socket: Arc<UdpSocket>,
+    sockets: Vec<(String, Arc<UdpSocket>)>,
     lifecycle: Arc<WritebackLifecycle>,
     oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>,
 }
 
 impl TftpServer {
     pub async fn new(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>) -> std::io::Result<Arc<Self>> {
-        let addr: std::net::SocketAddr = SocketAddrV4::new(std::net::Ipv4Addr::UNSPECIFIED, TFTP_PORT).into();
-        let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
-        sock.set_reuse_address(true)?;
-        apply_socket_buffers(&sock);
-        sock.bind(&addr.into())?;
-        sock.set_nonblocking(true)?;
-        let socket = UdpSocket::from_std(sock.into())?;
-        
+        let ips = tftp_listen_ips(&config);
+        let mut sockets = Vec::new();
+        for ip in ips {
+            let addr: SocketAddr = format!("{}:{}", ip, TFTP_PORT).parse().map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+            let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+            sock.set_reuse_address(true)?;
+            apply_socket_buffers(&sock);
+            if let Err(e) = sock.bind(&addr.into()) {
+                if e.kind() == std::io::ErrorKind::AddrInUse {
+                    return Err(e);
+                }
+                warn!("Gagal bind TFTP listener di {}: {}", addr, e);
+                continue;
+            }
+            sock.set_nonblocking(true)?;
+            let socket = UdpSocket::from_std(sock.into())?;
+            sockets.push((ip, Arc::new(socket)));
+        }
+        if sockets.is_empty() {
+            let addr: SocketAddr = format!("0.0.0.0:{}", TFTP_PORT).parse().unwrap();
+            let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+            sock.set_reuse_address(true)?;
+            apply_socket_buffers(&sock);
+            sock.bind(&addr.into())?;
+            sock.set_nonblocking(true)?;
+            sockets.push(("0.0.0.0".to_string(), Arc::new(UdpSocket::from_std(sock.into())?)));
+        }
         Ok(Arc::new(TftpServer {
             config,
-            socket: Arc::new(socket),
+            sockets,
             lifecycle,
             oack_fallback: Arc::new(Mutex::new(HashMap::new())),
         }))
     }
 
-    pub async fn run(self: Arc<Self>, mut shutdown_rx: tokio::sync::broadcast::Receiver<()>) {
+    pub async fn run(self: Arc<Self>, shutdown_rx: tokio::sync::broadcast::Receiver<()>) {
         let tftp_dir = self.config.read().dhcp.as_ref()
             .map(|d| d.tftp_dir.clone())
             .unwrap_or_else(|| "pxe".to_string());
-        info!("Memulai TFTP Server listener di 0.0.0.0:69 (dir: {})...", tftp_dir);
-        let mut buf = [0u8; 2048];
-        
-        loop {
-            tokio::select! {
-                res = self.socket.recv_from(&mut buf) => {
-                    match res {
-                        Ok((len, addr)) => {
-                            let data = buf[..len].to_vec();
-                            let config = self.config.clone();
-                            let lifecycle = self.lifecycle.clone();
-                            let oack_fallback = self.oack_fallback.clone();
-                            tokio::spawn(async move {
-                                TftpServer::handle_request(config, lifecycle, data, addr, oack_fallback).await;
-                            });
+        let bind_ips: Vec<String> = self.sockets.iter().map(|(ip, _)| ip.clone()).collect();
+        info!("Memulai TFTP Server listener di {}:69 (dir: {})...", bind_ips.join(", "), tftp_dir);
+        let mut tasks = Vec::new();
+        for (local_ip, socket) in &self.sockets {
+            let local_ip = local_ip.clone();
+            let socket = socket.clone();
+            let config = self.config.clone();
+            let lifecycle = self.lifecycle.clone();
+            let oack_fallback = self.oack_fallback.clone();
+            let mut shutdown_rx = shutdown_rx.resubscribe();
+            tasks.push(tokio::spawn(async move {
+                let mut buf = [0u8; 2048];
+                loop {
+                    tokio::select! {
+                        res = socket.recv_from(&mut buf) => {
+                            match res {
+                                Ok((len, addr)) => {
+                                    let data = buf[..len].to_vec();
+                                    let config = config.clone();
+                                    let lifecycle = lifecycle.clone();
+                                    let oack_fallback = oack_fallback.clone();
+                                    let local_ip = local_ip.clone();
+                                    tokio::spawn(async move {
+                                        TftpServer::handle_request(config, lifecycle, data, addr, local_ip, oack_fallback).await;
+                                    });
+                                }
+                                Err(e) => {
+                                    error!("Error menerima TFTP packet di {}: {}", local_ip, e);
+                                }
+                            }
                         }
-                        Err(e) => {
-                            error!("Error menerima TFTP packet: {}", e);
+                        _ = shutdown_rx.recv() => {
+                            info!("TFTP Server loop {} menerima sinyal shutdown, listener port 69 ditutup.", local_ip);
+                            break;
                         }
                     }
                 }
-                _ = shutdown_rx.recv() => {
-                    info!("TFTP Server loop menerima sinyal shutdown, listener port 69 ditutup.");
-                    break;
-                }
-            }
+            }));
+        }
+        for task in tasks {
+            let _ = task.await;
         }
     }
 
-    async fn handle_request(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>, data: Vec<u8>, addr: SocketAddr, oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>) {
+    async fn handle_request(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>, data: Vec<u8>, addr: SocketAddr, local_ip: String, oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>) {
         if data.len() < 4 {
             return;
         }
@@ -129,7 +189,7 @@ impl TftpServer {
 
         if opcode != TFTP_OP_RRQ {
             debug!("Hanya RRQ (Read Request) yang didukung. Opcode: {}", opcode);
-            TftpServer::send_error(&config, addr, 4, "Illegal TFTP operation.").await;
+            TftpServer::send_error(&local_ip, addr, 4, "Illegal TFTP operation.").await;
             return;
         }
 
@@ -137,7 +197,7 @@ impl TftpServer {
         let snapshot = config.read().clone();
         if let Err(e) = lifecycle.fresh_boot(&snapshot, &client_ip) {
             warn!("Gagal cleanup writeback TFTP {}: {}", client_ip, e);
-            TftpServer::send_error(&config, addr, 2, "Writeback cleanup failed.").await;
+            TftpServer::send_error(&local_ip, addr, 2, "Writeback cleanup failed.").await;
             return;
         }
 
@@ -186,7 +246,7 @@ impl TftpServer {
         // Path Sanitization
         if filename.contains("..") {
             warn!("TFTP Path Traversal terdeteksi dari {}", addr);
-            TftpServer::send_error(&config, addr, 2, "Access violation.").await;
+            TftpServer::send_error(&local_ip, addr, 2, "Access violation.").await;
             return;
         }
 
@@ -199,17 +259,16 @@ impl TftpServer {
             Ok(data) => data,
             Err(e) => {
                 warn!("TFTP File tidak ditemukan: {:?} ({})", full_path, e);
-                TftpServer::send_error(&config, addr, 1, "File not found.").await;
+                TftpServer::send_error(&local_ip, addr, 1, "File not found.").await;
                 return;
             }
         };
 
         debug!("Mulai transfer file {:?} ({} bytes) ke {}", full_path, file_data.len(), addr);
-        TftpServer::transfer_file(&config, addr, file_data, options, oack_fallback).await;
+        TftpServer::transfer_file(addr, local_ip, file_data, options, oack_fallback).await;
     }
 
-    async fn transfer_file(config: &SharedConfig, client_addr: SocketAddr, file_data: Vec<u8>, options: Vec<(String, String)>, oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>) {
-        let bind_ip = config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
+    async fn transfer_file(client_addr: SocketAddr, bind_ip: String, file_data: Vec<u8>, options: Vec<(String, String)>, oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>) {
         let socket = match bind_transfer_socket(&bind_ip) {
             Ok(s) => s,
             Err(e) => {
@@ -369,8 +428,7 @@ impl TftpServer {
         }
     }
 
-    async fn send_error(config: &SharedConfig, addr: SocketAddr, error_code: u16, msg: &str) {
-        let bind_ip = config.read().server.address.as_vec().first().cloned().unwrap_or_else(|| "0.0.0.0".to_string());
+    async fn send_error(bind_ip: &str, addr: SocketAddr, error_code: u16, msg: &str) {
         if let Ok(socket) = UdpSocket::bind(format!("{}:0", bind_ip)).await {
             let mut packet = BytesMut::with_capacity(100);
             packet.put_u16(TFTP_OP_ERROR);
