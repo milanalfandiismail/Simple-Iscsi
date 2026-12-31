@@ -1,8 +1,5 @@
 use tokio::net::UdpSocket;
-use std::collections::HashMap;
-use std::net::IpAddr;
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 use tracing::{info, warn, error, debug};
 use std::net::SocketAddr;
 use std::path::Path;
@@ -20,22 +17,9 @@ const TFTP_OP_ERROR: u16 = 5;
 const TFTP_OP_OACK: u16 = 6;
 const SOCKET_BUF_SIZE: usize = 1024 * 1024;
 const MAX_WINDOW: usize = 32;
-const OACK_FALLBACK_TTL: Duration = Duration::from_secs(300);
-
 fn apply_socket_buffers(sock: &Socket) {
     let _ = sock.set_recv_buffer_size(SOCKET_BUF_SIZE);
     let _ = sock.set_send_buffer_size(SOCKET_BUF_SIZE);
-}
-
-fn should_skip_oack(map: &Arc<Mutex<HashMap<IpAddr, Instant>>>, ip: IpAddr) -> bool {
-    let mut guard = map.lock().unwrap_or_else(|e| e.into_inner());
-    guard.retain(|_, t| t.elapsed() < OACK_FALLBACK_TTL);
-    guard.contains_key(&ip)
-}
-
-fn mark_oack_fallback(map: &Arc<Mutex<HashMap<IpAddr, Instant>>>, ip: IpAddr) {
-    let mut guard = map.lock().unwrap_or_else(|e| e.into_inner());
-    guard.insert(ip, Instant::now());
 }
 
 fn bind_transfer_socket(bind_ip: &str) -> std::io::Result<UdpSocket> {
@@ -91,7 +75,6 @@ pub struct TftpServer {
     config: SharedConfig,
     sockets: Vec<(String, Arc<UdpSocket>)>,
     lifecycle: Arc<WritebackLifecycle>,
-    oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>,
 }
 
 impl TftpServer {
@@ -127,7 +110,6 @@ impl TftpServer {
             config,
             sockets,
             lifecycle,
-            oack_fallback: Arc::new(Mutex::new(HashMap::new())),
         }))
     }
 
@@ -143,7 +125,6 @@ impl TftpServer {
             let socket = socket.clone();
             let config = self.config.clone();
             let lifecycle = self.lifecycle.clone();
-            let oack_fallback = self.oack_fallback.clone();
             let mut shutdown_rx = shutdown_rx.resubscribe();
             tasks.push(tokio::spawn(async move {
                 let mut buf = [0u8; 2048];
@@ -155,10 +136,9 @@ impl TftpServer {
                                     let data = buf[..len].to_vec();
                                     let config = config.clone();
                                     let lifecycle = lifecycle.clone();
-                                    let oack_fallback = oack_fallback.clone();
                                     let local_ip = local_ip.clone();
                                     tokio::spawn(async move {
-                                        TftpServer::handle_request(config, lifecycle, data, addr, local_ip, oack_fallback).await;
+                                        TftpServer::handle_request(config, lifecycle, data, addr, local_ip).await;
                                     });
                                 }
                                 Err(e) => {
@@ -179,7 +159,7 @@ impl TftpServer {
         }
     }
 
-    async fn handle_request(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>, data: Vec<u8>, addr: SocketAddr, local_ip: String, oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>) {
+    async fn handle_request(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>, data: Vec<u8>, addr: SocketAddr, local_ip: String) {
         if data.len() < 4 {
             return;
         }
@@ -265,10 +245,10 @@ impl TftpServer {
         };
 
         debug!("Mulai transfer file {:?} ({} bytes) ke {}", full_path, file_data.len(), addr);
-        TftpServer::transfer_file(addr, local_ip, file_data, options, oack_fallback).await;
+        TftpServer::transfer_file(addr, local_ip, file_data, options).await;
     }
 
-    async fn transfer_file(client_addr: SocketAddr, bind_ip: String, file_data: Vec<u8>, options: Vec<(String, String)>, oack_fallback: Arc<Mutex<HashMap<IpAddr, Instant>>>) {
+    async fn transfer_file(client_addr: SocketAddr, bind_ip: String, file_data: Vec<u8>, options: Vec<(String, String)>) {
         let socket = match bind_transfer_socket(&bind_ip) {
             Ok(s) => s,
             Err(e) => {
@@ -283,32 +263,27 @@ impl TftpServer {
         let mut oack_packet = BytesMut::with_capacity(512);
         oack_packet.put_u16(TFTP_OP_OACK);
 
-        let skip_oack = should_skip_oack(&oack_fallback, client_addr.ip());
-        if skip_oack {
-            debug!("TFTP {}: fallback tanpa OACK (blksize 512, windowsize 1)", client_addr);
-        } else {
-            for (opt, val) in options {
-                if opt == "blksize" {
-                    if let Ok(size) = val.parse::<usize>() {
-                        blksize = size.clamp(512, 1468);
-                        send_oack = true;
-                        oack_packet.put_slice(b"blksize\0");
-                        oack_packet.put_slice(blksize.to_string().as_bytes());
-                        oack_packet.put_u8(0);
-                    }
-                } else if opt == "tsize" {
+        for (opt, val) in options {
+            if opt == "blksize" {
+                if let Ok(size) = val.parse::<usize>() {
+                    blksize = size.clamp(512, 1468);
                     send_oack = true;
-                    oack_packet.put_slice(b"tsize\0");
-                    oack_packet.put_slice(file_data.len().to_string().as_bytes());
+                    oack_packet.put_slice(b"blksize\0");
+                    oack_packet.put_slice(blksize.to_string().as_bytes());
                     oack_packet.put_u8(0);
-                } else if opt == "windowsize" {
-                    if let Ok(size) = val.parse::<usize>() {
-                        windowsize = size.clamp(1, MAX_WINDOW);
-                        send_oack = true;
-                        oack_packet.put_slice(b"windowsize\0");
-                        oack_packet.put_slice(windowsize.to_string().as_bytes());
-                        oack_packet.put_u8(0);
-                    }
+                }
+            } else if opt == "tsize" {
+                send_oack = true;
+                oack_packet.put_slice(b"tsize\0");
+                oack_packet.put_slice(file_data.len().to_string().as_bytes());
+                oack_packet.put_u8(0);
+            } else if opt == "windowsize" {
+                if let Ok(size) = val.parse::<usize>() {
+                    windowsize = size.clamp(1, MAX_WINDOW);
+                    send_oack = true;
+                    oack_packet.put_slice(b"windowsize\0");
+                    oack_packet.put_slice(windowsize.to_string().as_bytes());
+                    oack_packet.put_u8(0);
                 }
             }
         }
@@ -332,15 +307,13 @@ impl TftpServer {
                             if ack_op == TFTP_OP_ACK && ack_block == 0 {
                                 acked = true;
                             } else if ack_op == TFTP_OP_ERROR {
-                                error!("TFTP client mengirim Error: kode {}", ack_block);
-                                mark_oack_fallback(&oack_fallback, client_addr.ip());
+                                error!("TFTP client mengirim Error saat OACK: kode {}", ack_block);
                                 return;
                             }
                         }
                     }
                     Ok(Err(e)) if is_peer_closed(&e) => {
-                        mark_oack_fallback(&oack_fallback, client_addr.ip());
-                        warn!("TFTP OACK dibatalkan: klien {} menutup port transfer ({}); percobaan berikutnya tanpa OACK", client_addr, e);
+                        warn!("TFTP OACK dibatalkan: klien {} menutup port transfer ({})", client_addr, e);
                         return;
                     }
                     Ok(Err(e)) => {
@@ -354,8 +327,7 @@ impl TftpServer {
                 }
             }
             if !acked {
-                mark_oack_fallback(&oack_fallback, client_addr.ip());
-                error!("TFTP transfer gagal (OACK timeout) ke {}; percobaan berikutnya tanpa OACK", client_addr);
+                error!("TFTP transfer gagal (OACK timeout) ke {}", client_addr);
                 return;
             }
         }
@@ -402,7 +374,7 @@ impl TftpServer {
                                 }
                             }
                         } else if ack_op == TFTP_OP_ERROR {
-                            error!("TFTP client mengirim Error: kode {}", ack_block);
+                            error!("TFTP client mengirim Error saat transfer DATA: kode {}", ack_block);
                             return;
                         }
                     }
