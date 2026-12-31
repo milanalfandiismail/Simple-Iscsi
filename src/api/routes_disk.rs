@@ -248,6 +248,7 @@ mod tests {
             image_manager: None,
             dhcp: None,
             ccboot_cmd: Default::default(),
+            image_cache: Default::default(),
         };
         let shared = SharedConfig::new(config);
         let response = get_writeback_files(&shared);

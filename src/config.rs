@@ -62,6 +62,57 @@ pub struct Config {
     pub dhcp: Option<DhcpConfig>,
     #[serde(default)]
     pub ccboot_cmd: CcbootCmdConfig,
+    #[serde(default)]
+    pub image_cache: ImageCacheConfig,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, Default)]
+#[serde(default)]
+pub struct ImageCacheConfig {
+    pub max_total_mb: u64,
+    pub targets: Vec<ImageCacheTargetConfig>,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone, Default)]
+#[serde(default)]
+pub struct ImageCacheTargetConfig {
+    pub image: String,
+    pub read_mb: u64,
+}
+
+pub fn validate_image_cache(
+    cfg: &ImageCacheConfig,
+    image_manager: Option<&HashMap<String, String>>,
+) -> Result<(), String> {
+    if cfg.targets.is_empty() {
+        return Ok(());
+    }
+    if cfg.max_total_mb == 0 {
+        return Err("image_cache.max_total_mb harus > 0 bila targets diisi".into());
+    }
+    let mut seen = HashSet::new();
+    let mut total = 0u64;
+    for t in &cfg.targets {
+        if t.image.trim().is_empty() {
+            return Err("image_cache target image kosong".into());
+        }
+        if !seen.insert(t.image.clone()) {
+            return Err(format!("image_cache target duplikat: {}", t.image));
+        }
+        if let Some(images) = image_manager {
+            if !images.contains_key(&t.image) {
+                return Err(format!("image_cache image tidak ada di image_manager: {}", t.image));
+            }
+        }
+        if t.read_mb == 0 {
+            continue;
+        }
+        total = total.saturating_add(t.read_mb);
+        if total > cfg.max_total_mb {
+            return Err(format!("total image_cache {} MB melebihi max_total_mb {}", total, cfg.max_total_mb));
+        }
+    }
+    Ok(())
 }
 
 fn default_true() -> bool {
@@ -382,6 +433,13 @@ pub fn load_config(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
             error!("writeback_dirs[{}] {:?} bukan direktori", i, dir);
             return Err("writeback_dirs invalid".into());
         }
+    }
+    if let Err(e) = validate_image_cache(
+        &config.image_cache,
+        config.image_manager.as_ref(),
+    ) {
+        error!("image_cache tidak valid: {}", e);
+        return Err(e.into());
     }
 
     Ok(config)
@@ -855,6 +913,48 @@ pxe_http_port = 9091
         let d = cfg.dhcp.unwrap();
         assert!(d.rename_boot_default);
         assert_eq!(d.pxe_http_port, 9091);
+    }
+
+    #[test]
+    fn image_cache_config_parse_and_validate() {
+        let cfg: Config = toml::from_str(r#"
+[image_cache]
+max_total_mb = 2048
+[[image_cache.targets]]
+image = "11"
+read_mb = 1024
+[image_manager]
+11 = "C:/vhd/11.vhd"
+"#).unwrap();
+        assert_eq!(cfg.image_cache.max_total_mb, 2048);
+        assert_eq!(cfg.image_cache.targets[0].image, "11");
+        assert_eq!(cfg.image_cache.targets[0].read_mb, 1024);
+        assert!(validate_image_cache(&cfg.image_cache, cfg.image_manager.as_ref()).is_ok());
+    }
+
+    #[test]
+    fn image_cache_config_rejects_bad_targets() {
+        let cfg = ImageCacheConfig {
+            max_total_mb: 512,
+            targets: vec![ImageCacheTargetConfig { image: "11".into(), read_mb: 1024 }],
+        };
+        assert!(validate_image_cache(&cfg, None).is_err());
+        let dup = ImageCacheConfig {
+            max_total_mb: 4096,
+            targets: vec![
+                ImageCacheTargetConfig { image: "11".into(), read_mb: 1 },
+                ImageCacheTargetConfig { image: "11".into(), read_mb: 1 },
+            ],
+        };
+        assert!(validate_image_cache(&dup, None).is_err());
+        let images = HashMap::from([("11".to_string(), "x".to_string())]);
+        let unknown = ImageCacheConfig {
+            max_total_mb: 1024,
+            targets: vec![ImageCacheTargetConfig { image: "12".into(), read_mb: 1 }],
+        };
+        assert!(validate_image_cache(&unknown, Some(&images)).is_err());
+        let off = ImageCacheConfig::default();
+        assert!(validate_image_cache(&off, None).is_ok());
     }
 
     #[test]
