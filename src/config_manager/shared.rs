@@ -7,12 +7,14 @@ use crate::config::Config;
 #[derive(Clone)]
 pub struct SharedConfig {
     pub inner: Arc<RwLock<Arc<Config>>>,
+    pub reload_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl SharedConfig {
     pub fn new(config: Config) -> Self {
         Self {
             inner: Arc::new(RwLock::new(Arc::new(config))),
+            reload_lock: Arc::new(tokio::sync::Mutex::new(())),
         }
     }
 

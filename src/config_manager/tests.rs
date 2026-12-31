@@ -74,6 +74,29 @@ mod tests {
         assert_eq!(plan_config_reload(&old, &new), ReloadPlan { dhcp: ReloadAction::None, tftp: ReloadAction::None, ccboot_cmd: ReloadAction::None });
     }
 
+    #[tokio::test]
+    async fn test_apply_config_file_is_idempotent() {
+        let mut cfg = Config::default();
+        cfg.server.port = 3300;
+        let path = std::env::temp_dir().join(format!(
+            "simple_iscsi_reload_{}_{}.toml",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let path_str = path.to_str().unwrap();
+        std::fs::write(&path, toml::to_string(&cfg).unwrap()).unwrap();
+        let loaded = crate::config::load_config(path_str).unwrap();
+        let shared = SharedConfig::new(loaded);
+        let stats = std::sync::Arc::new(crate::stats::ServerStats::default());
+        let backends = std::sync::Arc::new(std::sync::RwLock::new(std::collections::HashMap::new()));
+        let sm = crate::service_manager::ServiceManager::new(shared.clone(), stats, backends.clone(), "clients.toml".into());
+        let expected = ReloadPlan { dhcp: ReloadAction::None, tftp: ReloadAction::None, ccboot_cmd: ReloadAction::None };
+        assert_eq!(crate::config_manager::apply_config_file(path_str, "clients.toml", &shared, &backends, &sm).await.unwrap(), expected);
+        assert_eq!(shared.read().server.port, 3300);
+        assert_eq!(crate::config_manager::apply_config_file(path_str, "clients.toml", &shared, &backends, &sm).await.unwrap(), expected);
+        let _ = std::fs::remove_file(path);
+    }
+
     #[test]
     fn test_super_client_file_and_shared_config_lifecycle() {
         let temp_dir = std::env::temp_dir();
