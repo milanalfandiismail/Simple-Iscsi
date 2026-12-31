@@ -47,6 +47,10 @@ pub struct ServerStats {
     pub cache_misses: AtomicU64,
     pub bytes_read: AtomicU64,
     pub bytes_written: AtomicU64,
+    pub imagedisk_bytes_read: AtomicU64,
+    pub imagedisk_bytes_written: AtomicU64,
+    pub gamedisk_bytes_read: AtomicU64,
+    pub gamedisk_bytes_written: AtomicU64,
     pub client_stats: DashMap<String, Arc<ClientIOStats>>,
     pub dhcp_leases: DashMap<String, String>,
 }
@@ -60,6 +64,10 @@ impl Default for ServerStats {
             cache_misses: AtomicU64::new(0),
             bytes_read: AtomicU64::new(0),
             bytes_written: AtomicU64::new(0),
+            imagedisk_bytes_read: AtomicU64::new(0),
+            imagedisk_bytes_written: AtomicU64::new(0),
+            gamedisk_bytes_read: AtomicU64::new(0),
+            gamedisk_bytes_written: AtomicU64::new(0),
             client_stats: DashMap::new(),
             dhcp_leases: DashMap::new(),
         }
@@ -107,8 +115,10 @@ impl ServerStats {
         let stats = self.client_stats.entry(ip.to_string()).or_default();
         stats.bytes_read.fetch_add(bytes, Ordering::Relaxed);
         if is_imagedisk {
+            self.imagedisk_bytes_read.fetch_add(bytes, Ordering::Relaxed);
             stats.imagedisk_bytes_read.fetch_add(bytes, Ordering::Relaxed);
         } else {
+            self.gamedisk_bytes_read.fetch_add(bytes, Ordering::Relaxed);
             stats.gamedisk_bytes_read.fetch_add(bytes, Ordering::Relaxed);
         }
     }
@@ -118,8 +128,10 @@ impl ServerStats {
         let stats = self.client_stats.entry(ip.to_string()).or_default();
         stats.bytes_written.fetch_add(bytes, Ordering::Relaxed);
         if is_imagedisk {
+            self.imagedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
             stats.imagedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
         } else {
+            self.gamedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
             stats.gamedisk_bytes_written.fetch_add(bytes, Ordering::Relaxed);
         }
     }
@@ -230,6 +242,19 @@ impl ServerStats {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_record_io_keeps_global_disk_breakdown() {
+        let stats = ServerStats::new();
+        stats.record_read("10.0.0.2", true, 1024);
+        stats.record_read("10.0.0.2", false, 2048);
+        stats.record_write("10.0.0.2", true, 4096);
+        stats.record_write("10.0.0.2", false, 8192);
+        assert_eq!(stats.imagedisk_bytes_read.load(Ordering::Relaxed), 1024);
+        assert_eq!(stats.gamedisk_bytes_read.load(Ordering::Relaxed), 2048);
+        assert_eq!(stats.imagedisk_bytes_written.load(Ordering::Relaxed), 4096);
+        assert_eq!(stats.gamedisk_bytes_written.load(Ordering::Relaxed), 8192);
+    }
 
     #[test]
     fn test_record_session_start_and_end_lifecycle() {

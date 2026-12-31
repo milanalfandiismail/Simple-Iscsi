@@ -822,14 +822,14 @@ mod tests {
         let initial_len = std::fs::metadata(&child_path).unwrap().len();
         let child_file = std::fs::OpenOptions::new().read(true).write(true).open(&child_path).unwrap();
         let mut child = VhdBackend::open(child_file).unwrap();
-        assert_eq!(child.vhd_block_size, 128 * 1024);
+        assert_eq!(child.vhd_block_size, 64 * 1024);
         let parent_file = File::open(&parent_path).unwrap();
         let parent = VhdBackend::open(parent_file).unwrap();
         let parent_opt = Some(parent);
         child.diff_write_blocks(&parent_opt, 0, 512, &[0xAAu8; 512]).unwrap();
         child.diff_write_blocks(&parent_opt, 600, 512, &[0xBBu8; 512]).unwrap();
         let delta = std::fs::metadata(&child_path).unwrap().len() - initial_len;
-        assert_eq!(delta, 2 * (512 + 128 * 1024), "child must allocate only 128KB blocks, not 2MB");
+        assert_eq!(delta, 2 * (512 + 64 * 1024), "child must allocate only 64KB blocks, not 2MB");
         let mut buf = vec![0u8; 512];
         child.diff_read_blocks(&parent_opt, 0, 512, &mut buf).unwrap();
         assert_eq!(buf, vec![0xAAu8; 512]);

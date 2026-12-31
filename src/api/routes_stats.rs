@@ -51,6 +51,10 @@ pub fn get_stats_payload(config: &SharedConfig, stats: &Arc<ServerStats>) -> ser
         "cache_misses": stats.cache_misses.load(std::sync::atomic::Ordering::Relaxed),
         "bytes_read": stats.bytes_read.load(std::sync::atomic::Ordering::Relaxed),
         "bytes_written": stats.bytes_written.load(std::sync::atomic::Ordering::Relaxed),
+        "imagedisk_bytes_read": stats.imagedisk_bytes_read.load(std::sync::atomic::Ordering::Relaxed),
+        "imagedisk_bytes_written": stats.imagedisk_bytes_written.load(std::sync::atomic::Ordering::Relaxed),
+        "gamedisk_bytes_read": stats.gamedisk_bytes_read.load(std::sync::atomic::Ordering::Relaxed),
+        "gamedisk_bytes_written": stats.gamedisk_bytes_written.load(std::sync::atomic::Ordering::Relaxed),
         "clients": client_list,
         "services": {
             "iscsi": { "enabled": true, "port": iscsi_port },

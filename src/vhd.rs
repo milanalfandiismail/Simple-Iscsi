@@ -141,7 +141,8 @@ impl VhdBackend {
 
         let mut bat = Vec::with_capacity(max_table_entries as usize);
         for chunk in bat_bytes.chunks_exact(4) {
-            bat.push(u32::from_be_bytes(chunk.try_into().unwrap()));
+            let value = u32::from_be_bytes(chunk.try_into().unwrap());
+            bat.push(if value == 0 { 0xFFFFFFFF } else { value });
         }
 
         Ok(VhdBackend {
@@ -184,7 +185,7 @@ impl VhdBackend {
 
         let parent = VhdBackend::open(parent_file)?;
 
-        let child_block_size = parent.vhd_block_size.min(128 * 1024);
+        let child_block_size = parent.vhd_block_size.min(64 * 1024);
         let max_table_entries = ((parent.current_size + child_block_size as u64 - 1) / child_block_size as u64) as u32;
         let table_offset: u64 = 1536;
         let bat_size = max_table_entries as u64 * 4;
@@ -293,16 +294,10 @@ impl VhdBackend {
         // Write header
         child_file.write_all(&header)?;
 
-        // Write zero BAT (all 0xFFFFFFFF = read from parent)
-        let zero_bat = vec![0xFFu8; bat_size as usize];
-        child_file.write_all(&zero_bat)?;
+        // Sparse BAT: leave the BAT area as a hole (zero means unallocated).
+        child_file.seek(SeekFrom::Start(data_start))?;
 
         // Write parent path after table (for parent locator)
-        if data_start > child_file.seek(SeekFrom::Current(0))? {
-            let diff = data_start - child_file.seek(SeekFrom::Current(0))?;
-            let padding = vec![0u8; diff as usize];
-            child_file.write_all(&padding)?;
-        }
         child_file.write_all(parent_path_bytes)?;
 
         // Pad to 512-byte boundary before footer — EOF MUST be sector-aligned
@@ -373,12 +368,9 @@ impl VhdBackend {
         use std::io::Write;
         file.write_all(&footer)?;
         file.write_all(&header)?;
-        file.write_all(&vec![0xFFu8; bat_size as usize])?;
 
-        let pos = file.seek(SeekFrom::Current(0))?;
-        if data_start > pos {
-            file.write_all(&vec![0u8; (data_start - pos) as usize])?;
-        }
+        // Sparse BAT: leave the BAT area as a hole (zero means unallocated).
+        file.seek(SeekFrom::Start(data_start))?;
         file.write_all(&footer)?;
         file.sync_all()?;
         Ok(())
@@ -520,17 +512,17 @@ impl VhdBackend {
                 }
                 let bytes = std::cmp::min(buf.len() - buf_offset, (vhd_block_size as usize) - offset_in_vhd_block);
                 let mut bitmap = vec![0u8; bitmap_size];
-                let bat_val = if self.bat[vhd_block_idx] == 0xFFFFFFFF {
+                let (bat_val, is_new) = if self.bat[vhd_block_idx] == 0xFFFFFFFF {
                     let eof = self.file.metadata()?.len();
                     let new_bat = (eof / 512) as u32;
                     self.bat[vhd_block_idx] = new_bat;
                     file_write_all_at(&self.file, self.table_offset + (vhd_block_idx as u64) * 4, &new_bat.to_be_bytes())?;
                     self.file.set_len(eof + bitmap_size as u64 + vhd_block_size)?;
-                    new_bat
+                    (new_bat, true)
                 } else {
                     let existing = self.bat[vhd_block_idx];
                     file_read_exact_at(&self.file, existing as u64 * 512, &mut bitmap)?;
-                    existing
+                    (existing, false)
                 };
 
                 let sec_start = offset_in_vhd_block / 512;
@@ -542,7 +534,7 @@ impl VhdBackend {
                 }
                 file_write_all_at(&self.file, bat_val as u64 * 512, &bitmap)?;
                 let physical_offset = (bat_val as u64) * 512 + bitmap_size as u64 + offset_in_vhd_block as u64;
-                file_write_all_at(&self.file, physical_offset, &buf[buf_offset..buf_offset + bytes])?;
+                write_vhd_chunk(&self.file, physical_offset, &buf[buf_offset..buf_offset + bytes], is_new)?;
                 buf_offset += bytes;
                 current_byte_offset += bytes as u64;
             }
@@ -631,16 +623,16 @@ impl VhdBackend {
 
             let bat_val = *self.bat.get(block_idx as usize).unwrap_or(&0xFFFFFFFF);
             let mut bitmap = vec![0u8; bm_len];
-            let bat_val = if bat_val == 0xFFFFFFFF {
+            let (bat_val, is_new) = if bat_val == 0xFFFFFFFF {
                 let eof = self.file.metadata()?.len();
                 let new_bat = (eof / 512) as u32;
                 self.bat[block_idx as usize] = new_bat;
                 file_write_all_at(&self.file, self.table_offset + block_idx * 4, &new_bat.to_be_bytes())?;
                 self.file.set_len(eof + self.sector_bitmap_size as u64 + vhd_block_size)?;
-                new_bat
+                (new_bat, true)
             } else {
                 file_read_exact_at(&self.file, bat_val as u64 * 512, &mut bitmap)?;
-                bat_val
+                (bat_val, false)
             };
 
             let sec_start = (offset_in / 512) as usize;
@@ -650,7 +642,7 @@ impl VhdBackend {
             }
             file_write_all_at(&self.file, bat_val as u64 * 512, &bitmap)?;
             let phys = bat_val as u64 * 512 + self.sector_bitmap_size as u64 + offset_in;
-            file_write_all_at(&self.file, phys, &buf[buf_offset..buf_offset + bytes])?;
+            write_vhd_chunk(&self.file, phys, &buf[buf_offset..buf_offset + bytes], is_new)?;
 
             buf_offset += bytes;
             current_byte_offset += bytes as u64;
@@ -749,12 +741,24 @@ impl VhdBackend {
                     file_write_all_at(&self.file, bat_val as u64 * 512, &bitmap)?;
                 }
                 let physical_offset = (bat_val as u64) * 512 + bitmap_size as u64 + offset_in_vhd_block as u64;
-                file_write_all_at(&self.file, physical_offset, &buf[buf_offset..buf_offset + bytes])?;
+                write_vhd_chunk(&self.file, physical_offset, &buf[buf_offset..buf_offset + bytes], false)?;
                 buf_offset += bytes;
                 current_byte_offset += bytes as u64;
             }
             Ok(())
         }
+}
+
+fn write_vhd_chunk(file: &File, offset: u64, data: &[u8], is_new: bool) -> io::Result<()> {
+    if data.iter().all(|&b| b == 0) {
+        if !is_new && crate::fs_utils::zero_range(file, offset, data.len() as u64).is_err() {
+            let zeros = vec![0u8; data.len()];
+            file_write_all_at(file, offset, &zeros)?;
+        }
+        Ok(())
+    } else {
+        file_write_all_at(file, offset, data)
+    }
 }
 
 #[cfg(test)]
@@ -938,6 +942,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("sparse_dyn_{}.vhd", uuid::Uuid::new_v4()));
         let path_str = path.to_str().unwrap();
         VhdBackend::create_dynamic(path_str, 8 * 1024 * 1024, 128 * 1024).unwrap();
+        assert_eq!(vhd_bat_first_entry(path_str), 0);
         let f = std::fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
         let mut vhd = VhdBackend::open(f).unwrap();
         vhd.write_overlay_blocks(0, 512, &vec![0xCDu8; 512]).unwrap();
@@ -945,6 +950,7 @@ mod tests {
         let allocated = crate::fs_utils::allocated_size(&path).unwrap();
         let logical = std::fs::metadata(&path).unwrap().len();
         assert!(allocated < 128 * 1024, "allocated={}", allocated);
+        assert_ne!(vhd_bat_first_entry(path_str), 0);
         assert!(logical >= 128 * 1024, "logical={}", logical);
         let _ = std::fs::remove_file(&path);
     }
@@ -962,6 +968,96 @@ mod tests {
         drop(vhd);
         let allocated = crate::fs_utils::allocated_size(&child).unwrap();
         assert!(allocated < 128 * 1024, "allocated={}", allocated);
+        let _ = std::fs::remove_file(parent);
+        let _ = std::fs::remove_file(child);
+    }
+
+    fn vhd_bat_first_entry(path: &str) -> u32 {
+        use std::os::windows::fs::FileExt;
+        let f = File::open(path).unwrap();
+        let mut b = [0u8; 4];
+        f.seek_read(&mut b, 1536).unwrap();
+        u32::from_be_bytes(b)
+    }
+
+    #[test]
+    fn test_sparse_bat_zero_is_unallocated() {
+        let path = std::env::temp_dir().join(format!("sparse_zero_bat_{}.vhd", uuid::Uuid::new_v4()));
+        let path_str = path.to_str().unwrap();
+        VhdBackend::create_dynamic(path_str, 8 * 1024 * 1024, 128 * 1024).unwrap();
+        assert_eq!(vhd_bat_first_entry(path_str), 0);
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        let vhd = VhdBackend::open(f).unwrap();
+        assert_eq!(vhd.bat[0], 0xFFFFFFFF);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_diff_zero_overwrite_parent_returns_zero() {
+        let dir = std::env::temp_dir();
+        let parent_path = dir.join(format!("zero_parent_{}.vhd", uuid::Uuid::new_v4()));
+        let child_path = dir.join(format!("zero_child_{}.vhd", uuid::Uuid::new_v4()));
+        VhdBackend::create_dynamic(parent_path.to_str().unwrap(), 8 * 1024 * 1024, 64 * 1024).unwrap();
+        {
+            let f = std::fs::OpenOptions::new().read(true).write(true).open(&parent_path).unwrap();
+            let mut parent = VhdBackend::open(f).unwrap();
+            parent.write_overlay_blocks(0, 512, &vec![0x11u8; 512]).unwrap();
+            parent.file.sync_all().unwrap();
+        }
+        VhdBackend::create_differencing(parent_path.to_str().unwrap(), child_path.to_str().unwrap()).unwrap();
+        let pf = File::open(&parent_path).unwrap();
+        let parent_opt = Some(VhdBackend::open(pf).unwrap());
+        let cf = std::fs::OpenOptions::new().read(true).write(true).open(&child_path).unwrap();
+        let mut child = VhdBackend::open(cf).unwrap();
+        let mut buf = vec![0u8; 512];
+        child.diff_write_blocks(&parent_opt, 0, 512, &vec![0xAAu8; 512]).unwrap();
+        child.diff_read_blocks(&parent_opt, 0, 512, &mut buf).unwrap();
+        assert_eq!(buf[0], 0xAA);
+        child.diff_write_blocks(&parent_opt, 0, 512, &vec![0u8; 512]).unwrap();
+        child.diff_read_blocks(&parent_opt, 0, 512, &mut buf).unwrap();
+        assert!(buf.iter().all(|&b| b == 0), "zero overwrite must not fall back to parent");
+        let _ = std::fs::remove_file(&parent_path);
+        let _ = std::fs::remove_file(&child_path);
+    }
+
+    #[test]
+    fn test_overlay_zero_overwrite_and_sparse_new_block() {
+        let dir = std::env::temp_dir();
+        let path = dir.join(format!("zero_overlay_{}.vhd", uuid::Uuid::new_v4()));
+        let raw = vec![0x11u8; 4 * 1024 * 1024];
+        VhdBackend::create_dynamic(path.to_str().unwrap(), 4 * 1024 * 1024, 2 * 1024 * 1024).unwrap();
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(&path).unwrap();
+        let mut vhd = VhdBackend::open(f).unwrap();
+        let mut buf = vec![0u8; 512];
+        let read_raw = |lba: u64, slice: &mut [u8]| {
+            let off = (lba * 512) as usize;
+            slice.copy_from_slice(&raw[off..off + slice.len()]);
+            Ok(())
+        };
+        vhd.write_overlay_blocks(0, 512, &vec![0xAAu8; 512]).unwrap();
+        vhd.write_overlay_blocks(0, 512, &vec![0u8; 512]).unwrap();
+        vhd.read_overlay_blocks(0, 512, &mut buf, read_raw.clone()).unwrap();
+        assert!(buf.iter().all(|&b| b == 0), "zero overwrite must not read raw base");
+        let before = crate::fs_utils::allocated_size(&path).unwrap();
+        vhd.write_overlay_blocks(4096, 512, &vec![0u8; 512]).unwrap();
+        vhd.read_overlay_blocks(4096, 512, &mut buf, read_raw).unwrap();
+        assert!(buf.iter().all(|&b| b == 0));
+        let after = crate::fs_utils::allocated_size(&path).unwrap();
+        assert!(after < 256 * 1024, "zero new block allocated too much: before={} after={}", before, after);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_sparse_bat_differencing_zero_is_unallocated() {
+        let dir = std::env::temp_dir();
+        let parent = dir.join(format!("sparse_zero_parent_{}.vhd", uuid::Uuid::new_v4()));
+        let child = dir.join(format!("sparse_zero_child_{}.vhd", uuid::Uuid::new_v4()));
+        VhdBackend::create_dynamic(parent.to_str().unwrap(), 8 * 1024 * 1024, 2 * 1024 * 1024).unwrap();
+        VhdBackend::create_differencing(parent.to_str().unwrap(), child.to_str().unwrap()).unwrap();
+        assert_eq!(vhd_bat_first_entry(child.to_str().unwrap()), 0);
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(&child).unwrap();
+        let vhd = VhdBackend::open(f).unwrap();
+        assert_eq!(vhd.bat[0], 0xFFFFFFFF);
         let _ = std::fs::remove_file(parent);
         let _ = std::fs::remove_file(child);
     }

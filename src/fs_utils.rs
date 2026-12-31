@@ -48,6 +48,61 @@ pub fn mark_sparse(_file: &File) -> io::Result<()> {
 }
 
 #[cfg(windows)]
+pub fn zero_range(file: &File, offset: u64, len: u64) -> io::Result<()> {
+    use std::os::windows::io::AsRawHandle;
+
+    #[repr(C)]
+    struct FileZeroDataInformation {
+        file_offset: i64,
+        beyond_final_zero: i64,
+    }
+
+    extern "system" {
+        fn DeviceIoControl(
+            h_device: *mut std::ffi::c_void,
+            io_control_code: u32,
+            in_buffer: *mut std::ffi::c_void,
+            in_buffer_size: u32,
+            out_buffer: *mut std::ffi::c_void,
+            out_buffer_size: u32,
+            bytes_returned: *mut u32,
+            overlapped: *mut std::ffi::c_void,
+        ) -> i32;
+    }
+
+    if len == 0 {
+        return Ok(());
+    }
+    let info = FileZeroDataInformation {
+        file_offset: offset as i64,
+        beyond_final_zero: (offset.saturating_add(len)) as i64,
+    };
+    let mut returned = 0u32;
+    let ok = unsafe {
+        DeviceIoControl(
+            file.as_raw_handle() as *mut std::ffi::c_void,
+            0x0009_80C8,
+            &info as *const _ as *mut std::ffi::c_void,
+            std::mem::size_of::<FileZeroDataInformation>() as u32,
+            std::ptr::null_mut(),
+            0,
+            &mut returned,
+            std::ptr::null_mut(),
+        )
+    };
+    if ok == 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn zero_range(_file: &File, _offset: u64, _len: u64) -> io::Result<()> {
+    Ok(())
+}
+
+#[cfg(windows)]
 pub fn allocated_size(path: &Path) -> io::Result<u64> {
     use std::os::windows::ffi::OsStrExt;
 

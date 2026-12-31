@@ -185,12 +185,19 @@ async function loadInitialData() {
     } catch (err) {
         console.error('checkInitialMergeStatus error:', err);
     }
+
+    try {
+        await loadWritebackFiles();
+    } catch (err) {
+        console.error('loadWritebackFiles error:', err);
+    }
 }
 
 function initAutoSyncIntervals() {
     setInterval(() => {
         if (activeTab === 'disk-mgmt') {
             loadDiskPartitions();
+            loadWritebackFiles();
         }
     }, 2000);
     const levelEl = document.getElementById('logs-level');
@@ -342,6 +349,24 @@ function onClientCacheToggle() {
     const size = document.getElementById('client-cache-size-mb');
     size.disabled = !enabled;
     if (!enabled) size.value = '0';
+}
+
+async function loadWritebackFiles() {
+    const data = await apiGet('/api/writeback/files');
+    const tbody = document.getElementById('writeback-files-tbody');
+    if (!tbody || !Array.isArray(data)) return;
+    let totalPhysical = 0;
+    const rows = data.map(file => {
+        const physical = Number(file.size || 0);
+        totalPhysical += physical;
+        return '<tr>'
+            + '<td class="py-2 px-3 font-mono text-zinc-800 dark:text-zinc-200 break-all">' + escapeHtml(file.name || '-') + '</td>'
+            + '<td class="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300 whitespace-nowrap">' + formatBytes(physical) + '</td>'
+            + '</tr>';
+    });
+    tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Tidak ada file writeback</td></tr>';
+    const physEl = document.getElementById('wb-files-physical');
+    if (physEl) physEl.textContent = formatBytes(totalPhysical);
 }
 
 function formatBytes(bytes) {
@@ -533,6 +558,15 @@ function handleStatsData(data) {
     // 2. Active Connections Counter
     const connsEl = document.getElementById('stat-conns');
     if (connsEl) connsEl.textContent = data.active_sessions || 0;
+
+    const idWriteEl = document.getElementById('stat-id-write');
+    if (idWriteEl) idWriteEl.textContent = formatBytes(data.imagedisk_bytes_written || 0);
+    const idReadEl = document.getElementById('stat-id-read');
+    if (idReadEl) idReadEl.textContent = formatBytes(data.imagedisk_bytes_read || 0);
+    const gdWriteEl = document.getElementById('stat-gd-write');
+    if (gdWriteEl) gdWriteEl.textContent = formatBytes(data.gamedisk_bytes_written || 0);
+    const gdReadEl = document.getElementById('stat-gd-read');
+    if (gdReadEl) gdReadEl.textContent = formatBytes(data.gamedisk_bytes_read || 0);
 
     // Track sessions map
     activeSessionsMap.clear();
