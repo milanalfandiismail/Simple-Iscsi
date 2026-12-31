@@ -3,6 +3,7 @@
 mod cli;
 mod backend;
 mod writeback_gamedisk;
+mod writeback_alloc;
 mod writeback_imagedisk;
 mod writeback_cleanup;
 mod writeback_lifecycle;

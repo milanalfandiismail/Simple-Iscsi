@@ -23,13 +23,12 @@ fn safe_name(value: &str) -> String {
         .collect()
 }
 
-pub fn pick_writeback_dir(writeback_dirs: &[String], client_ip: &str) -> io::Result<PathBuf> {
-    if writeback_dirs.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "writeback_dirs kosong"));
+pub fn pick_writeback_dir(writeback_dirs: &[String], client_ip: &str, target_name: &str) -> io::Result<PathBuf> {
+    let filename = gamedisk_vhd_filename(client_ip, target_name);
+    match crate::writeback_alloc::pick_gamedisk_dir(writeback_dirs, &filename) {
+        Some(dir) => Ok(PathBuf::from(dir)),
+        None => Err(io::Error::new(io::ErrorKind::NotFound, "writeback_dirs kosong")),
     }
-    let last = client_ip.rsplit('.').next().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
-    let idx = last % writeback_dirs.len();
-    Ok(PathBuf::from(&writeback_dirs[idx]))
 }
 
 pub fn gamedisk_vhd_filename(client_ip: &str, target_name: &str) -> String {
@@ -51,7 +50,7 @@ impl GameDiskWriteback {
         _is_super: bool,
         _max_write_speed_mbps: u64,
     ) -> io::Result<Self> {
-        let dir = pick_writeback_dir(writeback_dirs, client_ip)?;
+        let dir = pick_writeback_dir(writeback_dirs, client_ip, target_name)?;
         fs::create_dir_all(&dir)?;
         let file_path = dir.join(gamedisk_vhd_filename(client_ip, target_name));
         if !file_path.exists() {

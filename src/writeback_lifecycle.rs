@@ -67,10 +67,19 @@ impl WritebackLifecycle {
             let entries = match std::fs::read_dir(dir) {
                 Ok(e) => e,
                 Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                Err(e) => return Err(io::Error::new(e.kind(), format!("{}: {}", dir, e))),
+                Err(e) => {
+                    warn!("Gagal membaca writeback dir {}: {}", dir, e);
+                    continue;
+                }
             };
             for entry in entries {
-                let entry = entry?;
+                let entry = match entry {
+                    Ok(e) => e,
+                    Err(e) => {
+                        warn!("Gagal membaca entry writeback di {}: {}", dir, e);
+                        continue;
+                    }
+                };
                 let name = entry.file_name().to_string_lossy().to_string();
                 let lower = name.to_ascii_lowercase();
                 if !name.starts_with(&prefix) || !lower.ends_with(".vhd") || is_super_vhd_path(&name) {
@@ -81,7 +90,7 @@ impl WritebackLifecycle {
                     Ok(()) => removed.push(path.to_string_lossy().to_string()),
                     Err(e) if e.kind() == io::ErrorKind::NotFound => {}
                     Err(e) => {
-                        return Err(io::Error::new(e.kind(), format!("{}: {}", path.display(), e)))
+                        warn!("Gagal hapus writeback {} saat fresh boot {}: {}", path.display(), client_ip, e);
                     }
                 }
             }

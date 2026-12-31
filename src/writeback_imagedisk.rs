@@ -17,14 +17,14 @@ fn safe_name(value: &str) -> String {
     value.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' }).collect()
 }
 
-fn choose_dir(config: &Config, client_ip: &str) -> String {
+fn choose_dir(config: &Config, client_ip: &str, target_suffix: &str) -> String {
     let dirs = &config.writeback.writeback_dirs;
     if dirs.is_empty() {
         let d = config.windows.as_ref().map(|w| w.vhd_dir.clone()).unwrap_or_default();
         return if d.trim().is_empty() { std::env::temp_dir().to_string_lossy().to_string() } else { d };
     }
-    let last = client_ip.rsplit('.').next().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
-    dirs[last % dirs.len()].clone()
+    let filename = format!("{}-{}.vhd", safe_name(client_ip), safe_name(target_suffix));
+    crate::writeback_alloc::pick_image_dir(dirs, &filename).unwrap_or_else(|| dirs[0].clone())
 }
 
 fn footer_info(path: &str) -> Result<(u32, u64), std::io::Error> {
@@ -78,7 +78,7 @@ pub fn init_child_vhd(config: &Config, client_ip: &str, target_suffix: &str, is_
         info!("Super VHD siap: {}", super_path);
         return Ok(ChildVhdResult { backend: Arc::new(backend), writeback_path: Some(super_path) });
     }
-    let dir = choose_dir(config, client_ip);
+    let dir = choose_dir(config, client_ip, target_suffix);
     std::fs::create_dir_all(&dir)?;
     let child_path = Path::new(&dir).join(format!("{}-{}.vhd", safe_name(client_ip), safe_name(target_suffix)));
     let child_str = child_path.to_string_lossy().to_string();
