@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "build:css": "npx @tailwindcss/cli -i ./assets/ui/input.css -o ./assets/ui/tailwind.css --minify",
-    "watch:css": "npx @tailwindcss/cli -i ./assets/ui/input.css -o ./assets/ui/tailwind.css --watch"
+    "watch:css": "npx @tailwindcss/cli -i ./assets/ui/input.css -o ./assets/ui/tailwind.css --watch",
+    "build:html": "node scripts/build-html.js",
+    "build:ui": "npm run build:html && npm run build:css"
   },
   "repository": {
     "type": "git",

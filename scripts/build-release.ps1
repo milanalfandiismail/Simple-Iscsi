@@ -5,8 +5,8 @@ $root = Split-Path -Parent $PSScriptRoot
 
 Push-Location $root
 try {
-    npm run build:css
-    if ($LASTEXITCODE -ne 0) { throw "npm run build:css gagal" }
+    npm run build:ui
+    if ($LASTEXITCODE -ne 0) { throw "npm run build:ui gagal" }
 
     cargo build --release
     if ($LASTEXITCODE -ne 0) { throw "cargo build --release gagal" }
