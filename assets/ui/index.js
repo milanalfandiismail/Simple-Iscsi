@@ -1458,10 +1458,10 @@ function renderVhdTable() {
                 <div class="text-[10px] text-zinc-400 dark:text-zinc-500 mt-0.5">Auto Snapshot Ready</div>
             </td>
             <td class="py-2.5 px-2.5 sm:py-3 sm:px-3.5 text-right">
-                <div class="inline-flex items-center gap-1.5 justify-end">
-                    <button class="btn-secondary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[12px] font-medium cursor-pointer" onclick="openVhdCrudModal('${safeKey}')">Edit</button>
-                    <button class="btn-primary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="showVhdSnapshots('${safeKey}')">Snapshots</button>
-                    <button class="btn-danger px-2 py-1 text-[12px] font-medium cursor-pointer" onclick="deleteVhdMapping('${safeKey}')">Hapus</button>
+                <div class="inline-flex items-center gap-1.5 justify-end flex-nowrap">
+                    <button class="btn-secondary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal('${safeKey}')">Edit</button>
+                    <button class="btn-primary inline-flex items-center justify-center px-2 sm:px-2.5 py-1 text-[12px] font-medium shadow-2xs shrink-0 whitespace-nowrap cursor-pointer" onclick="showVhdSnapshots('${safeKey}')">Snapshots</button>
+                    <button class="btn-danger px-2 py-1 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="deleteVhdMapping('${safeKey}')">Hapus</button>
                 </div>
             </td>
         `;
