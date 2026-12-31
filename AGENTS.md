@@ -267,3 +267,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 - `src/cache/image/` (`cache`, `tests`); `src/stats/` (`recording`, `logging`, `tests`); `src/fs_utils/tests.rs`.
 - `src/scsi_gamedisk/` (`commands`, `tests`), `src/scsi_imagedisk/` (`inquiry` + dispatcher/test di root).
 - Semua file Rust backend <=200 baris; 91 test PASS.
+
+## Peta Modul Frontend (Refactor <=200 Baris)
+- Sumber: `assets/ui/partials/*.html` (12 partial, dirender oleh `scripts/build-html.js` menjadi `assets/ui/index.html`), `assets/ui/js/*.js` (24 classic script berurutan), `assets/ui/input.css` + `assets/ui/css/{utilities,theme,dark,responsive}.css`.
+- Build UI: `npm run build:html` (partial → `index.html`), `npm run build:css` (Tailwind → `tailwind.css`), `npm run build:ui` (keduanya); `scripts/build-release.ps1` memanggil `npm run build:ui`.
+- Artefak generated `assets/ui/index.html` dan `assets/ui/tailwind.css` dikecualikan dari batas 200 baris. Semua sumber frontend <=200 baris.
+- Verifikasi frontend: `node --check assets/ui/js/*.js`, `npm run build:ui`, Blood Browser eval tab/modal tanpa console error, dan screenshot desktop 1440x1000 + mobile 390x844 light/dark.
