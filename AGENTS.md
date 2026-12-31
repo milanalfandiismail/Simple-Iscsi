@@ -256,3 +256,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ## RENCANA REFACTOR 200 BARIS
 - Backend (25 file Rust >200 baris): `docs/superpowers/plans/2026-12-31-backend-200-line-refactor.md` (15 task, mechanical extraction per subsistem, tanpa ubah perilaku).
 - Frontend (`assets/ui/index.js` 3049, `index.html` 1087, `input.css` 490): `docs/superpowers/plans/2026-12-31-frontend-200-line-refactor.md` (9 task; CSS dipecah via `@import`, HTML partial + `scripts/build-html.js`, JS classic script berurutan; artefak generated `index.html`/`tailwind.css` dikecualikan dari batas 200).
+- Verifikasi kedua plan wajib memakai **Blood Browser** (`C:\Users\lannnn\AppData\Local\Programs\Blood Browser\blood-browser.exe`): screenshot semua tab/modal, desktop `1440x1000` + mobile `390x844`, light/dark, cek console/request error dan tampilan masuk akal.
