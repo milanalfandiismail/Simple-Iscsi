@@ -36,6 +36,7 @@ pub(super) async fn handle(
             match service.as_str() {
                 "dhcp" => sm.restart_dhcp().await,
                 "tftp" => sm.restart_tftp().await,
+                "ccboot_cmd" => sm.restart_ccboot_cmd().await,
                 "iscsi" => sm.restart_iscsi().await,
                 _ => sm.restart_all().await,
             }
@@ -54,6 +55,7 @@ pub(super) async fn handle(
             match service.as_str() {
                 "dhcp" => sm.stop_dhcp().await,
                 "tftp" => sm.stop_tftp().await,
+                "ccboot_cmd" => sm.stop_ccboot_cmd().await,
                 "iscsi" => sm.stop_iscsi().await,
                 _ => sm.stop_all().await,
             }
@@ -72,6 +74,7 @@ pub(super) async fn handle(
             match service.as_str() {
                 "dhcp" => sm.start_dhcp().await,
                 "tftp" => sm.start_tftp().await,
+                "ccboot_cmd" => sm.start_ccboot_cmd().await,
                 "iscsi" => sm.start_iscsi().await,
                 _ => sm.start_all().await,
             }

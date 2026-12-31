@@ -94,6 +94,7 @@ pub async fn start_api_server(
 
 mod parse;
 mod routes_services;
+mod routes_config;
 mod routes_api;
 mod routes_assets;
 
@@ -108,6 +109,9 @@ async fn handle_request(
         Err(resp) => return resp,
     };
     if let Some(resp) = routes_services::handle(method, path, &query_params, &body, config, stats, service_manager).await {
+        return resp;
+    }
+    if let Some(resp) = routes_config::handle(method, path, &query_params, &body, config, service_manager).await {
         return resp;
     }
     if let Some(resp) = routes_api::handle(method, path, &query_params, &body, config, stats) {

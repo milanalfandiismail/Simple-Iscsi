@@ -9,75 +9,12 @@ pub(super) fn handle(
     stats: &Arc<ServerStats>,
 ) -> Option<String> {
     let resp = match (method, path) {
-        ("GET", "/api/config") => {
-            match fs::read_to_string("config.toml") {
-                Ok(content) => build_response(200, "OK", "text/plain", &content),
-                Err(e) => build_response(500, "Internal Server Error", "text/plain", &e.to_string()),
-            }
-        }
-
-        ("POST", "/api/config") => {
-            if let Err(e) = fs::write("config.toml", &body) {
-                build_response(500, "Internal Server Error", "text/plain", &e.to_string())
-            } else {
-                build_response(200, "OK", "text/plain", "Config saved successfully")
-            }
-        }
-
         ("GET", "/api/clients") => {
             crate::api::routes_client::get_clients()
         }
 
         ("POST", "/api/clients") => {
             crate::api::routes_client::post_clients(&body)
-        }
-
-        ("GET", "/api/config/json") => {
-            match crate::config::load_config("config.toml") {
-                Ok(cfg) => {
-                    match serde_json::to_string(&cfg) {
-                        Ok(json_str) => build_response(200, "OK", "application/json", &json_str),
-                        Err(e) => build_response(500, "Internal Server Error", "text/plain", &e.to_string()),
-                    }
-                }
-                Err(e) => build_response(500, "Internal Server Error", "text/plain", &e.to_string()),
-            }
-        }
-
-        ("POST", "/api/config/json") => {
-            debug!("Menerima request config ({} bytes)", body.len());
-            match serde_json::from_str::<crate::config::Config>(&body) {
-                Ok(cfg) => {
-                    debug!(
-                        "Config valid: {} gamedisk, {} writeback dir, dhcp={}",
-                        cfg.gamedisk.len(),
-                        cfg.writeback.writeback_dirs.len(),
-                        cfg.dhcp.as_ref().map(|d| d.enabled).unwrap_or(false)
-                    );
-                    match toml::to_string(&cfg) {
-                        Ok(toml_str) => {
-                            debug!("Config TOML serialized ({} bytes)", toml_str.len());
-                            if let Err(e) = fs::write("config.toml", &toml_str) {
-                                error!("Gagal menulis file config.toml: {}", e);
-                                build_response(500, "Internal Server Error", "text/plain", &e.to_string())
-                            } else {
-                                // Watcher yang menerapkan reload agar perubahan DHCP/TFTP terdeteksi
-                                // (jika shared_config diperbarui di sini, watcher melihat old==new).
-                                info!("Config.toml diperbarui. Watcher akan menerapkan reload otomatis tanpa restart iSCSI.");
-                                build_response(200, "OK", "text/plain", "Config saved. Reload otomatis diterapkan tanpa restart aplikasi/iSCSI.")
-                            }
-                        }
-                        Err(e) => {
-                            error!("Gagal serialisasi TOML: {}", e);
-                            build_response(500, "Internal Server Error", "text/plain", &e.to_string())
-                        }
-                    }
-                }
-                Err(e) => {
-                    error!("Gagal parsing JSON body: {}", e);
-                    build_response(400, "Bad Request", "text/plain", &format!("Invalid JSON: {}", e))
-                }
-            }
         }
 
         ("GET", "/api/clients/json") => {
