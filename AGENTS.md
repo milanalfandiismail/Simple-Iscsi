@@ -257,3 +257,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 - Backend (25 file Rust >200 baris): `docs/superpowers/plans/2026-12-31-backend-200-line-refactor.md` (15 task, mechanical extraction per subsistem, tanpa ubah perilaku).
 - Frontend (`assets/ui/index.js` 3049, `index.html` 1087, `input.css` 490): `docs/superpowers/plans/2026-12-31-frontend-200-line-refactor.md` (9 task; CSS dipecah via `@import`, HTML partial + `scripts/build-html.js`, JS classic script berurutan; artefak generated `index.html`/`tailwind.css` dikecualikan dari batas 200).
 - Verifikasi kedua plan wajib memakai **Blood Browser** (`C:\Users\lannnn\AppData\Local\Programs\Blood Browser\blood-browser.exe`): screenshot semua tab/modal, desktop `1440x1000` + mobile `390x844`, light/dark, cek console/request error dan tampilan masuk akal.
+
+## Peta Modul Backend (Refactor <=200 Baris)
+- `src/main.rs` entry minimal; `src/app.rs` alur startup/shutdown; `src/logging.rs` rotasi log + `src/logging_tests.rs`.
+- `src/session/` dipecah: `mod.rs`, `types.rs`, `context.rs`, `setup.rs`, `tasks.rs`, `reader.rs`, `pdu_io/`, `scsi_handler/`.
+- `src/api/routes_{client,disk,tftp,vhd}.rs` + subfolder per fitur (`superclient_*`, `writeback`, `folders`, `backups`).
+- `src/server_api/` = `parse`, `routes_services`, `routes_api`, `routes_assets`; `src/config_manager/`, `src/service_manager/`, `src/tray/` modular.
+- `src/netboot/tftp/` (`helpers`, `request`, `transfer`), `src/netboot/pxe_http/tests.rs`, `src/pxe_rename/` (`query`, `render`, `handlers`, `tests`).
+- `src/cache/image/` (`cache`, `tests`); `src/stats/` (`recording`, `logging`, `tests`); `src/fs_utils/tests.rs`.
+- `src/scsi_gamedisk/` (`commands`, `tests`), `src/scsi_imagedisk/` (`inquiry` + dispatcher/test di root).
+- Semua file Rust backend <=200 baris; 91 test PASS.
