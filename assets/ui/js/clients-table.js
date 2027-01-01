@@ -93,8 +93,7 @@ function renderClientsManagerTable() {
     Array.from(selectedClientMacs).forEach(m => { if (!macs.has(m)) selectedClientMacs.delete(m); });
 
     if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="18" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
-        renderClientsCompactCards(all);
+        tbody.innerHTML = '<tr><td colspan="15" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
         updateClientSelectionUI();
         return;
     }
@@ -111,7 +110,6 @@ function renderClientsManagerTable() {
         tbody.appendChild(row);
     });
     applyClientColumns();
-    renderClientsCompactCards(all);
     updateClientSelectionUI();
 }
 
