@@ -38,6 +38,7 @@ mod open;
 mod create_diff;
 mod create_diff_mountable;
 mod create_dynamic;
+mod create_dynamic_mountable;
 mod read;
 mod write;
 mod write_blocks;

@@ -54,7 +54,7 @@ async function createPersonalDiskTemplate() {
     if (exists && !confirm('Buat ulang template? VHD client lama tidak dihapus.')) return;
     const res = await apiPost('/api/personal-disks/template', { recreate: exists });
     if (res && res.status === 'ok') {
-        showToast(res.recreated ? 'Template Personal Disk dibuat ulang (NTFS GPT)' : (res.created ? 'Template Personal Disk dibuat (NTFS GPT)' : 'Template sudah tersedia'), 'success');
+        showToast(res.message || 'Template Personal Disk sedang dibuat...', 'success');
         await loadPersonalDiskStatus();
     } else {
         showToast((res && res.message) || 'Gagal membuat template', 'error');

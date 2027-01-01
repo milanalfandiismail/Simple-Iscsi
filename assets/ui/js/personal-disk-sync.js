@@ -21,15 +21,17 @@ function renderPersonalDiskStatus(data) {
     if (dirEl && !personalDiskDirDirty) dirEl.value = data.dir || '';
     const driveEl = document.getElementById('personal-disk-drive');
     if (driveEl) driveEl.textContent = data.client_drive_letter || '-';
+    const template = data.template || { running: false, error: null };
     const tplEl = document.getElementById('personal-disk-template-status');
-    if (tplEl) tplEl.textContent = data.template_exists ? 'Tersedia' : 'Belum dibuat';
+    if (tplEl) tplEl.textContent = template.running ? 'Sedang dibuat...' : (template.error ? 'Error: ' + template.error : (data.template_exists ? 'Tersedia' : 'Belum dibuat'));
     const sync = data.sync || { running: false, results: [] };
+    const busy = !!sync.running || !!template.running;
     const syncEl = document.getElementById('personal-disk-sync-status');
-    if (syncEl) syncEl.textContent = sync.running ? 'Sedang berjalan...' : 'Siap';
+    if (syncEl) syncEl.textContent = sync.running ? 'Sedang berjalan...' : (template.running ? 'Menunggu template...' : 'Siap');
     const syncBtn = document.getElementById('personal-disk-sync-btn');
-    if (syncBtn) syncBtn.disabled = !data.enabled || !!sync.running;
+    if (syncBtn) syncBtn.disabled = !data.enabled || busy;
     const tplBtn = document.getElementById('personal-disk-template-btn');
-    if (tplBtn) tplBtn.disabled = !data.enabled;
+    if (tplBtn) tplBtn.disabled = !data.enabled || busy;
     const resultMap = {};
     (sync.results || []).forEach(r => { resultMap[r.client_id] = r; });
     const body = document.getElementById('personal-disk-clients-body');
@@ -58,7 +60,7 @@ function renderPersonalDiskStatus(data) {
             </tr>`;
         }).join('') : '<tr><td colspan="6" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada client.</td></tr>';
     }
-    if (sync.running && activeTab === 'personal-disk') startPersonalDiskPolling();
+    if ((sync.running || template.running) && activeTab === 'personal-disk') startPersonalDiskPolling();
     else stopPersonalDiskPolling();
 }
 
@@ -77,7 +79,7 @@ function startPersonalDiskPolling() {
             return;
         }
         const data = await loadPersonalDiskStatus();
-        if (data && data.sync && !data.sync.running) stopPersonalDiskPolling();
+        if (data && data.sync && !data.sync.running && !(data.template && data.template.running)) stopPersonalDiskPolling();
     }, 1000);
 }
 

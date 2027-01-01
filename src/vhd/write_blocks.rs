@@ -55,6 +55,12 @@ impl VhdBackend {
                 current_byte_offset += chunk as u64;
             }
     
+            if !bat_updates.is_empty() {
+                let mut footer = [0u8; 512];
+                file_read_exact_at(&self.file, 0, &mut footer)?;
+                let eof = self.file.metadata()?.len();
+                file_write_all_at(&self.file, eof, &footer)?;
+            }
             Ok(())
         }
 

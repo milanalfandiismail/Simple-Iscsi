@@ -48,8 +48,7 @@ fn inject_membuat_junction_dan_remove_aman() {
     let marker = saved.join("keep.txt");
     std::fs::write(&marker, b"keep").unwrap();
     let manual = mount.join("manual_link");
-    let out = std::process::Command::new("cmd").args(["/C", "mklink", "/J", &manual.to_string_lossy(), &saved.to_string_lossy()]).output().unwrap();
-    assert!(out.status.success());
+    crate::personal_disk::junction::create_junction(&manual, &saved.to_string_lossy()).unwrap();
     remove_path_no_follow(&manual).unwrap();
     assert!(marker.exists());
     remove_path_no_follow(&link).unwrap();

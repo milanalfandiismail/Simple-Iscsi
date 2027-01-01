@@ -1,4 +1,4 @@
-use super::mount::{DiskpartMounter, VhdMounter};
+use super::mount::{NativeMounter, VhdMounter};
 use super::sync::{SyncResult, SyncSnapshot};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
@@ -14,6 +14,8 @@ struct State {
     active: HashMap<String, u32>,
     mounted: HashSet<String>,
     sync_running: bool,
+    template_running: bool,
+    template_error: Option<String>,
     sync_results: Vec<SyncResult>,
 }
 
@@ -22,6 +24,8 @@ pub struct PersonalDiskSnapshot {
     pub active: HashMap<String, u32>,
     pub mounted: HashSet<String>,
     pub sync_running: bool,
+    pub template_running: bool,
+    pub template_error: Option<String>,
 }
 
 pub struct PersonalDiskSessionGuard {
@@ -103,7 +107,7 @@ impl PersonalDiskManager {
 
     pub fn snapshot(&self) -> PersonalDiskSnapshot {
         let st = self.state.lock();
-        PersonalDiskSnapshot { active: st.active.clone(), mounted: st.mounted.clone(), sync_running: st.sync_running }
+        PersonalDiskSnapshot { active: st.active.clone(), mounted: st.mounted.clone(), sync_running: st.sync_running, template_running: st.template_running, template_error: st.template_error.clone() }
     }
 
     pub fn sync_snapshot(&self) -> SyncSnapshot {
@@ -111,10 +115,33 @@ impl PersonalDiskManager {
         SyncSnapshot { running: st.sync_running, results: st.sync_results.clone() }
     }
 
-    pub fn begin_sync(&self) -> Result<(), String> {
+    pub fn begin_template(&self) -> Result<(), String> {
         let mut st = self.state.lock();
+        if st.template_running {
+            return Err("Template Personal Disk sedang dibuat".into());
+        }
         if st.sync_running {
             return Err("Sync Personal Disk sedang berjalan".into());
+        }
+        st.template_running = true;
+        st.template_error = None;
+        Ok(())
+    }
+
+    pub fn finish_template(&self, result: Result<bool, String>) {
+        let mut st = self.state.lock();
+        st.template_running = false;
+        st.template_error = result.err();
+    }
+
+    pub fn template_running(&self) -> bool {
+        self.state.lock().template_running
+    }
+
+    pub fn begin_sync(&self) -> Result<(), String> {
+        let mut st = self.state.lock();
+        if st.sync_running || st.template_running {
+            return Err("Personal Disk sedang sibuk".into());
         }
         st.sync_running = true;
         Ok(())
@@ -129,7 +156,7 @@ impl PersonalDiskManager {
 
 pub fn global() -> Arc<PersonalDiskManager> {
     static GLOBAL: OnceLock<Arc<PersonalDiskManager>> = OnceLock::new();
-    Arc::clone(GLOBAL.get_or_init(|| PersonalDiskManager::with_mounter(Arc::new(DiskpartMounter))))
+    Arc::clone(GLOBAL.get_or_init(|| PersonalDiskManager::with_mounter(Arc::new(NativeMounter::new()))))
 }
 
 #[cfg(test)]
@@ -155,5 +182,19 @@ mod tests {
         }
         drop(g);
         assert!(m.mark_mounted("pc1").is_ok());
+    }
+    #[test]
+    fn template_state_dan_error() {
+        let m = PersonalDiskManager::with_mounter(Arc::new(DummyMounter));
+        assert!(m.begin_template().is_ok());
+        assert!(m.template_running());
+        assert!(m.begin_template().is_err());
+        assert!(m.begin_sync().is_err());
+        m.finish_template(Ok(true));
+        assert!(!m.template_running());
+        assert!(m.snapshot().template_error.is_none());
+        assert!(m.begin_template().is_ok());
+        m.finish_template(Err("gagal".into()));
+        assert_eq!(m.snapshot().template_error.as_deref(), Some("gagal"));
     }
 }

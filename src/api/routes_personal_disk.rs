@@ -5,7 +5,8 @@ use crate::config_manager::SharedConfig;
 use crate::server_api::build_response;
 use crate::personal_disk::manager::{self, PersonalDiskSnapshot};
 use crate::personal_disk::sync::{spawn_sync, SyncSnapshot};
-use crate::personal_disk::{client_config_id, client_vhd_path, ensure_template, template_vhd_path};
+use crate::personal_disk::template_job::spawn_template;
+use crate::personal_disk::{client_config_id, client_vhd_path, template_vhd_path};
 use std::collections::HashMap;
 
 mod picker;
@@ -52,6 +53,7 @@ pub fn build_list_json(
         "rules": rules,
         "clients": client_rows,
         "sync": { "running": sync.running, "results": sync.results },
+        "template": { "running": snapshot.template_running, "error": snapshot.template_error },
     }).to_string()
 }
 
@@ -72,17 +74,15 @@ pub fn handle(method: &str, path: &str, body: &str, config: &SharedConfig) -> Op
             let mgr = manager::global();
             let recreate = serde_json::from_str::<serde_json::Value>(body).ok().and_then(|v| v.get("recreate").and_then(|x| x.as_bool())).unwrap_or(false);
             let template = template_vhd_path(&pd);
-            if recreate && template.exists() {
-                if mgr.snapshot().sync_running {
-                    return Some(json_response(409, "Conflict", &json!({"status":"error","message":"Sync Personal Disk sedang berjalan"})));
-                }
-                if let Err(e) = std::fs::remove_file(&template) {
-                    return Some(json_response(500, "Internal Server Error", &json!({"status":"error","message":format!("gagal menghapus template lama: {}", e)})));
-                }
+            if mgr.snapshot().sync_running || mgr.template_running() {
+                return Some(json_response(409, "Conflict", &json!({"status":"error","message":"Personal Disk sedang sibuk"})));
             }
-            match ensure_template(&pd, mgr.mounter().as_ref()) {
-                Ok(created) => Some(json_response(200, "OK", &json!({"status":"ok","created":created,"recreated":recreate}))),
-                Err(e) => Some(json_response(500, "Internal Server Error", &json!({"status":"error","message":e}))),
+            if template.exists() && !recreate {
+                return Some(json_response(200, "OK", &json!({"status":"ok","created":false,"recreated":false})));
+            }
+            match spawn_template(pd, recreate, mgr) {
+                Ok(()) => Some(json_response(202, "Accepted", &json!({"status":"ok","message":"Template sedang dibuat"}))),
+                Err(e) => Some(json_response(409, "Conflict", &json!({"status":"error","message":e}))),
             }
         }
         ("POST", "/api/personal-disks/pick-dir") => Some(picker::handle_pick_dir(config)),
@@ -135,6 +135,7 @@ mod tests {
         assert_eq!(v["clients"][0]["client_id"], "PC1");
         assert_eq!(v["clients"][0]["personal_disk_enabled"], false);
         assert_eq!(v["template_exists"], false);
+        assert_eq!(v["template"]["running"], false);
         let _ = std::fs::remove_dir_all(&cfg.personal_disk.dir);
     }
 }
