@@ -8,6 +8,8 @@ use crate::personal_disk::sync::{spawn_sync, SyncSnapshot};
 use crate::personal_disk::{client_config_id, client_vhd_path, ensure_template, template_vhd_path};
 use std::collections::HashMap;
 
+mod picker;
+
 fn json_response(status_code: u16, status_text: &str, payload: &serde_json::Value) -> String {
     build_response(status_code, status_text, "application/json", &payload.to_string())
 }
@@ -72,6 +74,7 @@ pub fn handle(method: &str, path: &str, config: &SharedConfig) -> Option<String>
                 Err(e) => Some(json_response(500, "Internal Server Error", &json!({"status":"error","message":e}))),
             }
         }
+        ("POST", "/api/personal-disks/pick-dir") => Some(picker::handle_pick_dir(config)),
         ("POST", "/api/personal-disks/sync") => {
             let pd = config.read().personal_disk.clone();
             if !pd.enabled {
