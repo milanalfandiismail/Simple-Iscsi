@@ -62,6 +62,7 @@ pub struct Session {
     is_super: bool,
     stats: Arc<ServerStats>,
     lifecycle: Arc<WritebackLifecycle>,
+    personal_disk_guard: Option<crate::personal_disk::manager::PersonalDiskSessionGuard>,
 
     target_iqn: String,
     initiator_iqn: String,
@@ -108,6 +109,7 @@ impl Session {
             is_super: false,
             stats,
             lifecycle,
+            personal_disk_guard: None,
             target_iqn: String::new(),
             initiator_iqn: String::new(),
             is_discovery: false,

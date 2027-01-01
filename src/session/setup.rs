@@ -69,6 +69,37 @@ impl Session {
                     return Ok(PreparedSession::Aborted);
                 }
             }
+            let pd_cfg = config_guard.personal_disk.clone();
+            if pd_cfg.enabled && !self.is_discovery {
+                let clients = crate::config::load_clients("clients.toml").unwrap_or_default();
+                if let Some(client_id) = crate::personal_disk::resolve_client_id(&clients, &self.client_ip) {
+                    let manager = crate::personal_disk::manager::global();
+                    match manager.begin_session(&client_id) {
+                        Ok(pd_guard) => {
+                            match crate::personal_disk::ensure_client_vhd(&pd_cfg, &client_id, manager.mounter().as_ref()) {
+                                Ok(path) => {
+                                    let path_str = path.to_string_lossy().to_string();
+                                    match Backend::new_vhd(&path_str, 512, &win.vendor_id, "PersonalDisk", "1.00") {
+                                        Ok(backend) => {
+                                            self.backends.insert(pd_cfg.lun, Arc::new(backend));
+                                            self.personal_disk_guard = Some(pd_guard);
+                                            info!("Personal Disk terpasang untuk {} di LUN {}", client_id, pd_cfg.lun);
+                                        }
+                                        Err(e) => error!("Gagal membuka Personal Disk {}: {}", client_id, e),
+                                    }
+                                }
+                                Err(e) => error!("Gagal menyiapkan Personal Disk {}: {}", client_id, e),
+                            }
+                        }
+                        Err(e) => {
+                            error!("Personal Disk {} ditolak: {}", client_id, e);
+                            if e.contains("disinkronkan") { return Ok(PreparedSession::Aborted); }
+                        }
+                    }
+                } else {
+                    warn!("Client {} tidak ditemukan untuk Personal Disk", self.client_ip);
+                }
+            }
             wb_guard = Some(guard);
         } else {
             error!("Target IQN tidak valid atau tidak dikenali: {}", self.target_iqn);

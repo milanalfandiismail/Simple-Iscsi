@@ -1,3 +1,4 @@
+pub mod manager;
 pub mod mount;
 pub mod rules;
 pub mod template;
