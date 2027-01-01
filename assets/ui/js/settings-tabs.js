@@ -30,7 +30,12 @@
         if (initial) show(initial);
     }
 
-    window.SettingsTabs = { init, show };
+    function current() {
+        const active = document.querySelector('[data-settings-tab].active');
+        return active ? active.dataset.settingsTab : 'server';
+    }
+
+    window.SettingsTabs = { init, show, current };
 
     document.addEventListener('DOMContentLoaded', () => {
         init(document.getElementById('settings-form'));
