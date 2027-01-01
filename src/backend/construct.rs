@@ -10,7 +10,7 @@ impl Backend {
     pub fn new_raw(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka storage backend raw: {}", path);
         let mut options = std::fs::OpenOptions::new();
-        options.read(true);
+        options.read(true).write(true);
 
         #[cfg(windows)]
         {
@@ -54,7 +54,7 @@ impl Backend {
 
         // Re-open without FILE_FLAG_OVERLAPPED to support synchronous seek_read/seek_write
         let mut ov_options = std::fs::OpenOptions::new();
-        ov_options.read(true);
+        ov_options.read(true).write(true);
         #[cfg(windows)]
         {
             use std::os::windows::fs::OpenOptionsExt;
@@ -84,7 +84,7 @@ impl Backend {
     pub fn new_vhd(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
         info!("Membuka storage backend VHD: {}", path);
         let mut options = std::fs::OpenOptions::new();
-        options.read(true);
+        options.read(true).write(true);
 
         #[cfg(windows)]
         {
@@ -105,7 +105,7 @@ impl Backend {
 
         // Re-open VHD file without FILE_FLAG_OVERLAPPED to support synchronous seek_read
         let mut ov_options = std::fs::OpenOptions::new();
-        ov_options.read(true);
+        ov_options.read(true).write(true);
         #[cfg(windows)]
         {
             use std::os::windows::fs::OpenOptionsExt;
