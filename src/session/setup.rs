@@ -51,12 +51,31 @@ impl Session {
             let handle = self.lifecycle.begin_session(&self.client_ip, &self.target_iqn);
             let mut guard = WritebackSessionGuard::new(Arc::clone(&self.lifecycle), handle);
 
-            match writeback_imagedisk::init_child_vhd(
-                &config_guard,
-                &self.client_ip,
-                &suffix,
-                self.is_super,
-            ) {
+            let pd_cfg = config_guard.personal_disk.clone();
+            let clients = crate::config::load_clients("clients.toml").unwrap_or_default();
+            let client_cfg = crate::personal_disk::session::client_by_ip(&clients, &self.client_ip);
+            let use_child = crate::personal_disk::child::should_use_personal_disk(
+                pd_cfg.enabled, self.is_super,
+                client_cfg.map(|c| c.personal_disk_enabled).unwrap_or(false),
+            );
+            let init_result = if use_child {
+                let manager = crate::personal_disk::manager::global();
+                let child_guard = crate::personal_disk::child_manager::begin_child_session(&suffix);
+                let active_others = crate::personal_disk::child_manager::active_count(&suffix).saturating_sub(1);
+                let child = crate::personal_disk::child::sync_child_for_boot(
+                    &config_guard, &suffix, &clients, manager.mounter().as_ref(), active_others,
+                );
+                self.personal_disk_child_guard = Some(child_guard);
+                match child {
+                    Ok(path) => crate::writeback_personal::init_personal_child_vhd(&config_guard, &self.client_ip, &suffix, &path)
+                        .map_err(|e| e.to_string()),
+                    Err(e) => Err(format!("Child Image gagal disiapkan: {}", e)),
+                }
+            } else {
+                writeback_imagedisk::init_child_vhd(&config_guard, &self.client_ip, &suffix, self.is_super)
+                    .map_err(|e| e.to_string())
+            };
+            match init_result {
                 Ok(result) => {
                     self.backends.insert(0, result.backend);
                     if let Some(path) = result.writeback_path {
@@ -69,35 +88,21 @@ impl Session {
                     return Ok(PreparedSession::Aborted);
                 }
             }
-            let pd_cfg = config_guard.personal_disk.clone();
-            if pd_cfg.enabled && !self.is_discovery {
-                let clients = crate::config::load_clients("clients.toml").unwrap_or_default();
-                if let Some(client_id) = crate::personal_disk::resolve_client_id(&clients, &self.client_ip) {
-                    let manager = crate::personal_disk::manager::global();
-                    match manager.begin_session(&client_id) {
-                        Ok(pd_guard) => {
-                            match crate::personal_disk::ensure_client_vhd(&pd_cfg, &client_id, manager.mounter().as_ref()) {
-                                Ok(path) => {
-                                    let path_str = path.to_string_lossy().to_string();
-                                    match Backend::new_vhd(&path_str, 512, &win.vendor_id, "PersonalDisk", "1.00") {
-                                        Ok(backend) => {
-                                            self.backends.insert(pd_cfg.lun, Arc::new(backend));
-                                            self.personal_disk_guard = Some(pd_guard);
-                                            info!("Personal Disk terpasang untuk {} di LUN {}", client_id, pd_cfg.lun);
-                                        }
-                                        Err(e) => error!("Gagal membuka Personal Disk {}: {}", client_id, e),
-                                    }
-                                }
-                                Err(e) => error!("Gagal menyiapkan Personal Disk {}: {}", client_id, e),
-                            }
-                        }
-                        Err(e) => {
-                            error!("Personal Disk {} ditolak: {}", client_id, e);
-                            if e.contains("disinkronkan") { return Ok(PreparedSession::Aborted); }
-                        }
+            if use_child {
+                let Some(client_id) = crate::personal_disk::resolve_client_id(&clients, &self.client_ip) else {
+                    error!("Client {} tidak ditemukan untuk Personal Disk", self.client_ip);
+                    return Ok(PreparedSession::Aborted);
+                };
+                match crate::personal_disk::session::attach_personal_disk(&pd_cfg, &client_id, &win.vendor_id) {
+                    Ok((backend, pd_guard)) => {
+                        self.backends.insert(pd_cfg.lun, backend);
+                        self.personal_disk_guard = Some(pd_guard);
+                        info!("Personal Disk terpasang untuk {} di LUN {}", client_id, pd_cfg.lun);
                     }
-                } else {
-                    warn!("Client {} tidak ditemukan untuk Personal Disk", self.client_ip);
+                    Err(e) => {
+                        error!("Gagal memasang Personal Disk {}: {}", client_id, e);
+                        return Ok(PreparedSession::Aborted);
+                    }
                 }
             }
             wb_guard = Some(guard);

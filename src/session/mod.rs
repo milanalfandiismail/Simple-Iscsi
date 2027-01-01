@@ -63,6 +63,7 @@ pub struct Session {
     stats: Arc<ServerStats>,
     lifecycle: Arc<WritebackLifecycle>,
     personal_disk_guard: Option<crate::personal_disk::manager::PersonalDiskSessionGuard>,
+    personal_disk_child_guard: Option<crate::personal_disk::child_manager::ChildSessionGuard>,
 
     target_iqn: String,
     initiator_iqn: String,
@@ -110,6 +111,7 @@ impl Session {
             stats,
             lifecycle,
             personal_disk_guard: None,
+            personal_disk_child_guard: None,
             target_iqn: String::new(),
             initiator_iqn: String::new(),
             is_discovery: false,
