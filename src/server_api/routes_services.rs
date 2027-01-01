@@ -25,6 +25,10 @@ pub(super) async fn handle(
             }
         }
 
+        ("GET", "/api/services/bind") => {
+            build_response(200, "OK", "application/json", &json!(service_manager.get_bind_report()).to_string())
+        }
+
         ("POST", "/api/services/restart") => {
             let service = serde_json::from_str::<serde_json::Value>(&body)
                 .ok()

@@ -1,3 +1,5 @@
+window.serviceBindings = { dhcp: null, tftp: [] };
+
 const serviceBusy = new Set();
 
 function setServicePillState(serviceName, state) {
@@ -30,9 +32,20 @@ function updateCcbootStatus(state) {
     el.className = `text-[10px] ${color}`;
 }
 
+async function refreshServiceBindings() {
+    const bind = await apiGet('/api/services/bind', 2500);
+    if (!bind) return;
+    window.serviceBindings = bind;
+    const dhcpEl = document.getElementById('dhcp-port-info');
+    if (dhcpEl) dhcpEl.textContent = bind.dhcp ? `Bind: ${bind.dhcp}` : 'Bind: -';
+    const tftpEl = document.getElementById('tftp-port-info');
+    if (tftpEl) tftpEl.textContent = bind.tftp && bind.tftp.length ? `Bind: ${bind.tftp.join(', ')}` : 'Bind: -';
+}
+
 async function refreshServiceStatus() {
     const status = await apiGet('/api/services/status');
     if (status) updateCcbootStatus(status.ccboot_cmd);
+    await refreshServiceBindings();
     return status;
 }
 

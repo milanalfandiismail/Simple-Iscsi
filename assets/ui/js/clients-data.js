@@ -2,7 +2,10 @@ function updateServiceCard(name, service) {
     const portEl = document.getElementById(`${name}-port-info`);
     const pillEl = document.getElementById(`${name}-status-pill`);
     if (portEl) {
-        portEl.textContent = `Port: ${service.port || 0}`;
+        const bind = window.serviceBindings || {};
+        if (name === 'dhcp' && bind.dhcp) portEl.textContent = `Bind: ${bind.dhcp}`;
+        else if (name === 'tftp' && bind.tftp && bind.tftp.length) portEl.textContent = `Bind: ${bind.tftp.join(', ')}`;
+        else portEl.textContent = `Port: ${service.port || 0}`;
     }
     if (pillEl && serviceBusy.size === 0) {
         if (service.enabled) {

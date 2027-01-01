@@ -25,6 +25,12 @@ pub struct ServiceStatusReport {
     pub ccboot_cmd: ServiceState,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ServiceBindReport {
+    pub dhcp: Option<String>,
+    pub tftp: Vec<String>,
+}
+
 pub struct ServiceManager {
     config: SharedConfig,
     stats: Arc<ServerStats>,
@@ -49,6 +55,7 @@ pub struct ServiceManager {
     ccboot_cmd_shutdown_tx: Mutex<Option<tokio::sync::broadcast::Sender<()>>>,
     
     status_lock: Arc<std::sync::RwLock<ServiceStatusReport>>,
+    bind_lock: Arc<std::sync::RwLock<ServiceBindReport>>,
 }
 
 impl ServiceManager {
@@ -88,6 +95,7 @@ impl ServiceManager {
                 tftp: initial_dhcp_state,
                 ccboot_cmd: ServiceState::Stopped,
             })),
+            bind_lock: Arc::new(std::sync::RwLock::new(ServiceBindReport::default())),
         })
     }
 
@@ -97,6 +105,18 @@ impl ServiceManager {
 
     pub fn get_backends(&self) -> Arc<std::sync::RwLock<HashMap<u8, Arc<Backend>>>> {
         Arc::clone(&self.backends)
+    }
+
+    pub fn get_bind_report(&self) -> ServiceBindReport {
+        self.bind_lock.read().unwrap().clone()
+    }
+
+    fn set_dhcp_bind(&self, value: Option<String>) {
+        self.bind_lock.write().unwrap().dhcp = value;
+    }
+
+    fn set_tftp_bind(&self, ips: Vec<String>) {
+        self.bind_lock.write().unwrap().tftp = ips;
     }
 
     fn set_dhcp_status(&self, state: ServiceState) {

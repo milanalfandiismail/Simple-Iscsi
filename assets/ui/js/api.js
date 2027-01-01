@@ -29,6 +29,11 @@ async function loadInitialData() {
     } catch (err) {
         console.error('loadWritebackFiles error:', err);
     }
+    try {
+        await refreshServiceBindings();
+    } catch (err) {
+        console.error('refreshServiceBindings error:', err);
+    }
 }
 
 function initAutoSyncIntervals() {

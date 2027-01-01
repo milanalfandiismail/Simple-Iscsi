@@ -38,10 +38,12 @@ impl ServiceManager {
                 *task_guard = Some(handle);
                 *tx_guard = Some(shutdown_tx);
                 self.set_tftp_status(ServiceState::Running);
+                self.set_tftp_bind(bound.iter().map(|ip| format!("{}:69", ip)).collect());
                 info!("✅ TFTP siap: udp://{}:69", bound.join(", "));
             }
             Err(e) => {
                 error!("❌ Gagal memulai TFTP Server: {}", e);
+                self.set_tftp_bind(Vec::new());
                 self.set_tftp_status(ServiceState::Error);
             }
         }
@@ -55,6 +57,7 @@ impl ServiceManager {
     }
 
     async fn stop_tftp_internal(&self) {
+        self.set_tftp_bind(Vec::new());
         {
             let mut tx_guard = self.tftp_shutdown_tx.lock().await;
             if let Some(tx) = tx_guard.take() {

@@ -40,11 +40,14 @@ impl ServiceManager {
                 *task_guard = Some(handle);
                 *tx_guard = Some(shutdown_tx);
                 self.set_dhcp_status(ServiceState::Running);
-                info!("✅ DHCP siap: {}", crate::netboot::bind_plan::dhcp_bind_summary(&self.config.read()));
+                let summary = crate::netboot::bind_plan::dhcp_bind_summary(&self.config.read());
+                self.set_dhcp_bind(Some(summary.clone()));
+                info!("✅ DHCP siap: {}", summary);
                 self.start_pxe_http_internal().await;
             }
             Err(e) => {
                 error!("❌ Gagal memulai DHCP Server: {}", e);
+                self.set_dhcp_bind(None);
                 self.set_dhcp_status(ServiceState::Error);
             }
         }
@@ -63,6 +66,7 @@ impl ServiceManager {
     }
 
     async fn stop_dhcp_internal(&self) {
+        self.set_dhcp_bind(None);
         self.stop_pxe_http_internal().await;
         // Kirim sinyal shutdown
         {
