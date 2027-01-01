@@ -31,12 +31,26 @@ async function pickPersonalDiskDir() {
 
 function renderPersonalDiskRules() {
     const body = document.getElementById('personal-disk-rules-body');
+    const list = document.getElementById('personal-disk-rules-list');
+    const pager = document.getElementById('personal-disk-rules-pager');
     if (!body) return;
     const pd = (configObj && configObj.personal_disk) || {};
     const rules = Array.isArray(pd.rules) ? pd.rules : [];
-    body.innerHTML = rules.length
-        ? rules.map((rule, idx) => personalDiskRuleRow(rule, idx)).join('')
-        : '<tr><td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada rule Shader Cache.</td></tr>';
+    const empty = () => {
+        body.innerHTML = '<tr><td colspan="4" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada rule Shader Cache.</td></tr>';
+    };
+    if (window.UIFit && list) {
+        window.UIFit.renderPaged({
+            key: 'pd-rules', items: rules, container: list, pager, rowMinHeight: 34, max: 30, empty,
+            render: ({ items }) => {
+                body.innerHTML = items.map((rule, idx) => personalDiskRuleRow(rule, rules.indexOf(rule))).join('');
+                window.UIFit.watchTables(list);
+            }
+        });
+    } else {
+        body.innerHTML = rules.length ? rules.map((rule, idx) => personalDiskRuleRow(rule, idx)).join('') : '';
+        if (!rules.length) empty();
+    }
     const enabledEl = document.getElementById('personal-disk-enabled-status');
     if (enabledEl) enabledEl.textContent = pd.enabled ? 'Aktif' : 'Nonaktif';
     const dirEl = document.getElementById('personal-disk-dir-input');
