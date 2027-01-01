@@ -32,6 +32,7 @@ pub async fn apply_config_file(
         .apply_config(&new_config.image_cache, new_config.image_manager.as_ref())
         .map_err(|e| format!("Gagal menerapkan image read cache: {}", e))?;
     let plan = plan_config_reload(&old_config, &new_config);
+    let old_pd = old_config.personal_disk.clone();
 
     {
         let mut backends_map = gamedisk_backends.write().unwrap();
@@ -87,5 +88,20 @@ pub async fn apply_config_file(
         }
     }
     service_manager.apply_reload_plan(&plan).await;
+    if crate::personal_disk::triggers::personal_disk_affects_children(&old_pd, &new_config.personal_disk) {
+        let cfg = new_config.clone();
+        let clients = crate::config::load_clients(clients_path).unwrap_or_default();
+        let mounter = crate::personal_disk::manager::global().mounter();
+        let old_pd = old_pd.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            crate::personal_disk::triggers::sync_after_config_change(&old_pd, &cfg, &clients, mounter.as_ref())
+        }).await;
+        match result {
+            Ok(results) => for r in results {
+                if let Some(msg) = r.message { tracing::warn!("Child Image {}: {:?} {}", r.image_key, r.status, msg); }
+            },
+            Err(e) => tracing::error!("Gagal sync Child Image: {}", e),
+        }
+    }
     Ok(plan)
 }

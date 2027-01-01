@@ -119,6 +119,16 @@ fn finish_clients_save(
             );
         }
     }
+    let cfg = config.read().clone();
+    let mounter = crate::personal_disk::manager::global().mounter();
+    if let Err(e) = crate::personal_disk::triggers::sync_after_clients_save(&cfg, kept, mounter.as_ref()) {
+        return crate::server_api::build_response(
+            500,
+            "Internal Server Error",
+            "text/plain",
+            &format!("Clients tersimpan, tetapi gagal menyiapkan Child Image: {}", e),
+        );
+    }
     crate::server_api::build_response(200, "OK", "text/plain", message)
 }
 

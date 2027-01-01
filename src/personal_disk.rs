@@ -9,6 +9,7 @@ pub mod mount;
 pub mod refresh;
 pub mod rules;
 pub mod session;
+pub mod triggers;
 pub mod sync;
 pub mod template;
 #[cfg(test)]
