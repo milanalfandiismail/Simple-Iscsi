@@ -3,7 +3,7 @@ function personalDiskRuleRow(rule, idx) {
     const name = escapeHtml(rule.name || '');
     const source = escapeHtml(rule.source_path || '');
     const dest = escapeHtml(rule.destination || '');
-    const inputCls = 'w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600';
+    const inputCls = 'w-full min-w-0 px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600';
     return `<tr>
         <td class="py-2.5 px-3"><input type="text" class="${inputCls}" value="${name}" aria-label="Nama rule" oninput="personalDiskUpdateRule(${idx}, 'name', this.value)"></td>
         <td class="py-2.5 px-3"><input type="text" class="${inputCls} font-mono" value="${source}" aria-label="Source path" oninput="personalDiskUpdateRule(${idx}, 'source_path', this.value)"></td>

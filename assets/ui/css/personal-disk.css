@@ -1,0 +1,17 @@
+.pd-panel {
+  display: none;
+}
+
+.pd-panel.active {
+  display: block;
+}
+
+.pd-tab.active {
+  border-color: #18181b;
+  color: #18181b;
+}
+
+.dark .pd-tab.active {
+  border-color: #fafafa;
+  color: #fafafa;
+}
