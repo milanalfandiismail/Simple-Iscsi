@@ -113,21 +113,33 @@ async function loadTftpFolders() {
     }
 
     if (!tbody) return;
-    const visible = tftpFoldersCache.slice(0, 5);
-    if (visible.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada folder bootloader kustom.</td></tr>';
-        return;
-    }
-
-    tbody.innerHTML = '';
-    visible.forEach(f => {
+    const list = document.getElementById('tftp-folders-list');
+    const pager = document.getElementById('tftp-folders-pager');
+    const renderRow = (f) => {
         const row = document.createElement('tr');
         row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80';
-        row.innerHTML = '<td class="py-2 px-4 font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100">' + escapeHtml(f) + '</td>'
-            + '<td class="py-2 px-4 text-right"><button type="button" data-tftp-delete class="btn-danger px-2 py-1 text-[12px] font-medium cursor-pointer">Hapus</button></td>';
+        row.innerHTML = '<td class="py-1.5 px-2 font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100 break-all">' + escapeHtml(f) + '</td>'
+            + '<td class="py-1.5 px-2 text-right"><button type="button" data-tftp-delete class="btn-danger px-2 py-1 text-[12px] font-medium cursor-pointer">Hapus</button></td>';
         row.querySelector('[data-tftp-delete]').addEventListener('click', () => deleteTftpFolderAction(f));
-        tbody.appendChild(row);
-    });
+        return row;
+    };
+    const empty = () => {
+        tbody.innerHTML = '<tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada folder bootloader kustom.</td></tr>';
+    };
+    if (window.UIFit && list) {
+        window.UIFit.renderPaged({
+            key: 'tftp-folders', items: tftpFoldersCache, container: list, pager, rowMinHeight: 34, max: 30, empty,
+            render: ({ items }) => {
+                tbody.innerHTML = '';
+                items.forEach(f => tbody.appendChild(renderRow(f)));
+                window.UIFit.watchTables(list);
+            }
+        });
+    } else {
+        tbody.innerHTML = '';
+        if (tftpFoldersCache.length) tftpFoldersCache.forEach(f => tbody.appendChild(renderRow(f)));
+        else empty();
+    }
 }
 
 async function pickTftpFolderAction() {

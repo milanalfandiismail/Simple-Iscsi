@@ -171,6 +171,32 @@ body {
   }
 }
 
+.settings-panel {
+  display: none;
+  min-height: 0;
+  min-width: 0;
+}
+
+.settings-panel.active {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.settings-tab.active {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.dark .settings-tab.active {
+  background: #fafafa;
+  border-color: #fafafa;
+  color: #18181b;
+}
+
 .fit-modal-panel {
   display: flex;
   flex-direction: column;
