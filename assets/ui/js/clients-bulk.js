@@ -129,7 +129,6 @@ async function saveClientBulkEdit(e) {
     closeClientBulkEditModal();
     clearClientSelection();
     renderClientsManagerTable();
-    renderDashboardClientsTable();
     showToast(touched + ' klien diperbarui', 'success', 'Edit massal selesai');
 }
 
@@ -161,7 +160,6 @@ function deleteSelectedClients() {
         }
         clearClientSelection();
         renderClientsManagerTable();
-        renderDashboardClientsTable();
         showToast(count + ' klien dihapus', 'success', 'Klien dihapus');
     });
 }

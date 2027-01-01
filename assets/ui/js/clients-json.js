@@ -11,7 +11,6 @@ async function autoAllocateNextServerIpsAction() {
 
     await saveClientsJson();
     renderClientsManagerTable();
-    renderDashboardClientsTable();
     showToast(`Next Server IP berhasil dialokasikan merata (${nics.length} NICs)`, 'success');
 }
 
@@ -28,7 +27,6 @@ async function loadClientsJson() {
         clientsObj = { client: [] };
     } finally {
         renderClientsManagerTable();
-        renderDashboardClientsTable();
     }
 }
 

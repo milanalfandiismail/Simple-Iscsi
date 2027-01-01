@@ -18,11 +18,9 @@ async function handleSuperClientDisableChoice(choice) {
                 if (!configObj.windows) configObj.windows = {};
                 configObj.windows.super_client_ip = '';
                 configObj.windows.super_client_action = '';
-                renderedDashboardIps = [];
                 await loadConfigJson();
                 await loadClientsJson();
                 renderClientsManagerTable();
-                renderDashboardClientsTable();
             } else {
                 startMergeProgressPolling(hostname || ip);
             }
@@ -37,12 +35,10 @@ async function handleSuperClientDisableChoice(choice) {
             if (!configObj.windows) configObj.windows = {};
             configObj.windows.super_client_ip = '';
             configObj.windows.super_client_action = '';
-            renderedDashboardIps = [];
             showToast(res.message || 'Perubahan Super Client berhasil dibatalkan (differencing dihapus)', 'success');
             await loadConfigJson();
             await loadClientsJson();
             renderClientsManagerTable();
-            renderDashboardClientsTable();
         } else {
             showToast((res && res.message) ? res.message : 'Gagal membatalkan perubahan Super Client', 'error');
         }

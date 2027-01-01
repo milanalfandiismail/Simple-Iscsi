@@ -61,7 +61,6 @@ async function ctxToggleSuperClient() {
             showToast(res.message || `Super Client diaktifkan untuk IP ${ip}`, 'success');
             await loadConfigJson();
             renderClientsManagerTable();
-            renderDashboardClientsTable();
         } else {
             showToast((res && res.message) ? res.message : 'Gagal mengaktifkan Super Client', 'error');
         }

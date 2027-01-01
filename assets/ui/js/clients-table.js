@@ -56,35 +56,6 @@ function initClientTableEvents() {
     });
 }
 
-function renderDashboardClientsTable() {
-    const tbody = document.getElementById('dashboard-clients-tbody');
-    if (!tbody) return;
-    const all = getMergedDashboardClients();
-    renderedDashboardIps = all.map(c => c.ip);
-    if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien terdaftar.</td></tr>';
-        const totalPcsEl = document.getElementById('stat-total-pcs');
-        if (totalPcsEl) totalPcsEl.textContent = 0;
-        return;
-    }
-    const limit = window.innerWidth >= 1536 ? 8 : window.innerWidth >= 1280 ? 6 : 5;
-    tbody.innerHTML = '';
-    all.slice(0, limit).forEach(c => {
-        const statsInfo = activeSessionsMap.get(c.ip) || { active: false, bytes_read: 0, bytes_written: 0, uptime_secs: 0 };
-        const row = document.createElement('tr');
-        row.dataset.ip = c.ip;
-        row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80';
-        row.innerHTML = dashboardClientCells(c, statsInfo);
-        row.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            showContextMenu(e, { ip: c.ip, active: statsInfo.active, image_manager: c.image_manager, clientObj: c });
-        });
-        tbody.appendChild(row);
-    });
-    const totalPcsEl = document.getElementById('stat-total-pcs');
-    if (totalPcsEl) totalPcsEl.textContent = all.length;
-}
-
 function renderClientsManagerTable() {
     const tbody = document.getElementById('clients-tbody');
     if (!tbody) return;

@@ -118,19 +118,6 @@ function applyClientColumns() {
 
 
 
-function dashboardClientCells(c, statsInfo) {
-    const status = statsInfo.active
-        ? '<span class="client-status-badge inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Online</span>'
-        : '<span class="client-status-badge inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800"><span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>Offline</span>';
-    const isSuper = configObj && configObj.windows && configObj.windows.super_client_ip === c.ip;
-    const superBadge = isSuper ? ' <span class="inline-flex items-center text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
-
-    return `<td class="py-2 px-2 whitespace-nowrap">${status}</td>`
-        + `<td class="py-2 px-2 min-w-0 font-medium text-zinc-900 dark:text-zinc-100 break-words">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
-        + `<td class="py-2 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.ip || '-')}</td>`
-        + `<td class="py-2 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.mac || '-')}</td>`;
-}
-
 function clientManagerCells(c, statsInfo, speedInfo) {
     const selected = selectedClientMacs.has(String(c.mac || '').toLowerCase());
     const status = statsInfo.active

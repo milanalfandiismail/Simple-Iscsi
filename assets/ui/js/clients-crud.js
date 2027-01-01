@@ -142,7 +142,6 @@ async function saveClientAction(e) {
     }
     closeClientCrudModal();
     renderClientsManagerTable();
-    renderDashboardClientsTable();
     showToast('Data klien berhasil disimpan.', 'success', 'Klien disimpan');
 }
 
@@ -170,7 +169,6 @@ async function deleteClientAction() {
         }
         closeClientCrudModal();
         renderClientsManagerTable();
-        renderDashboardClientsTable();
         showToast('Klien berhasil dihapus', 'success', 'Klien dihapus');
     });
 }

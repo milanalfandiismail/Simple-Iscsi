@@ -50,7 +50,6 @@ async function refreshClientsDataSilently() {
             if (oldStr !== newStr) {
                 clientsObj = data;
                 renderClientsManagerTable();
-                renderDashboardClientsTable();
             }
         }
     } catch (err) {
@@ -94,12 +93,8 @@ function handleStatsData(data) {
     updateImageCacheStats();
 
     const mergedClients = getMergedDashboardClients();
-    const currentIps = mergedClients.map(c => c.ip).join(',');
-
-    // Re-render table structure if client list changed
-    if (currentIps !== renderedDashboardIps.join(',')) {
-        renderDashboardClientsTable();
-    }
+    const totalPcsEl = document.getElementById('stat-total-pcs');
+    if (totalPcsEl) totalPcsEl.textContent = mergedClients.length;
 
     // 3. Zero-Flicker Cell Upgrades
     const now = Date.now();
@@ -180,7 +175,6 @@ function handleStatsData(data) {
                 }
             };
 
-            updateRowStats(document.querySelector(`#dashboard-clients-tbody tr[data-ip="${c.ip}"]`));
             updateRowStats(document.querySelector(`#clients-tbody tr[data-ip="${c.ip}"]`));
         });
     });

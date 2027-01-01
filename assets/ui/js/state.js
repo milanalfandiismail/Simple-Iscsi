@@ -9,7 +9,6 @@ let clientsObj = { client: [] }; // Parsed clients.toml representation
 let activeSessionsMap = new Map();
 let clientSpeedHistory = new Map();
 let availableNetworkIps = [];
-let renderedDashboardIps = [];
 let selectedContextClient = null;
 let confirmCallback = null;
 let selectedClientMacs = new Set();

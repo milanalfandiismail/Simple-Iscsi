@@ -20,17 +20,6 @@ function simpleListTable(headers, rows) {
         + '</tbody></table></div>';
 }
 
-function openDashboardClientsList() {
-    const all = getMergedDashboardClients();
-    const rows = all.map(c => {
-        const s = activeSessionsMap.get(c.ip) || { active: false };
-        return '<tr><td class="py-2 px-3 min-w-0"><div class="font-medium text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(c.hostname || c.ip) + '</div><div class="text-[10px] font-mono text-zinc-500">' + escapeHtml(c.ip) + '</div></td>'
-            + '<td class="py-2 px-3 text-[12px] font-mono text-zinc-500 break-words">' + escapeHtml(c.image_manager || 'Gamedisk') + '</td>'
-            + '<td class="py-2 px-3 text-[12px]">' + (s.active ? 'Online' : 'Offline') + '</td></tr>';
-    });
-    openListModal('Semua Klien', all.length + ' klien terdaftar', simpleListTable(['Klien', 'Image', 'Status'], rows));
-}
-
 function openVhdListModal() {
     const entries = Object.entries((configObj && configObj.image_manager) || {});
     const rows = entries.map(([key, path]) => {

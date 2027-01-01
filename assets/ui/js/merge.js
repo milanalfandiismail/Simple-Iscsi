@@ -176,11 +176,9 @@ function startMergeProgressPolling(targetInfo = 'Base OS Image') {
                 if (!configObj.windows) configObj.windows = {};
                 configObj.windows.super_client_ip = '';
                 configObj.windows.super_client_action = '';
-                renderedDashboardIps = [];
                 await loadConfigJson();
                 await loadClientsJson();
                 renderClientsManagerTable();
-                renderDashboardClientsTable();
                 renderVhdTable();
             }
         }

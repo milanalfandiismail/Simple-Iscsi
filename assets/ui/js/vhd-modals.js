@@ -158,7 +158,6 @@ async function restoreSnapshotAction(imageKey, index, displayName) {
             await loadConfigJson();
             renderVhdTable();
             renderClientsManagerTable();
-            renderDashboardClientsTable();
         } else {
             showToast((res && res.message) ? res.message : 'Gagal me-restore snapshot', 'error');
         }
