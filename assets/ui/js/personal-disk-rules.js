@@ -49,9 +49,12 @@ async function savePersonalDiskRules(cfg = configObj) {
 }
 
 async function createPersonalDiskTemplate() {
-    const res = await apiPost('/api/personal-disks/template', {});
+    const tplEl = document.getElementById('personal-disk-template-status');
+    const exists = tplEl && tplEl.textContent === 'Tersedia';
+    if (exists && !confirm('Buat ulang template? VHD client lama tidak dihapus.')) return;
+    const res = await apiPost('/api/personal-disks/template', { recreate: exists });
     if (res && res.status === 'ok') {
-        showToast(res.created ? 'Template Personal Disk dibuat' : 'Template sudah tersedia', 'success');
+        showToast(res.recreated ? 'Template Personal Disk dibuat ulang (NTFS GPT)' : (res.created ? 'Template Personal Disk dibuat (NTFS GPT)' : 'Template sudah tersedia'), 'success');
         await loadPersonalDiskStatus();
     } else {
         showToast((res && res.message) || 'Gagal membuat template', 'error');

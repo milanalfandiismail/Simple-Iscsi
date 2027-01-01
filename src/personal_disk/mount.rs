@@ -17,7 +17,7 @@ pub fn attach_script(vhd: &Path, mount_point: &Path) -> String {
 
 pub fn create_script(vhd: &Path, size_gb: u64, mount_point: &Path) -> String {
     format!(
-        "create vdisk file=\"{}\" maximum={} type=expandable\nselect vdisk file=\"{}\"\nattach vdisk\ncreate partition primary\nformat fs=ntfs quick label=PERSONAL\nselect partition 1\nassign mount=\"{}\"\n",
+        "create vdisk file=\"{}\" maximum={} type=expandable\nselect vdisk file=\"{}\"\nattach vdisk\nconvert gpt\ncreate partition primary\nformat fs=ntfs quick label=PERSONAL\nselect volume 1\nassign mount=\"{}\"\n",
         vhd.display(),
         size_gb * 1024,
         vhd.display(),
@@ -53,10 +53,13 @@ fn run_diskpart(script: &str) -> Result<(), String> {
     let output = Command::new("diskpart").arg("/s").arg(&path).output();
     let _ = std::fs::remove_file(&path);
     let output = output.map_err(|e| format!("gagal menjalankan diskpart: {}", e))?;
-    if output.status.success() {
-        return Ok(());
-    }
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!("diskpart gagal: {}\n{}\n{}", output.status, stdout.trim(), stderr.trim()))
+    let report = format!("{}\n{}", stdout.trim(), stderr.trim());
+    let lower = report.to_ascii_lowercase();
+    let failed = !output.status.success() || lower.contains("error") || lower.contains("not valid") || lower.contains("failed");
+    if !failed {
+        return Ok(());
+    }
+    Err(format!("diskpart gagal: {}\n{}", output.status, report))
 }

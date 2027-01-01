@@ -13,7 +13,7 @@ pub(super) fn handle(
         | ("POST", "/api/personal-disks/template")
         | ("POST", "/api/personal-disks/sync")
         | ("POST", "/api/personal-disks/pick-dir") => {
-            crate::api::routes_personal_disk::handle(method, path, config).unwrap_or_default()
+            crate::api::routes_personal_disk::handle(method, path, &body, config).unwrap_or_default()
         }
 
         ("GET", "/api/clients") => {

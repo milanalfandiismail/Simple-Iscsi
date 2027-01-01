@@ -54,7 +54,7 @@ pub fn build_list_json(
     }).to_string()
 }
 
-pub fn handle(method: &str, path: &str, config: &SharedConfig) -> Option<String> {
+pub fn handle(method: &str, path: &str, body: &str, config: &SharedConfig) -> Option<String> {
     match (method, path) {
         ("GET", "/api/personal-disks") => {
             let cfg = config.read().clone();
@@ -69,8 +69,18 @@ pub fn handle(method: &str, path: &str, config: &SharedConfig) -> Option<String>
                 return Some(json_response(400, "Bad Request", &json!({"status":"error","message":"Personal Disk nonaktif"})));
             }
             let mgr = manager::global();
+            let recreate = serde_json::from_str::<serde_json::Value>(body).ok().and_then(|v| v.get("recreate").and_then(|x| x.as_bool())).unwrap_or(false);
+            let template = template_vhd_path(&pd);
+            if recreate && template.exists() {
+                if mgr.snapshot().sync_running {
+                    return Some(json_response(409, "Conflict", &json!({"status":"error","message":"Sync Personal Disk sedang berjalan"})));
+                }
+                if let Err(e) = std::fs::remove_file(&template) {
+                    return Some(json_response(500, "Internal Server Error", &json!({"status":"error","message":format!("gagal menghapus template lama: {}", e)})));
+                }
+            }
             match ensure_template(&pd, mgr.mounter().as_ref()) {
-                Ok(created) => Some(json_response(200, "OK", &json!({"status":"ok","created":created}))),
+                Ok(created) => Some(json_response(200, "OK", &json!({"status":"ok","created":created,"recreated":recreate}))),
                 Err(e) => Some(json_response(500, "Internal Server Error", &json!({"status":"error","message":e}))),
             }
         }
