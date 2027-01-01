@@ -418,16 +418,21 @@
             <section id="tab-disk-mgmt" class="tab-panel w-full">
                 <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
                     <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Disk Management</h1>
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
+                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Atur alokasi role disk, parameter storage, dan identitas SCSI melalui tab di bawah.</p>
                 </header>
 
-                <!-- Dynamic Disk Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6" id="disk-grid-container">
-                    <!-- Disk cards loaded dynamically here -->
+                <div class="flex flex-wrap items-center gap-1.5 mb-4 sm:mb-5" role="tablist" aria-label="Bagian disk management">
+                    <button type="button" class="disk-tab active btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-disk-tab="allocation" role="tab" aria-selected="true">Disk &amp; Alokasi</button>
+                    <button type="button" class="disk-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-disk-tab="storage" role="tab" aria-selected="false">Storage &amp; Writeback</button>
+                    <button type="button" class="disk-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-disk-tab="identity" role="tab" aria-selected="false">Identitas SCSI</button>
                 </div>
 
-                <!-- Storage Parameters & SCSI Disk Identity 2-Column Grid -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
+                <div data-disk-panel="allocation" class="disk-panel active w-full">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6" id="disk-grid-container">
+                    </div>
+                </div>
+
+                <div data-disk-panel="storage" class="disk-panel w-full max-w-4xl">
                     <!-- Card 1: Global Storage Parameters -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
@@ -455,7 +460,9 @@
                             <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="saveGlobalStorageParams()"> Simpan Parameter Storage</button>
                         </div>
                     </div>
+                </div>
 
+                <div data-disk-panel="identity" class="disk-panel w-full max-w-4xl">
                     <!-- Card 2: Identitas & Vendor SCSI Disk -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
@@ -528,30 +535,6 @@
                         <div>
                             <button type="button" class="btn-primary w-full sm:w-auto px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="saveDiskBrandingAction()"> Simpan Identitas Disk</button>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Active Writeback Files Manager Card -->
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
-                    <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Active Writeback Files</h2>
-                            <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Ukuran fisik file writeback (sparse).</p>
-                        </div>
-                        <span class="text-[12px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
-                    </div>
-                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
-                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Fisik</th>
-                                </tr>
-                            </thead>
-                            <tbody id="writeback-files-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Memuat writeback...</td></tr>
-                            </tbody>
-                        </table>
                     </div>
                 </div>
                 </section>
