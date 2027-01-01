@@ -13,7 +13,7 @@ function closeListModal() {
 }
 
 function simpleListTable(headers, rows) {
-    return '<div class="compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800"><table class="compact-table text-left text-[12px]"><thead class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800"><tr>'
+    return '<div class="overflow-x-hidden rounded-md border border-zinc-200 dark:border-zinc-800"><table class="w-full table-fixed text-left text-[12px]"><thead class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800"><tr>'
         + headers.map(h => '<th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">' + h + '</th>').join('')
         + '</tr></thead><tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/80">'
         + (rows.length ? rows.join('') : '<tr><td colspan="' + headers.length + '" class="py-8 px-4 text-center text-zinc-500 dark:text-zinc-400">Tidak ada data.</td></tr>')

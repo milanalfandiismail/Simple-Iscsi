@@ -134,21 +134,21 @@
                 </div>
 
                 <!-- Stats Counters Grid -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-4 sm:mb-5">
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 sm:p-3.5 flex flex-col gap-1 shadow-2xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Active Connections</span>
                         <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-conns">0</span>
                     </div>
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 sm:p-3.5 flex flex-col gap-1 shadow-2xs">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Configured PCs</span>
                         <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-total-pcs">0</span>
                     </div>
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 sm:p-3.5 flex flex-col gap-1 shadow-2xs">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">ImageDisk Write</span>
                         <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-id-write">0 B</span>
                         <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-id-read">0 B</span></span>
                     </div>
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 sm:p-3.5 flex flex-col gap-1 shadow-2xs">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">GameDisk Write</span>
                         <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-gd-write">0 B</span>
                         <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-gd-read">0 B</span></span>
@@ -162,7 +162,7 @@
                         <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" onclick="openDashboardClientsList()">Lihat semua</button><span class="text-[12px] text-zinc-400 dark:text-zinc-500 font-mono">Live Monitoring</span></div>
                     </div>
                     <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="compact-table text-left text-[12px]">
+                        <table class="w-full text-left text-[12px] border-collapse table-auto lg:table-fixed">
                             <colgroup>
                                 <col class="w-[18%] sm:w-[16%] lg:w-[14%] xl:w-[14%]">
                                 <col class="w-[32%] sm:w-[32%] lg:w-[32%] xl:w-[32%]">
@@ -261,8 +261,8 @@
                 </header>
 
                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
-                    <div class="w-full compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="compact-table text-left text-[12px]">
+                    <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse table-auto xl:table-fixed">
                             <colgroup>
                                 <col class="w-[46%] sm:w-[48%] lg:w-[44%] xl:w-[52%]">
                                 <col class="w-[26%] sm:w-[24%] lg:w-[24%] xl:w-[24%]">
@@ -296,8 +296,8 @@
                             <button type="button" class="btn-primary px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="saveImageCacheSettings()">Simpan Cache</button>
                         </div>
                     </div>
-                    <div class="w-full compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="compact-table text-left text-[12px]">
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image</th>
@@ -374,8 +374,8 @@
                         </div>
                         <button type="button" id="personal-disk-add-rule-btn" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="addPersonalDiskRule()">Tambah Rule</button>
                     </div>
-                    <div class="w-full compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="compact-table text-left text-[12px]">
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama</th>
@@ -396,8 +396,8 @@
                         <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
                         <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono">Per Client</span>
                     </div>
-                    <div class="w-full compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="compact-table text-left text-[12px]">
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Client</th>
@@ -542,8 +542,8 @@
                         </div>
                         <span class="text-[12px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
                     </div>
-                    <div class="w-full compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="compact-table text-left text-[12px]">
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
@@ -718,8 +718,8 @@
                             <p id="tftp-folder-hint" class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
                                 Folder harus di dalam TFTP root: -
                             </p>
-                            <div class="compact-scroll rounded-md border border-zinc-200 dark:border-zinc-800">
-                                <table class="compact-table text-left text-[12px]">
+                            <div class="overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
+                                <table class="w-full text-left text-[12px] border-collapse">
                                     <thead>
                                         <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                             <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th>
@@ -762,7 +762,7 @@
                     <span id="logs-size">-</span>
                     <span id="logs-count">-</span>
                 </div>
-                <pre id="logs-pre" class="bg-zinc-950 text-emerald-400 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[12px] leading-5 font-mono overflow-y-auto overflow-x-hidden h-[60vh] whitespace-pre-wrap break-words">Memuat log...</pre>
+                <pre id="logs-pre" class="bg-zinc-950 text-emerald-400 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[12px] leading-5 font-mono overflow-auto h-[60vh] whitespace-pre-wrap break-words">Memuat log...</pre>
             </section>
 
             <footer class="mt-8 pt-6 pb-6 border-t border-zinc-200 dark:border-zinc-800 text-center text-[10px] text-zinc-500 dark:text-zinc-400 space-y-1">
@@ -870,7 +870,7 @@
 
     <!-- MODAL CRUD VHD MAPPING -->
     <div id="vhd-crud-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-5 lg:p-6 compact-modal max-w-lg w-full shadow-xl my-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-lg w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <h2 id="vhd-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form VHD Mapping</h2>
             <form id="vhd-crud-form" onsubmit="saveVhdAction(event)" class="space-y-4">
                 <input type="hidden" id="vhd-old-key">
@@ -899,7 +899,7 @@
 
     <!-- MODAL VHD SNAPSHOTS HISTORY -->
     <div id="snapshots-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 compact-modal max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <div class="flex items-center justify-between pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">
                 <div>
                     <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight" id="snapshots-modal-title">Riwayat Snapshot VHD</h2>
@@ -908,8 +908,8 @@
                 <button type="button" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1 text-[14px] cursor-pointer" onclick="closeSnapshotsModal()">×</button>
             </div>
 
-            <div class="compact-scroll max-h-72 rounded-md border border-zinc-200 dark:border-zinc-800 mb-5">
-                <table class="compact-table text-left text-[12px]">
+            <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800 mb-5">
+                <table class="w-full text-left text-[12px] border-collapse">
                     <thead>
                         <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                             <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File Snapshot</th>
@@ -933,7 +933,7 @@
 
     <!-- MODAL DISK PARTITION ROLE ALLOCATION -->
     <div id="partition-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 compact-modal max-w-md w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto transition-colors>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-md w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto transition-colors">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div class="flex items-center gap-2.5">
 
@@ -1006,7 +1006,7 @@
 
     <!-- MODAL CONFIRMATION DIALOG -->
     <div id="confirm-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 compact-modal max-w-sm w-full shadow-xl text-center my-auto>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-sm w-full shadow-xl text-center my-auto">
 
             <h3 class="font-semibold text-[14px] text-zinc-900 dark:text-zinc-100 tracking-tight mb-1" id="confirm-title">Konfirmasi Aksi</h3>
             <p class="text-[12px] text-zinc-500 dark:text-zinc-400 mb-5" id="confirm-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
@@ -1019,7 +1019,7 @@
 
     <!-- MODAL SUPER CLIENT DISABLE ACTION SELECTION -->
     <div id="superclient-disable-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto" style="display: none;">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 compact-modal max-w-md w-full shadow-xl my-auto transition-colors>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-md w-full shadow-xl my-auto transition-colors">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div class="flex items-center gap-2.5">
 
@@ -1090,7 +1090,7 @@
 
     <!-- DEDICATED SUPER CLIENT MERGE PROGRESS MODAL -->
     <div id="modal-superclient-merge" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto" style="display: none;">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 sm:p-6 compact-modal max-w-lg w-full shadow-2xl my-auto transition-colors">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 sm:p-6 max-w-lg w-full shadow-2xl my-auto transition-colors">
             <!-- Modal Header -->
             <div class="flex items-center gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
@@ -1170,7 +1170,7 @@
 
     <!-- BULK EDIT KLIEN -->
     <div id="client-bulk-edit-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 compact-modal max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div>
                     <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">Edit Massal Klien</h2>
@@ -1191,7 +1191,7 @@
 
     <!-- LIHAT SEMUA -->
     <div id="list-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 compact-modal max-w-5xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto>
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-5xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                 <div>
                     <h2 id="list-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">Lihat semua</h2>
