@@ -1,7 +1,21 @@
 (function () {
     const PAGE_SIZE = 6;
-    let lastCaches = {};
-    let currentPage = 0;
+    const TARGETS = {
+        cache: {
+            body: 'image-cache-chart-body',
+            summary: ['cache-hit-rate', 'cache-total-hits', 'cache-total-misses', 'cache-total-evictions'],
+            pager: 'image-cache-chart-pager', prev: 'cache-chart-prev', page: 'cache-chart-page', next: 'cache-chart-next'
+        },
+        dashboard: {
+            body: 'dashboard-image-cache-chart-body',
+            summary: ['dashboard-cache-hit-rate', 'dashboard-cache-total-hits', 'dashboard-cache-total-misses', 'dashboard-cache-total-evictions'],
+            pager: 'dashboard-image-cache-chart-pager', prev: 'dashboard-cache-chart-prev', page: 'dashboard-cache-chart-page', next: 'dashboard-cache-chart-next'
+        }
+    };
+    const state = {
+        cache: { caches: {}, page: 0 },
+        dashboard: { caches: {}, page: 0 }
+    };
 
     function toCount(value) {
         const n = Number(value);
@@ -72,11 +86,9 @@
         if (el) el.textContent = value;
     }
 
-    function renderSummary(model) {
-        setText('cache-hit-rate', `${model.hitRate.toFixed(1)}%`);
-        setText('cache-total-hits', formatCount(model.totals.hits));
-        setText('cache-total-misses', formatCount(model.totals.misses));
-        setText('cache-total-evictions', formatCount(model.totals.evictions));
+    function renderSummary(model, ids) {
+        const values = [`${model.hitRate.toFixed(1)}%`, formatCount(model.totals.hits), formatCount(model.totals.misses), formatCount(model.totals.evictions)];
+        ids.summary.forEach((id, i) => setText(id, values[i]));
     }
 
     function barMarkup(entry, metric, label, cls, maxValue) {
@@ -88,9 +100,9 @@
         </div>`;
     }
 
-    function renderChart(model) {
+    function renderChart(model, ids) {
         if (typeof document === 'undefined') return;
-        const body = document.getElementById('image-cache-chart-body');
+        const body = document.getElementById(ids.body);
         if (!body) return;
         if (model.totalEntries === 0) {
             body.innerHTML = '<div class="py-10 px-5 text-center text-[12px] text-zinc-500 dark:text-zinc-400">Belum ada cache aktif.</div>';
@@ -112,55 +124,64 @@
         </div>`;
     }
 
-    function renderPager(model) {
+    function renderPager(model, ids) {
         if (typeof document === 'undefined') return;
-        const pager = document.getElementById('image-cache-chart-pager');
+        const pager = document.getElementById(ids.pager);
         if (!pager) return;
-        const prev = document.getElementById('cache-chart-prev');
-        const next = document.getElementById('cache-chart-next');
+        const prev = document.getElementById(ids.prev);
+        const next = document.getElementById(ids.next);
         if (model.totalPages <= 1) {
             pager.style.display = 'none';
             return;
         }
         pager.style.display = '';
-        setText('cache-chart-page', `${model.page + 1} / ${model.totalPages}`);
+        setText(ids.page, `${model.page + 1} / ${model.totalPages}`);
         if (prev) prev.disabled = model.page <= 0;
         if (next) next.disabled = model.page >= model.totalPages - 1;
     }
 
-    function bindPager() {
+    function bindPager(name, ids) {
         if (typeof document === 'undefined') return;
-        const prev = document.getElementById('cache-chart-prev');
-        const next = document.getElementById('cache-chart-next');
+        const prev = document.getElementById(ids.prev);
+        const next = document.getElementById(ids.next);
         if (prev && !prev.dataset.chartBound) {
             prev.dataset.chartBound = '1';
-            prev.addEventListener('click', () => setPage(currentPage - 1));
+            prev.addEventListener('click', () => setPage(state[name].page - 1, name));
         }
         if (next && !next.dataset.chartBound) {
             next.dataset.chartBound = '1';
-            next.addEventListener('click', () => setPage(currentPage + 1));
+            next.addEventListener('click', () => setPage(state[name].page + 1, name));
         }
     }
 
-    function update(caches) {
-        lastCaches = caches || {};
-        const probe = buildModel(lastCaches, currentPage, PAGE_SIZE);
-        currentPage = probe.page;
-        const model = buildModel(lastCaches, currentPage, PAGE_SIZE);
-        renderSummary(model);
-        renderChart(model);
-        renderPager(model);
-        bindPager();
+    function updateFor(name, caches) {
+        const ids = TARGETS[name];
+        const target = state[name];
+        if (!ids || !target) return;
+        target.caches = caches || {};
+        const probe = buildModel(target.caches, target.page, PAGE_SIZE);
+        target.page = probe.page;
+        const model = buildModel(target.caches, target.page, PAGE_SIZE);
+        renderSummary(model, ids);
+        renderChart(model, ids);
+        renderPager(model, ids);
+        bindPager(name, ids);
     }
 
-    function setPage(pageIndex) {
-        currentPage = Number(pageIndex) || 0;
-        update(lastCaches);
+    function update(caches) { updateFor('cache', caches); }
+    function updateDashboard(caches) { updateFor('dashboard', caches); }
+
+    function setPage(pageIndex, name = 'cache') {
+        if (!state[name]) return;
+        state[name].page = Number(pageIndex) || 0;
+        updateFor(name, state[name].caches);
     }
 
-    window.CacheChart = { update, setPage, buildModel, computeBarPercent };
+    window.CacheChart = { update, updateDashboard, setPage, buildModel, computeBarPercent };
 
     if (typeof document !== 'undefined') {
-        document.addEventListener('DOMContentLoaded', bindPager);
+        document.addEventListener('DOMContentLoaded', () => {
+            Object.keys(TARGETS).forEach((name) => bindPager(name, TARGETS[name]));
+        });
     }
 })();

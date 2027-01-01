@@ -72,8 +72,18 @@ assert.equal(elements['image-cache-chart-pager'].style.display, '');
 assert.equal(elements['cache-chart-page'].textContent, '1 / 2');
 assert.equal(elements['cache-chart-prev'].disabled, true);
 assert.equal(elements['cache-chart-next'].disabled, false);
+domContext.window.CacheChart.updateDashboard({ '11': { hits: 10, misses: 5, evictions: 2 } });
+assert.equal(elements['dashboard-cache-hit-rate'].textContent, '66.7%');
+assert.equal(elements['dashboard-image-cache-chart-pager'].style.display, 'none');
+assert.ok(elements['dashboard-image-cache-chart-body'].innerHTML.includes('cache-chart-wrap'));
+assert.ok(elements['dashboard-image-cache-chart-body'].innerHTML.includes('cache-bar-hit'));
+domContext.window.CacheChart.updateDashboard(Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`im${i}`, { hits: 1, misses: 0, evictions: 0 }])));
+assert.equal(elements['dashboard-image-cache-chart-pager'].style.display, '');
+assert.equal(elements['dashboard-cache-chart-page'].textContent, '1 / 2');
+assert.equal(elements['dashboard-cache-chart-next'].disabled, false);
 
 const html = fs.readFileSync('assets/ui/partials/vhd.html', 'utf8');
+const dashboard = fs.readFileSync('assets/ui/partials/dashboard.html', 'utf8');
 const scripts = fs.readFileSync('assets/ui/partials/scripts.html', 'utf8');
 const inputCss = fs.readFileSync('assets/ui/input.css', 'utf8');
 for (const id of ['image-cache-chart-body', 'cache-hit-rate', 'cache-total-hits', 'cache-total-misses', 'cache-total-evictions', 'image-cache-chart-pager', 'cache-chart-prev', 'cache-chart-page', 'cache-chart-next']) {
@@ -81,6 +91,11 @@ for (const id of ['image-cache-chart-body', 'cache-hit-rate', 'cache-total-hits'
 }
 assert.ok(html.includes('Cache Performance'));
 assert.ok(!/overflow-x-auto|truncate|line-clamp/.test(html), 'tidak ada overflow/truncate di vhd.html');
+for (const id of ['dashboard-image-cache-chart-body', 'dashboard-cache-hit-rate', 'dashboard-cache-total-hits', 'dashboard-cache-total-misses', 'dashboard-cache-total-evictions', 'dashboard-image-cache-chart-pager', 'dashboard-cache-chart-prev', 'dashboard-cache-chart-page', 'dashboard-cache-chart-next']) {
+    assert.ok(dashboard.includes(`id="${id}"`), `ID dashboard ${id} ada`);
+}
+assert.ok(dashboard.includes('Cache Performance'));
+assert.ok(!/overflow-x-auto|truncate|line-clamp/.test(dashboard), 'tidak ada overflow/truncate di dashboard.html');
 assert.ok(scripts.includes('js/cache-chart.js'), 'script cache-chart dimuat');
 assert.ok(inputCss.includes('./css/cache-chart.css'), 'CSS cache-chart diimpor');
 

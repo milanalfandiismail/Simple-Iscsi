@@ -79,7 +79,10 @@ function renderImageCacheSettings() {
 
 function updateImageCacheStats() {
     const caches = (stats && stats.image_caches) || {};
-    if (window.CacheChart) window.CacheChart.update(caches);
+    if (window.CacheChart) {
+        window.CacheChart.update(caches);
+        window.CacheChart.updateDashboard(caches);
+    }
     const rows = document.querySelectorAll('[data-image-cache-stat]');
     if (!rows.length) return;
     rows.forEach(el => {
