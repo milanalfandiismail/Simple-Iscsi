@@ -1,6 +1,8 @@
 pub mod cleanup;
+pub mod junctions;
 pub mod manager;
 pub mod mount;
+pub mod refresh;
 pub mod rules;
 pub mod sync;
 pub mod template;

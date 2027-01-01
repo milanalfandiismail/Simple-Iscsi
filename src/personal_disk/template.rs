@@ -1,5 +1,5 @@
 use super::mount::VhdMounter;
-use super::rules::{client_vhd_path, folder_rel_path, template_vhd_path};
+use super::rules::{client_vhd_path, template_vhd_path};
 use crate::config::PersonalDiskConfig;
 use std::path::{Path, PathBuf};
 
@@ -29,20 +29,7 @@ fn build_template(
         let _ = mounter.detach(template);
         return Err(e);
     }
-    let mut build = Ok(());
-    for rule in &cfg.rules {
-        let rel = match folder_rel_path(rule) {
-            Ok(v) => v,
-            Err(e) => {
-                build = Err(e);
-                break;
-            }
-        };
-        if let Err(e) = std::fs::create_dir_all(mount.join(rel)) {
-            build = Err(format!("gagal membuat folder rule: {}", e));
-            break;
-        }
-    }
+    let build = super::refresh::write_to_mount(cfg, mount);
     let detached = mounter.detach(template);
     build.and(detached)
 }

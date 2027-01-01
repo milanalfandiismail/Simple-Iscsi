@@ -1,5 +1,5 @@
 use super::manager::PersonalDiskManager;
-use super::rules::{client_config_id, folder_rel_path};
+use super::rules::client_config_id;
 use super::template::{ensure_client_vhd, ensure_template};
 use super::VhdMounter;
 use crate::config::{ClientConfig, PersonalDiskConfig};
@@ -36,6 +36,7 @@ pub fn spawn_sync(
 ) -> Result<(), String> {
     manager.begin_sync()?;
     tokio::task::spawn_blocking(move || {
+        super::refresh::refresh_template(&cfg, manager.mounter().as_ref());
         let results = sync_all(&cfg, &clients, &manager);
         manager.finish_sync(results);
     });
@@ -96,18 +97,7 @@ fn sync_one(
     let result = (|| -> Result<(), String> {
         let path = ensure_client_vhd(cfg, client_id, mounter)?;
         mounter.attach(&path, &mount)?;
-        let mut build = Ok(());
-        for rule in &cfg.rules {
-            match folder_rel_path(rule) {
-                Ok(rel) => {
-                    if let Err(e) = std::fs::create_dir_all(mount.join(rel)) {
-                        build = Err(format!("gagal membuat folder {}: {}", rule.name, e));
-                        break;
-                    }
-                }
-                Err(e) => { build = Err(e); break; }
-            }
-        }
+        let build = super::refresh::write_to_mount(cfg, &mount);
         let detach = mounter.detach(&path);
         let _ = std::fs::remove_dir_all(&mount);
         build.and(detach)
