@@ -1,0 +1,19 @@
+.disk-panel {
+  display: none;
+}
+
+.disk-panel.active {
+  display: block;
+}
+
+.disk-tab.active {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.dark .disk-tab.active {
+  background: #fafafa;
+  border-color: #fafafa;
+  color: #18181b;
+}
