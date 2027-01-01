@@ -157,3 +157,9 @@ html.dark .nav-item.active { box-shadow: inset 3px 0 0 #a1a1aa; }
 .ui-nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
 .modal-backdrop > div { max-height: 90vh; overflow-y: auto; border-radius: 14px !important; }
 pre { font-size: 12.5px; line-height: 1.55; }
+
+.nav-item { color: #52525b; }
+.nav-item:hover { background-color: #f4f4f5; color: #18181b; }
+.nav-item.active { background-color: #f4f4f5; color: #18181b; font-weight: 600; }
+html.dark .nav-item { color: #a1a1aa; }
+html.dark .nav-item:hover, html.dark .nav-item.active { background-color: #27272a; color: #fafafa; }
