@@ -39,6 +39,7 @@ pub fn build_list_json(
             "ip": c.ip,
             "vhd_exists": vhd_exists,
             "vhd_size_bytes": vhd_size,
+            "personal_disk_enabled": c.personal_disk_enabled,
             "active": active,
             "last_status": last_status,
         })
@@ -132,6 +133,7 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&build_list_json(&cfg, &clients, &snapshot, &sync)).unwrap();
         assert_eq!(v["rules"][0]["destination"], "ShaderCache\\AMD\\DxCache");
         assert_eq!(v["clients"][0]["client_id"], "PC1");
+        assert_eq!(v["clients"][0]["personal_disk_enabled"], false);
         assert_eq!(v["template_exists"], false);
         let _ = std::fs::remove_dir_all(&cfg.personal_disk.dir);
     }

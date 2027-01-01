@@ -45,14 +45,18 @@ function renderPersonalDiskStatus(data) {
                 ? `Ada${c.vhd_size_bytes ? ' (' + formatBytes(c.vhd_size_bytes) + ')' : ''}`
                 : 'Belum ada';
             const msg = res && res.message ? `<div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeHtml(res.message)}</div>` : '';
+            const pdBadge = c.personal_disk_enabled
+                ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Aktif</span>'
+                : '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">Nonaktif</span>';
             return `<tr>
                 <td class="py-2.5 px-3 font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(c.client_id || '-')}</td>
                 <td class="py-2.5 px-3"><span class="text-zinc-900 dark:text-zinc-100">${host}</span><div class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">${ip}</div></td>
+                <td class="py-2.5 px-3">${pdBadge}</td>
                 <td class="py-2.5 px-3 text-zinc-700 dark:text-zinc-300">${escapeHtml(vhd)}</td>
                 <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 ${c.active ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'}"><span class="w-1.5 h-1.5 rounded-full ${c.active ? 'bg-emerald-500' : 'bg-zinc-400'}"></span>${c.active ? 'Online' : 'Offline'}</span></td>
                 <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 font-medium ${label.cls}"><span class="w-1.5 h-1.5 rounded-full ${label.dot}"></span>${label.text}</span>${msg}</td>
             </tr>`;
-        }).join('') : '<tr><td colspan="5" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada client.</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada client.</td></tr>';
     }
     if (sync.running && activeTab === 'personal-disk') startPersonalDiskPolling();
     else stopPersonalDiskPolling();
