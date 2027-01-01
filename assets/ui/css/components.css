@@ -164,3 +164,7 @@ pre { font-size: 12.5px; line-height: 1.55; }
 .nav-item.active { background-color: #f4f4f5; color: #18181b; font-weight: 600; }
 html.dark .nav-item { color: #a1a1aa; }
 html.dark .nav-item:hover, html.dark .nav-item.active { background-color: #27272a; color: #fafafa; }
+
+.modal-backdrop h2 { font-size: 18px !important; }
+.modal-backdrop label:not(.inline-flex):not(.flex) { font-size: 12.5px !important; letter-spacing: 0.01em !important; text-transform: none !important; font-weight: 600; }
+.modal-backdrop .btn-primary, .modal-backdrop .btn-secondary, .modal-backdrop .btn-danger { min-height: 38px; }
