@@ -121,9 +121,11 @@ Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-lay
 - `src/stats.rs`: `ServerStats` (counter byte `gamedisk_*` & `imagedisk_*`, path writeback aktual).
 
 ### 3. Frontend Dashboard (`assets/ui/`)
-- `index.html`: shell dashboard.
-- `index.js`: logika dashboard (polling API, tab, aksi).
-- `input.css` → `tailwind.css`: sumber & hasil Tailwind; jalankan `npm run build:css` setelah edit HTML/JS/CSS.
+- **Canonical visual reference: `assets/ui/partials/dashboard.html`.** Sebelum membuat tab/komponen UI baru, ikuti struktur header, card, grid, tabel, tipografi, dan warna di file ini.
+- Sumber HTML: `assets/ui/partials/*.html` (13 partial) → `npm run build:html` → `assets/ui/index.html` (generated; jangan edit langsung).
+- Logika: `assets/ui/js/*.js` (28 classic script, urutan di `partials/scripts.html`); semua file ≤200 baris, tanpa komentar kode.
+- CSS: `assets/ui/input.css` + `assets/ui/css/{utilities,theme,dark,responsive}.css` → `npm run build:css` → `assets/ui/tailwind.css` (generated).
+- Build lengkap: `npm run build:ui` (HTML + CSS), wajib setelah edit partial/JS/CSS; `index.html` dan `tailwind.css` di-commit.
 - Disajikan via `src/api/static_files.rs`; deploy harus menyertakan folder `ui/`.
 
 ### 4. PXE/Netboot Assets (`pxe/`)
@@ -202,8 +204,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 - **Writeback cap**: tidak ditegakkan secara sengaja; jangan tambahkan penegakan tanpa instruksi.
 
 ### 5. Aturan UI & Performa
-- `npm run build:css` wajib setelah perubahan `assets/ui/*.html` atau `*.js`; `tailwind.css` di-commit.
+- `npm run build:ui` wajib setelah perubahan partial/JS/CSS; `index.html` dan `tailwind.css` di-commit.
 - Ingat menyalin `assets/ui` ke `target\release\ui` (atau lewat `scripts\build-release.ps1`).
+
+#### Kriteria UI Wajib (selaras tab Dashboard)
+- **Referensi utama: `assets/ui/partials/dashboard.html`.** Tab baru wajib memakai pola yang sama; jangan menciptakan design system/class semantic baru. Class `.card`, `.btn`, `.data-table`, `.input` TIDAK terdefinisi; gunakan inline Tailwind + class yang ada (`.btn-primary`, `.btn-secondary`, `.btn-danger`, `.nav-item`, `.tab-panel`, `.card-flat`).
+- **Shell tab:** `<section id="tab-NAMA" class="tab-panel w-full">`, lalu header standar:
+  `<header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">` berisi `<h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">` dan `<p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">`; aksi di kanan dalam `<div class="flex items-center gap-2">`.
+- **Card/surface:** `bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 shadow-2xs`; grid ringkasan `grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6` (atau `lg:grid-cols-4`).
+- **Tipografi:** hanya 14px judul (`font-bold tracking-tight`), 12px body/label, 10px helper; warna `text-zinc-900 dark:text-zinc-50` (utama), `text-zinc-500 dark:text-zinc-400` (sekunder); angka/path `font-mono`. Jangan pakai `text-[8px]`; `responsive.css` sudah mengecilkan 14/12/10 di breakpoint kecil.
+- **Warna:** zinc monochrome, selalu pasangkan light/dark (`bg-white dark:bg-zinc-900/70`, `border-zinc-200 dark:border-zinc-800`, `text-zinc-... dark:text-zinc-...`). Status boleh emerald/rose/amber dengan pattern `bg-...-50 dark:bg-...-500/10` seperti `dark.css`.
+- **Tombol:** `.btn-primary` (aksi utama), `.btn-secondary` (sekunder), `.btn-danger` (hapus) + utility `px-3 py-1.5 text-[12px] font-medium cursor-pointer`; `inline-flex items-center justify-center gap-1.5`; status disabled `disabled:opacity-50 disabled:cursor-not-allowed`; tombol aksi harus punya teks, bukan ikon saja.
+- **Tabel:** wrapper `w-full rounded-md border border-zinc-200 dark:border-zinc-800`; tabel `w-full text-left text-[12px] border-collapse table-auto lg:table-fixed` + `<colgroup>`; thead `bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800`; th `py-2.5 px-2.5 xl:px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400`; tbody `divide-y divide-zinc-100 dark:divide-zinc-800/80`; empty/loading `td colspan=N class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400"`. Jangan pakai `truncate`, `line-clamp-*`, atau ellipsis; teks panjang harus wrap.
+- **Form/input:** `w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors`; path/angka tambahkan `font-mono`.
+- **Nav/tab baru:** tambah partial di `scripts/build-html.js` (urutan `order`), tombol sidebar `.nav-item` dengan `onclick="switchTab('NAMA', this)"`, section `id="tab-NAMA"`, handler pemuatan di `switchTab` (`core.js`) bila perlu, dan script baru di `partials/scripts.html`. Pertahankan ID/handler lama; cek tidak ada ID duplikat.
+- **Verifikasi:** `node --check assets/ui/js/*.js`, `npm run build:ui`, lalu cek tampilan desktop 1440x1000 dan mobile 390x844 light/dark tanpa error console.
 
 ### 6. Komunikasi
 - Bahasa Indonesia, lugas, teknis, langsung pada pokok masalah.
@@ -212,6 +227,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ---
 
 ## CATATAN AKTIVITAS
+- 2027-01-01: Menambahkan **Kriteria UI Wajib (selaras tab Dashboard)** ke `AGENTS.md` dan `CLAUDE.md`: referensi visual kanonik `assets/ui/partials/dashboard.html`, pola Tailwind (header, card, grid, tipografi 14/12/10, zinc light/dark, tombol `.btn-*`, tabel, input), aturan tab baru (partial, sidebar, section, script), larangan class semantic tak terdefinisi/`truncate`/`line-clamp`, serta verifikasi `node --check` + `npm run build:ui`. Sekaligus menyinkronkan peta frontend ke jumlah aktual 13 partial/28 JS dan `build:ui`. Tidak mengubah kode/perilaku aplikasi.
 - 2026-12-30: Writeback Simple-Iscsi diganti dari `.bin` COW episodik ke VHD differencing/dynamic persisten (`src/vhd.rs`, `src/backend.rs`, `src/writeback_imagedisk.rs`, `src/writeback_gamedisk.rs`, `src/session/*`). Base VHD read-only; child VHD `<ip>-<target>.vhd` di `writeback_dirs`. Diketahui: footer child hasil append belum dipulihkan di EOF; server memakai footer copy di awal file.
 - 2026-12-30: Hot reload selektif (`src/config_manager.rs`, `src/service_manager.rs`): restart DHCP hanya jika `[dhcp]` berubah, TFTP hanya jika `tftp_dir`/client berubah, socket di-unbind/join sebelum rebind, iSCSI tidak restart. `src/server_api.rs` tidak memanggil `config.update` langsung.
 - 2026-12-30: Kompatibilitas CCBoot SCSI: `src/scsi_gamedisk.rs` mengembalikan CHECK CONDITION 0x05/0x20/0x00 untuk WRITE SAME/UNMAP/opcode tak didukung; VPD 0xB0 tanpa UNMAP/WRITE SAME; `src/scsi_imagedisk.rs` memperbaiki panjang alokasi INQUIRY. Verifikasi: 56 test Rust PASS, build release sukses.
@@ -269,7 +285,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 - Semua file Rust backend <=200 baris; 91 test PASS.
 
 ## Peta Modul Frontend (Refactor <=200 Baris)
-- Sumber: `assets/ui/partials/*.html` (12 partial, dirender oleh `scripts/build-html.js` menjadi `assets/ui/index.html`), `assets/ui/js/*.js` (24 classic script berurutan), `assets/ui/input.css` + `assets/ui/css/{utilities,theme,dark,responsive}.css`.
+- Sumber: `assets/ui/partials/*.html` (13 partial, dirender oleh `scripts/build-html.js` menjadi `assets/ui/index.html`), `assets/ui/js/*.js` (28 classic script berurutan), `assets/ui/input.css` + `assets/ui/css/{utilities,theme,dark,responsive}.css`. Referensi visual kanonik: `assets/ui/partials/dashboard.html`.
 - Build UI: `npm run build:html` (partial → `index.html`), `npm run build:css` (Tailwind → `tailwind.css`), `npm run build:ui` (keduanya); `scripts/build-release.ps1` memanggil `npm run build:ui`.
 - Artefak generated `assets/ui/index.html` dan `assets/ui/tailwind.css` dikecualikan dari batas 200 baris. Semua sumber frontend <=200 baris.
 - Verifikasi frontend: `node --check assets/ui/js/*.js`, `npm run build:ui`, Blood Browser eval tab/modal tanpa console error, dan screenshot desktop 1440x1000 + mobile 390x844 light/dark.
