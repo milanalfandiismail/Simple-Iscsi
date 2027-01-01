@@ -18,6 +18,7 @@ mod server;
 pub mod fs_utils;
 mod session;
 mod config;
+mod personal_disk;
 mod pxe_rename;
 mod vhd;
 mod vhd_merge;
