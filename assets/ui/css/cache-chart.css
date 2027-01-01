@@ -1,0 +1,144 @@
+.cache-chart-wrap {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.cache-chart-axis {
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 10px;
+  line-height: 1;
+  font-family: var(--font-mono);
+  color: #71717a;
+}
+
+.dark .cache-chart-axis {
+  color: #a1a1aa;
+}
+
+.cache-chart-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cache-chart-group {
+  min-width: 0;
+}
+
+.cache-chart-plot {
+  height: 160px;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid #e4e4e7;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(33.333% - 1px),
+    rgba(228, 228, 231, 0.7) calc(33.333% - 1px),
+    rgba(228, 228, 231, 0.7) 33.333%
+  );
+}
+
+.dark .cache-chart-plot {
+  border-bottom-color: #27272a;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(33.333% - 1px),
+    rgba(63, 63, 70, 0.55) calc(33.333% - 1px),
+    rgba(63, 63, 70, 0.55) 33.333%
+  );
+}
+
+.cache-chart-bars {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 2px;
+  box-sizing: border-box;
+}
+
+.cache-bar-item {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.cache-bar-value {
+  height: 14px;
+  line-height: 14px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: #71717a;
+  white-space: nowrap;
+}
+
+.dark .cache-bar-value {
+  color: #a1a1aa;
+}
+
+.cache-bar-track {
+  width: 100%;
+  max-width: 20px;
+  height: calc(100% - 14px);
+  display: flex;
+  align-items: flex-end;
+}
+
+.cache-bar {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+}
+
+.cache-bar-hit {
+  background: #10b981;
+}
+
+.cache-bar-miss {
+  background: #f43f5e;
+}
+
+.cache-bar-evict {
+  background: #f59e0b;
+}
+
+.dark .cache-bar-hit {
+  background: #34d399;
+}
+
+.dark .cache-bar-miss {
+  background: #fb7185;
+}
+
+.dark .cache-bar-evict {
+  background: #fbbf24;
+}
+
+.cache-chart-label {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.25;
+  font-family: var(--font-mono);
+  color: #3f3f46;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.dark .cache-chart-label {
+  color: #d4d4d8;
+}
