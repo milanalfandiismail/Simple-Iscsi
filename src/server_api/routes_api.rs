@@ -29,7 +29,7 @@ pub(super) fn handle(
         }
 
         ("POST", "/api/clients/json") => {
-            crate::api::routes_client::post_clients_json(stats, &body)
+            crate::api::routes_client::post_clients_json(stats, config, &body)
         }
 
         ("POST", "/api/clients/autofix") => {

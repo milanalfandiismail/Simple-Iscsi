@@ -1,5 +1,7 @@
 use std::fs;
-use crate::config::{normalize_client_cache, ClientsConfig};
+use crate::config::{normalize_client_cache, ClientConfig, ClientsConfig};
+use crate::config_manager::SharedConfig;
+use std::collections::HashSet;
 
 pub fn get_clients_json() -> String {
     match fs::read_to_string("clients.toml") {
@@ -18,9 +20,14 @@ pub fn get_clients_json() -> String {
     }
 }
 
-pub fn post_clients_json(stats: &std::sync::Arc<crate::stats::ServerStats>, body: &str) -> String {
+pub fn post_clients_json(
+    stats: &std::sync::Arc<crate::stats::ServerStats>,
+    config: &SharedConfig,
+    body: &str,
+) -> String {
     match serde_json::from_str::<ClientsConfig>(body) {
         Ok(mut clients_cfg) => {
+            let mut removed_clients: Vec<ClientConfig> = Vec::new();
             // Validasi: Klien yang sedang ONLINE tidak boleh dihapus
             if let Ok(current_clients) = crate::config::load_clients("clients.toml") {
                 for (_, curr_c) in current_clients {
@@ -38,6 +45,7 @@ pub fn post_clients_json(stats: &std::sync::Arc<crate::stats::ServerStats>, body
                                 return crate::server_api::build_response(400, "Bad Request", "application/json", &err_json.to_string());
                             }
                         }
+                        removed_clients.push(curr_c);
                     }
                 }
             }
@@ -70,7 +78,7 @@ pub fn post_clients_json(stats: &std::sync::Arc<crate::stats::ServerStats>, body
                 if let Err(e) = fs::write("clients.toml", default_clients) {
                     crate::server_api::build_response(500, "Internal Server Error", "text/plain", &e.to_string())
                 } else {
-                    crate::server_api::build_response(200, "OK", "text/plain", "Clients saved successfully (empty)")
+                    finish_clients_save(config, &clients_cfg.clients, &removed_clients, "Clients saved successfully (empty)")
                 }
             } else {
                 match toml::to_string(&clients_cfg) {
@@ -78,7 +86,7 @@ pub fn post_clients_json(stats: &std::sync::Arc<crate::stats::ServerStats>, body
                         if let Err(e) = fs::write("clients.toml", &toml_str) {
                             crate::server_api::build_response(500, "Internal Server Error", "text/plain", &e.to_string())
                         } else {
-                            crate::server_api::build_response(200, "OK", "text/plain", "Clients saved successfully")
+                            finish_clients_save(config, &clients_cfg.clients, &removed_clients, "Clients saved successfully")
                         }
                     }
                     Err(e) => crate::server_api::build_response(500, "Internal Server Error", "text/plain", &e.to_string()),
@@ -87,6 +95,31 @@ pub fn post_clients_json(stats: &std::sync::Arc<crate::stats::ServerStats>, body
         }
         Err(e) => crate::server_api::build_response(400, "Bad Request", "text/plain", &format!("Invalid JSON: {}", e)),
     }
+}
+
+fn finish_clients_save(
+    config: &SharedConfig,
+    kept: &[ClientConfig],
+    removed: &[ClientConfig],
+    message: &str,
+) -> String {
+    let kept_ids: HashSet<String> = kept.iter().map(crate::personal_disk::client_config_id).collect();
+    let pd = config.read().personal_disk.clone();
+    for client in removed {
+        let id = crate::personal_disk::client_config_id(client);
+        if kept_ids.contains(&id) {
+            continue;
+        }
+        if let Err(e) = crate::personal_disk::delete_client_vhd(&pd, &id) {
+            return crate::server_api::build_response(
+                500,
+                "Internal Server Error",
+                "text/plain",
+                &format!("Clients saved, tetapi gagal menghapus Personal Disk: {}", e),
+            );
+        }
+    }
+    crate::server_api::build_response(200, "OK", "text/plain", message)
 }
 
 pub fn get_clients() -> String {
@@ -127,31 +160,5 @@ mod superclient_set;
 mod superclient_commit;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Arc;
-    use crate::stats::ServerStats;
-
-    #[test]
-    fn test_reject_delete_online_client() {
-        crate::config::test_support::with_clients_file(
-            "[[client]]\nmac = \"00:0C:29:9B:72:2A\"\nip = \"192.168.180.250\"\nhostname = \"test-online\"\n",
-            || {
-                let stats = Arc::new(ServerStats::new());
-                // Simulasikan klien 192.168.180.250 sedang online
-                stats.record_session_start("192.168.180.250");
-
-                // Kirim request JSON tanpa menyertakan klien 192.168.180.250 (upaya menghapus)
-                let body = r#"{"client": []}"#;
-                let resp = post_clients_json(&stats, body);
-
-                // Bersihkan sesi aktif mock
-                stats.record_session_end("192.168.180.250");
-
-                // Verifikasi bahwa response adalah HTTP 400 Bad Request dan memuat pesan error online
-                assert!(resp.contains("400 Bad Request"), "Respon harus 400 Bad Request saat menghapus klien online, didapat: {}", resp);
-                assert!(resp.contains("sedang ONLINE"), "Respon harus memuat informasi klien sedang online");
-            },
-        );
-    }
-}
+#[path = "routes_client_tests.rs"]
+mod tests;
