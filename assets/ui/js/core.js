@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Initial Data Sequence
     await loadInitialData();
+    if (window.UIFit) window.UIFit.watchTables(document);
 
     // Start Live Stats Polling Loop (1-second intervals)
     initStatsStream();
@@ -61,6 +62,7 @@ function switchTab(tabId, btnEl = null) {
     const activePanel = document.getElementById(`tab-${tabId}`);
     if (activePanel) {
         activePanel.classList.add('active');
+        if (window.UIFit) window.UIFit.watchTables(activePanel);
     }
 
     // 2. Identify active button if not provided directly

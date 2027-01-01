@@ -125,10 +125,10 @@ function dashboardClientCells(c, statsInfo) {
     const isSuper = configObj && configObj.windows && configObj.windows.super_client_ip === c.ip;
     const superBadge = isSuper ? ' <span class="inline-flex items-center text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
 
-    return `<td class="py-2 px-2 whitespace-nowrap">${status}</td>`
-        + `<td class="py-2 px-2 min-w-0 font-medium text-zinc-900 dark:text-zinc-100 break-words">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
-        + `<td class="py-2 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.ip || '-')}</td>`
-        + `<td class="py-2 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.mac || '-')}</td>`;
+    return `<td data-label="Status" class="py-1.5 px-2 whitespace-nowrap">${status}</td>`
+        + `<td data-label="Hostname" class="py-1.5 px-2 min-w-0 font-medium text-zinc-900 dark:text-zinc-100 break-words">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
+        + `<td data-label="IP Address" class="py-1.5 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.ip || '-')}</td>`
+        + `<td data-label="MAC Address" class="py-1.5 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.mac || '-')}</td>`;
 }
 
 function clientManagerCells(c, statsInfo, speedInfo) {
