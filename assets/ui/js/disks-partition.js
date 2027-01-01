@@ -1,3 +1,31 @@
+function partitionUsedClientLetters(letter) {
+    const used = new Set();
+    const pd = configObj && configObj.personal_disk;
+    if (pd && pd.enabled && pd.client_drive_letter) {
+        used.add(String(pd.client_drive_letter).trim().toUpperCase());
+    }
+    const list = configObj && Array.isArray(configObj.gamedisk) ? configObj.gamedisk : [];
+    list.forEach(gd => {
+        if (!gd) return;
+        if (gd.volume && String(gd.volume).trim().toUpperCase() === letter.toUpperCase() + ':') return;
+        if (gd.client_drive_letter) used.add(String(gd.client_drive_letter).trim().toUpperCase());
+    });
+    return used;
+}
+
+function pickPartitionClientDrive(letter, existingGd) {
+    const existing = existingGd && existingGd.client_drive_letter ? String(existingGd.client_drive_letter).trim().toUpperCase() : '';
+    const used = partitionUsedClientLetters(letter);
+    if (/^[D-Z]$/.test(existing) && !used.has(existing)) return existing;
+    const preferred = letter.toUpperCase();
+    if (/^[D-Z]$/.test(preferred) && !used.has(preferred)) return preferred;
+    for (let c = 68; c <= 90; c++) {
+        const ch = String.fromCharCode(c);
+        if (!used.has(ch)) return ch;
+    }
+    return '';
+}
+
 function openPartitionModal(letter, currentRole) {
     if (letter.toUpperCase() === 'C') {
         showToast('Drive C: adalah drive sistem host dan dilarang untuk iSCSI', 'error');
@@ -18,7 +46,7 @@ function openPartitionModal(letter, currentRole) {
     });
     const existingGd = (configObj && Array.isArray(configObj.gamedisk) ? configObj.gamedisk : [])
         .find(gd => gd && gd.volume && String(gd.volume).trim().toUpperCase() === letter.toUpperCase() + ':');
-    document.getElementById('partition-client-drive').value = (existingGd && existingGd.client_drive_letter) || 'D';
+    document.getElementById('partition-client-drive').value = pickPartitionClientDrive(letter, existingGd);
     updatePartitionDriveField();
 }
 
@@ -43,7 +71,10 @@ async function savePartitionRoleAction() {
     const selectedRadio = document.querySelector('input[name="partition-role"]:checked');
     const role = selectedRadio ? selectedRadio.value : 'none';
 
-    if (!configObj) configObj = {};
+    if (!configObj) {
+        showToast('Konfigurasi belum termuat. Muat ulang halaman lalu coba lagi.', 'error');
+        return;
+    }
     if (!configObj.windows) configObj.windows = {
         target_iqn_prefix: "iqn.2024-01.com.tmdebug:vhd-",
         vhd_dir: "",
@@ -69,6 +100,12 @@ async function savePartitionRoleAction() {
     const clientDrive = (document.getElementById('partition-client-drive').value || '').trim().toUpperCase();
     if (role === 'gamedisk' && !/^[D-Z]$/.test(clientDrive)) {
         showToast('Client drive letter GameDisk harus D-Z', 'error');
+        return;
+    }
+    if (role === 'gamedisk' && partitionUsedClientLetters(letter).has(clientDrive)) {
+        const pd = configObj.personal_disk;
+        const owner = pd && pd.enabled && String(pd.client_drive_letter || '').trim().toUpperCase() === clientDrive ? 'Personal Disk' : 'GameDisk lain';
+        showToast(`Client drive letter ${clientDrive} bentrok dengan ${owner}`, 'error');
         return;
     }
 
@@ -133,7 +170,8 @@ async function savePartitionRoleAction() {
         const roleName = roleLabels[role] || role.toUpperCase();
         showToast(role === 'none' ? `Alokasi peran Drive ${letter}: berhasil dilepas` : `Peran Drive ${letter}: berhasil diubah ke ${roleName}`, 'success');
     } else {
-        showToast(`Gagal menyimpan alokasi partisi Drive ${letter}:`, 'error');
+        const reason = lastConfigSaveResponse && lastConfigSaveResponse.message ? ` ${lastConfigSaveResponse.message}` : '';
+        showToast(`Gagal menyimpan alokasi partisi Drive ${letter}:${reason}`, 'error');
     }
 }
 

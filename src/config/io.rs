@@ -17,7 +17,11 @@ pub fn load_config(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
         }
     };
 
-    // === Validation ===
+    validate_config(&mut config)?;
+    Ok(config)
+}
+
+pub fn validate_config(config: &mut Config) -> Result<(), Box<dyn std::error::Error>> {
     if config.server.port != 3260 && config.server.port != 3300 {
         error!("Port server {} tidak didukung; gunakan 3260 atau 3300", config.server.port);
         return Err("port server harus 3260 atau 3300".into());
@@ -103,6 +107,6 @@ pub fn load_config(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
         }
     }
 
-    Ok(config)
+    Ok(())
 }
 
