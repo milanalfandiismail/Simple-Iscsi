@@ -17,8 +17,8 @@ async function loadPersonalDiskStatus() {
 function renderPersonalDiskStatus(data) {
     const enabledEl = document.getElementById('personal-disk-enabled-status');
     if (enabledEl) enabledEl.textContent = data.enabled ? 'Aktif' : 'Nonaktif';
-    const dirEl = document.getElementById('personal-disk-dir');
-    if (dirEl) dirEl.textContent = data.dir || '-';
+    const dirEl = document.getElementById('personal-disk-dir-input');
+    if (dirEl && !personalDiskDirDirty) dirEl.value = data.dir || '';
     const driveEl = document.getElementById('personal-disk-drive');
     if (driveEl) driveEl.textContent = data.client_drive_letter || '-';
     const tplEl = document.getElementById('personal-disk-template-status');

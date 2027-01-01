@@ -5,9 +5,9 @@ function personalDiskRuleRow(rule, idx) {
     const dest = escapeHtml(rule.destination || '');
     const inputCls = 'w-full px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600';
     return `<tr>
-        <td class="py-2.5 px-3"><input type="text" class="${inputCls}" value="${name}" placeholder="AMD DxCache" aria-label="Nama rule" oninput="personalDiskUpdateRule(${idx}, 'name', this.value)"></td>
-        <td class="py-2.5 px-3"><input type="text" class="${inputCls} font-mono" value="${source}" placeholder="%LOCALAPPDATA%\\AMD\\DxCache" aria-label="Source path" oninput="personalDiskUpdateRule(${idx}, 'source_path', this.value)"></td>
-        <td class="py-2.5 px-3"><input type="text" class="${inputCls} font-mono" value="${dest}" placeholder="ShaderCache\\AMD\\DxCache" aria-label="Folder di personal disk" oninput="personalDiskUpdateRule(${idx}, 'destination', this.value)"></td>
+        <td class="py-2.5 px-3"><input type="text" class="${inputCls}" value="${name}" aria-label="Nama rule" oninput="personalDiskUpdateRule(${idx}, 'name', this.value)"></td>
+        <td class="py-2.5 px-3"><input type="text" class="${inputCls} font-mono" value="${source}" aria-label="Source path" oninput="personalDiskUpdateRule(${idx}, 'source_path', this.value)"></td>
+        <td class="py-2.5 px-3"><input type="text" class="${inputCls} font-mono" value="${dest}" aria-label="Folder di personal disk" oninput="personalDiskUpdateRule(${idx}, 'destination', this.value)"></td>
         <td class="py-2.5 px-3 text-right"><button type="button" class="btn-danger px-2.5 py-1 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="removePersonalDiskRule(${idx})">Hapus</button></td>
     </tr>`;
 }
@@ -38,6 +38,9 @@ async function savePersonalDiskRules(cfg = configObj) {
     if (!cfg) return;
     const res = await apiPost('/api/config/json', cfg);
     if (res && res.status === 'ok') {
+        personalDiskDirDirty = false;
+        const input = document.getElementById('personal-disk-dir-input');
+        if (input && cfg.personal_disk) input.value = cfg.personal_disk.dir || '';
         showToast('Rule Personal Disk tersimpan', 'success');
         await loadPersonalDiskStatus();
     } else {
