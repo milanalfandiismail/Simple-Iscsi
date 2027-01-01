@@ -48,24 +48,6 @@ function onClientCacheToggle() {
     if (!enabled) size.value = '0';
 }
 
-async function loadWritebackFiles() {
-    const data = await apiGet('/api/writeback/files');
-    const tbody = document.getElementById('writeback-files-tbody');
-    if (!tbody || !Array.isArray(data)) return;
-    let totalPhysical = 0;
-    const rows = data.map(file => {
-        const physical = Number(file.size || 0);
-        totalPhysical += physical;
-        return '<tr>'
-            + '<td class="py-2 px-3 font-mono text-zinc-800 dark:text-zinc-200 break-all">' + escapeHtml(file.name || '-') + '</td>'
-            + '<td class="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300 whitespace-nowrap">' + formatBytes(physical) + '</td>'
-            + '</tr>';
-    });
-    tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Tidak ada file writeback</td></tr>';
-    const physEl = document.getElementById('wb-files-physical');
-    if (physEl) physEl.textContent = formatBytes(totalPhysical);
-}
-
 function formatBytes(bytes) {
     if (!bytes || bytes === 0) return '0 B';
     const k = 1024;

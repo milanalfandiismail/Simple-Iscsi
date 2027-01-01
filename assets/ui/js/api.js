@@ -25,11 +25,6 @@ async function loadInitialData() {
     }
 
     try {
-        await loadWritebackFiles();
-    } catch (err) {
-        console.error('loadWritebackFiles error:', err);
-    }
-    try {
         await refreshServiceBindings();
     } catch (err) {
         console.error('refreshServiceBindings error:', err);
@@ -40,7 +35,6 @@ function initAutoSyncIntervals() {
     setInterval(() => {
         if (activeTab === 'disk-mgmt') {
             loadDiskPartitions();
-            loadWritebackFiles();
         }
     }, 2000);
     const levelEl = document.getElementById('logs-level');
