@@ -84,10 +84,27 @@ pub fn post_superclient_commit(
                             let _ = crate::writeback_super::delete_super(&super_path);
                             let _ = crate::config_manager::clear_super_client_config(&config_path);
                             cfg_clone.clear_super_client();
+                            let cfg = cfg_clone.read().clone();
+                            let key = img_key_clone.clone();
+                            let clients = crate::config::load_clients("clients.toml").unwrap_or_default();
+                            let mounter = crate::personal_disk::manager::global().mounter();
+                            let rebuild = tokio::task::spawn_blocking(move || {
+                                crate::personal_disk::triggers::rebuild_after_parent_change(&cfg, &key, &clients, mounter.as_ref())
+                            }).await;
+                            let mut err = None;
+                            match rebuild {
+                                Ok(results) => for r in results {
+                                    if r.status == crate::personal_disk::child::ChildSyncStatus::Error {
+                                        tracing::warn!("Rebuild Child Image {} gagal: {:?}", r.image_key, r.message);
+                                        err = r.message;
+                                    }
+                                },
+                                Err(e) => { tracing::error!("Gagal rebuild Child Image: {}", e); err = Some(e.to_string()); }
+                            }
                             crate::vhd_merge::finish_merge_job(
                                 true,
-                                "Commit Super Client selesai. Perubahan berhasil digabungkan.".to_string(),
-                                None,
+                                match &err { Some(e) => format!("Commit selesai, tetapi rebuild Child Image gagal: {}", e), None => "Commit Super Client selesai. Perubahan berhasil digabungkan.".to_string() },
+                                err,
                             );
                             tracing::info!("Merge Super Client untuk image '{}' berhasil, konfigurasi super client dinonaktifkan.", img_key_clone);
                         }

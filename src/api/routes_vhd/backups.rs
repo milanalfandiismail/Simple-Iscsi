@@ -101,12 +101,19 @@ pub fn post_vhd_restore(config: &SharedConfig, body: &str) -> String {
                     }
                     let _ = crate::config_manager::clear_super_client_config("config.toml");
                     config.clear_super_client();
+                    drop(config_ref);
+                    let cfg = config.read().clone();
+                    let clients = crate::config::load_clients("clients.toml").unwrap_or_default();
+                    let mounter = crate::personal_disk::manager::global().mounter();
+                    let results = crate::personal_disk::triggers::rebuild_after_parent_change(&cfg, &image_key, &clients, mounter.as_ref());
+                    let rebuild_err = results.into_iter().find_map(|r| r.message);
 
                     let idx_str = index.map(|i| format!(" #{}", i)).unwrap_or_default();
                     let resp = json!({
                         "status": "ok",
-                        "message": format!("Master VHD '{}' berhasil di-revert ke snapshot{}. File snapshot dan differencing terkait telah dibersihkan.", image_key, idx_str),
+                        "message": match &rebuild_err { Some(e) => format!("Master VHD '{}' berhasil di-revert ke snapshot{}, tetapi rebuild Child Image gagal: {}", image_key, idx_str, e), None => format!("Master VHD '{}' berhasil di-revert ke snapshot{}. File snapshot dan differencing terkait telah dibersihkan.", image_key, idx_str) },
                         "backup_path": backup_path,
+                        "child_rebuild_error": rebuild_err,
                     });
                     build_response(200, "OK", "application/json", &resp.to_string())
                 }
@@ -137,8 +144,26 @@ pub fn post_vhd_merge(body: &str) -> String {
             let parent = json_body["parent"].as_str().unwrap_or("").to_string();
             crate::vhd_merge::start_merge_job("vhd_merge");
             tokio::spawn(async move {
+                let parent_for_hook = parent.clone();
                 match vhd_merge::merge_vhd(child, parent).await {
-                    Ok(_) => vhd_merge::finish_merge_job(true, "Merge VHD selesai.".to_string(), None),
+                    Ok(_) => {
+                        let cfg = crate::config::load_config("config.toml").unwrap_or_default();
+                        if let Some(key) = crate::personal_disk::triggers::image_key_for_base_path(&cfg, &parent_for_hook) {
+                            let clients = crate::config::load_clients("clients.toml").unwrap_or_default();
+                            let mounter = crate::personal_disk::manager::global().mounter();
+                            let rebuild = tokio::task::spawn_blocking(move || {
+                                crate::personal_disk::triggers::rebuild_after_parent_change(&cfg, &key, &clients, mounter.as_ref())
+                            }).await;
+                            if let Ok(results) = rebuild {
+                                for r in results {
+                                    if let Some(e) = r.message { tracing::warn!("Rebuild Child Image {}: {}", r.image_key, e); }
+                                }
+                            }
+                        } else {
+                            tracing::warn!("Image key tidak ditemukan untuk base path {}", parent_for_hook);
+                        }
+                        vhd_merge::finish_merge_job(true, "Merge VHD selesai.".to_string(), None)
+                    }
                     Err(e) => vhd_merge::finish_merge_job(false, format!("Merge gagal: {}", e), Some(e.to_string())),
                 }
             });
