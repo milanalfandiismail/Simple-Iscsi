@@ -101,29 +101,44 @@ function renderDashboardClientsTable() {
 
 function renderClientsManagerTable() {
     const tbody = document.getElementById('clients-tbody');
-    if (!tbody) return;
+    const list = document.getElementById('clients-list');
+    const pager = document.getElementById('clients-pager');
+    if (!tbody || !list) return;
     const all = ((clientsObj && Array.isArray(clientsObj.client)) ? [...clientsObj.client] : []).sort(compareClientsByIp);
     const macs = new Set(all.map(c => String(c.mac || '').toLowerCase()));
     Array.from(selectedClientMacs).forEach(m => { if (!macs.has(m)) selectedClientMacs.delete(m); });
-
-    if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
+    renderedClientMacs = all.map(c => String(c.mac || '').toLowerCase());
+    const empty = () => {
+        tbody.innerHTML = '<tr><td colspan="17" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
         updateClientSelectionUI();
+    };
+    if (!window.UIFit) {
+        empty();
         return;
     }
-
-    tbody.innerHTML = '';
-    all.forEach(c => {
-        const statsInfo = activeSessionsMap.get(c.ip) || { active: false, bytes_read: 0, bytes_written: 0, uptime_secs: 0 };
-        const speedInfo = clientSpeedHistory.get(c.ip) || { readSpeed: 0, writeSpeed: 0 };
-        const row = document.createElement('tr');
-        row.dataset.mac = String(c.mac || '').toLowerCase();
-        row.dataset.ip = c.ip;
-        row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80 cursor-pointer';
-        row.innerHTML = clientManagerCells(c, statsInfo, speedInfo);
-        tbody.appendChild(row);
+    window.UIFit.renderPaged({
+        key: 'clients-manager',
+        items: all,
+        container: list,
+        pager,
+        rowMinHeight: 34,
+        max: 30,
+        empty,
+        render: ({ items }) => {
+            tbody.innerHTML = '';
+            items.forEach(c => {
+                const statsInfo = activeSessionsMap.get(c.ip) || { active: false, bytes_read: 0, bytes_written: 0, uptime_secs: 0 };
+                const speedInfo = clientSpeedHistory.get(c.ip) || { readSpeed: 0, writeSpeed: 0 };
+                const row = document.createElement('tr');
+                row.dataset.mac = String(c.mac || '').toLowerCase();
+                row.dataset.ip = c.ip;
+                row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80 cursor-pointer';
+                row.innerHTML = clientManagerCells(c, statsInfo, speedInfo);
+                tbody.appendChild(row);
+            });
+            applyClientColumns();
+            updateClientSelectionUI();
+            if (window.UIFit) window.UIFit.watchTables(list);
+        }
     });
-    applyClientColumns();
-    updateClientSelectionUI();
 }
-
