@@ -43,6 +43,8 @@
                     </button>
                     <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('vhd', this)"><span>Image Manager</span>
                     </button>
+                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('personal-disk', this)"><span>Personal Disk</span>
+                    </button>
                     <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('disk-mgmt', this)"><span>Disk Management</span>
                     </button>
                     <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('dhcp', this)"><span>Pengaturan Sentral</span>
@@ -296,6 +298,70 @@
                     </div>
                 </div>
             </section>
+
+        <!-- PERSONAL DISK & SHADER CACHE -->
+        <section id="tab-personal-disk" class="tab-panel space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h1 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Personal Disk</h1>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="personal-disk-template-btn" class="btn btn-secondary" onclick="createPersonalDiskTemplate()">Buat Template</button>
+                    <button type="button" id="personal-disk-sync-btn" class="btn btn-secondary" onclick="startPersonalDiskSync()">Selaraskan</button>
+                    <button type="button" id="personal-disk-save-rules-btn" class="btn btn-primary" onclick="savePersonalDiskRules()">Simpan Rule</button>
+                </div>
+            </div>
+
+            <div class="card p-4 space-y-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                    <div><span class="text-zinc-500">Status:</span> <span id="personal-disk-enabled-status" class="font-medium">-</span></div>
+                    <div><span class="text-zinc-500">Folder:</span> <span id="personal-disk-dir" class="font-mono break-all">-</span></div>
+                    <div><span class="text-zinc-500">Drive Client:</span> <span id="personal-disk-drive" class="font-mono">-</span></div>
+                </div>
+                <div class="text-[11px] text-zinc-500">Template: <span id="personal-disk-template-status" class="font-medium">-</span></div>
+                <div class="text-[11px] text-zinc-500">Sync: <span id="personal-disk-sync-status" class="font-medium">-</span></div>
+            </div>
+
+            <div class="card p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
+                    <button type="button" id="personal-disk-add-rule-btn" class="btn btn-secondary" onclick="addPersonalDiskRule()">Tambah Rule</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full text-[11px]">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Nama</th>
+                                <th class="text-left">Source Path</th>
+                                <th class="text-left">Folder di Personal Disk</th>
+                                <th class="text-left">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="personal-disk-rules-body"></tbody>
+                    </table>
+                </div>
+                <p class="text-[10px] text-zinc-500">Folder rule bersifat additive: menambah rule tidak menghapus folder atau cache lama.</p>
+            </div>
+
+            <div class="card p-4 space-y-3">
+                <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full text-[11px]">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Client</th>
+                                <th class="text-left">Hostname / IP</th>
+                                <th class="text-left">VHD</th>
+                                <th class="text-left">Online</th>
+                                <th class="text-left">Status Sync</th>
+                            </tr>
+                        </thead>
+                        <tbody id="personal-disk-clients-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
             <!-- TAB 4: DISK MANAGEMENT -->
             <section id="tab-disk-mgmt" class="tab-panel w-full">
@@ -1108,5 +1174,7 @@
     <script src="js/merge.js"></script>
     <script src="js/superclient.js"></script>
     <script src="js/services.js"></script>
+    <script src="js/personal-disk-data.js"></script>
+    <script src="js/personal-disk-rules.js"></script>
 </body>
 </html>

@@ -92,6 +92,9 @@ function switchTab(tabId, btnEl = null) {
     } else {
         stopLogsPolling();
     }
+    if (tabId === 'personal-disk') {
+        loadPersonalDisk();
+    }
 }
 
 async function loadLogs(force = false) {

@@ -4,7 +4,7 @@ const root = path.resolve(__dirname, "..");
 const dir = path.join(root, "assets", "ui", "partials");
 const order = [
   "head.html", "sidebar.html", "dashboard.html", "clients.html",
-  "vhd.html", "disk-mgmt.html", "settings.html", "logs-footer.html",
+  "vhd.html", "personal-disk.html", "disk-mgmt.html", "settings.html", "logs-footer.html",
   "modal-client.html", "modal-disk.html", "modal-misc.html", "scripts.html"
 ];
 const chunks = order.map((name) => {
