@@ -1,5 +1,3 @@
-
-            <!-- TAB 5: CENTRAL SETTINGS -->
             <section id="tab-dhcp" class="tab-panel w-full">
                 <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
                     <div>
@@ -11,13 +9,19 @@
                     </div>
                 </header>
 
-                <form id="settings-form" onsubmit="saveConfigJson(event)" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
-                    <!-- CARD 1: Server & iSCSI Daemon -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
-                        <div>
-                            <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                <form id="settings-form" onsubmit="saveConfigJson(event)" class="flex flex-col gap-3 mb-5 sm:mb-6">
+                    <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Bagian pengaturan sentral">
+                        <button type="button" class="settings-tab active btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-settings-tab="server" role="tab" aria-selected="true">Server &amp; iSCSI</button>
+                        <button type="button" class="settings-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-settings-tab="dhcp" role="tab" aria-selected="false">DHCP &amp; Jaringan</button>
+                        <button type="button" class="settings-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-settings-tab="ccboot" role="tab" aria-selected="false">CCBoot</button>
+                        <button type="button" class="settings-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-settings-tab="tftp" role="tab" aria-selected="false">TFTP &amp; Bootloader</button>
+                        <button type="button" class="settings-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-settings-tab="tftp-folders" role="tab" aria-selected="false">Folder TFTP</button>
+                    </div>
 
-                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Server & iSCSI Daemon</h2>
+                    <div data-settings-panel="server" class="settings-panel active w-full max-w-4xl">
+                        <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
+                            <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Server &amp; iSCSI Daemon</h2>
                             </div>
                             <div class="space-y-3.5 text-[12px]">
                                 <div>
@@ -32,35 +36,14 @@
                                     <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">iSCSI Target IQN Prefix</label>
                                     <input type="text" id="set-gamedisk-iqn" placeholder="iqn.2024-01.com.tmdebug:gamedisks" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
                                 </div>
-                                <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
-                                    <div>
-                                        <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCacheX Client Cache</div>
-                                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Default off. Boot driver CCBootPNPX tetap aktif.</div>
-                                    </div>
-                                    <input type="checkbox" id="global-ccachex-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
-                                </div>
-                                <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
-                                    <div>
-                                        <div class="flex items-center gap-2">
-                                            <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCBoot Command (Port 1000)</div>
-                                            <span id="ccboot-cmd-status" class="text-[10px] text-zinc-500">Mati</span>
-                                        </div>
-                                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Layanan CCBootClient TCP port 1000. Default off.</div>
-                                    </div>
-                                    <input type="checkbox" id="global-ccboot-cmd-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
-                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- CARD 2: DHCP Server Configuration -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
-                        <div>
-                            <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
-                                <div class="flex items-center gap-2">
-
-                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">DHCP Server Configuration</h2>
-                                </div>
+                    <div data-settings-panel="dhcp" class="settings-panel w-full max-w-4xl">
+                        <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">DHCP Server Configuration</h2>
                                 <div class="flex flex-wrap items-center justify-end gap-2">
                                     <button type="button" data-service="dhcp" onclick="restartServiceAction('dhcp')" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer">Restart DHCP</button>
                                     <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Auto-Add: Klien baru yang belum terdaftar otomatis ditambahkan ke clients.toml">
@@ -81,7 +64,7 @@
                                 <div>
                                     <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">IP Server DHCP (Next Server)</label>
                                     <select id="set-dhcp-next" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
-                                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">IP Server perespons DHCP & PXE Boot klien (pilih dari daftar NIC).</p>
+                                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">IP Server perespons DHCP &amp; PXE Boot klien (pilih dari daftar NIC).</p>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
@@ -121,14 +104,37 @@
                         </div>
                     </div>
 
-                    <!-- CARD 3: TFTP Service & Boot Files -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
-                        <div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
-                                <div class="flex items-center gap-2">
-
-                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Service & Bootloader</h2>
+                    <div data-settings-panel="ccboot" class="settings-panel w-full max-w-4xl">
+                        <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
+                            <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">CCBoot</h2>
+                            </div>
+                            <div class="space-y-3.5 text-[12px]">
+                                <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
+                                    <div>
+                                        <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCacheX Client Cache</div>
+                                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Default off. Boot driver CCBootPNPX tetap aktif.</div>
+                                    </div>
+                                    <input type="checkbox" id="global-ccachex-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
                                 </div>
+                                <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCBoot Command (Port 1000)</div>
+                                            <span id="ccboot-cmd-status" class="text-[10px] text-zinc-500">Mati</span>
+                                        </div>
+                                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Layanan CCBootClient TCP port 1000. Default off.</div>
+                                    </div>
+                                    <input type="checkbox" id="global-ccboot-cmd-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div data-settings-panel="tftp" class="settings-panel w-full max-w-4xl">
+                        <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Service &amp; Bootloader</h2>
                                 <button type="button" data-service="tftp" onclick="restartServiceAction('tftp')" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer">Restart TFTP</button>
                             </div>
                             <div class="space-y-3.5 text-[12px]">
@@ -144,21 +150,16 @@
                         </div>
                     </div>
 
-                    <!-- CARD 4: TFTP Bootloader Folders Manager -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
-                        <div>
+                    <div data-settings-panel="tftp-folders" class="settings-panel w-full max-w-4xl">
+                        <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
                             <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Folders Manager</h2>
                                 <div class="flex items-center gap-2">
-
-                                    <div>
-                                        <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Folders Manager</h2>
-                                    </div>
+                                    <button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openTftpListModal()">Lihat semua</button>
+                                    <button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 cursor-pointer" onclick="pickTftpFolderAction()">Pilih Folder</button>
                                 </div>
-                                <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openTftpListModal()">Lihat semua</button><button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 cursor-pointer" onclick="pickTftpFolderAction()">Pilih Folder</button></div>
                             </div>
-                            <p id="tftp-folder-hint" class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
-                                Folder harus di dalam TFTP root: -
-                            </p>
+                            <p id="tftp-folder-hint" class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">Folder harus di dalam TFTP root: -</p>
                             <div class="overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
                                 <table class="w-full text-left text-[12px] border-collapse">
                                     <thead>
@@ -177,5 +178,4 @@
                         </div>
                     </div>
                 </form>
-
             </section>
