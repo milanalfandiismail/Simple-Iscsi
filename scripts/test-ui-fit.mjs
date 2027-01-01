@@ -51,7 +51,8 @@ function audit() {
   assert.ok(scripts.indexOf('js/fit.js') < scripts.indexOf('js/core.js'), 'fit.js sebelum core.js');
   const head = read('assets/ui/partials/head.html');
   assert.match(head, /fit-app/, 'head.html memakai fit-app');
-  const fitCss = read('assets/ui/css/fit.css');
+  const fitFiles = ['assets/ui/css/fit.css', 'assets/ui/css/fit-layout.css', 'assets/ui/css/fit-components.css'];
+  const fitCss = fitFiles.map((f) => read(f)).join('\n');
   for (const token of ['100dvh', '.fit-list', '.fit-pager', '.fit-card-table', '.fit-modal-panel', '.fit-tab-panel']) {
     assert.ok(fitCss.includes(token), `fit.css memuat ${token}`);
   }
@@ -73,14 +74,16 @@ function audit() {
   const iconButton = /<button[^>]*>\s*(?:↻|×|✕|⟳)\s*<\/button>/g;
   for (const file of files) {
     const text = read(file);
-    for (const re of banned) {
-      const match = text.match(re);
-      if (match) errors.push(`${file}: '${match[0]}'`);
+    if (file !== 'scripts/test-ui-fit.mjs') {
+      for (const re of banned) {
+        const match = text.match(re);
+        if (match) errors.push(`${file}: '${match[0]}'`);
+      }
+      const fonts = text.match(fontBanned);
+      if (fonts && !/assets\/ui\/css\/fit.*\.css$/.test(file)) errors.push(`${file}: '${fonts[0]}'`);
+      const icons = text.match(iconButton);
+      if (icons) errors.push(`${file}: tombol ikon-only '${icons[0].slice(0, 40)}'`);
     }
-    const fonts = text.match(fontBanned);
-    if (fonts && file !== 'assets/ui/css/fit.css') errors.push(`${file}: '${fonts[0]}'`);
-    const icons = text.match(iconButton);
-    if (icons) errors.push(`${file}: tombol ikon-only '${icons[0].slice(0, 40)}'`);
     if (file !== 'scripts/test-ui-fit.mjs') {
       const lines = text.split(/\r?\n/).length;
       if (lines > 200) errors.push(`${file}: ${lines} baris (>200)`);

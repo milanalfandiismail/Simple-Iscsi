@@ -18,7 +18,7 @@ function renderPxeCombo() {
     if (pxeComboIndex >= pxeComboItems.length) pxeComboIndex = pxeComboItems.length - 1;
     pxeComboPanel.innerHTML = pxeComboItems.length
         ? pxeComboItems.map((f, i) => '<div data-pxe-idx="' + i + '" class="px-3 py-1.5 text-[12px] cursor-pointer ' + (i === pxeComboIndex ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800') + '">' + escapeHtml(f) + '</div>').join('')
-        : '<div class="px-3 py-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">Tidak ada folder cocok. Nilai manual tetap dipakai.</div>';
+        : '<div class="px-3 py-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">Tidak ada folder cocok. Nilai manual tetap dipakai.</div>';
 }
 
 function openPxeCombo(input) {
@@ -27,7 +27,7 @@ function openPxeCombo(input) {
     closePxeCombo();
     pxeComboInput = input;
     pxeComboPanel = document.createElement('div');
-    pxeComboPanel.className = 'fixed z-[100] max-h-56 overflow-auto rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg py-1';
+    pxeComboPanel.className = 'fixed z-[100] overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg py-1';
     pxeComboPanel.style.zIndex = '10000';
     const r = input.getBoundingClientRect();
     pxeComboPanel.style.left = r.left + 'px';

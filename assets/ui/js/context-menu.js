@@ -98,7 +98,10 @@ function openSuperClientDisableModal(clientData) {
         const name = (clientData.clientObj && clientData.clientObj.hostname) || ip;
         targetLabel.textContent = `Klien: ${name} (${ip})`;
     }
-    if (modal) modal.style.display = 'flex';
+    if (modal) {
+        modal.style.display = 'flex';
+        if (window.ModalTabs) window.ModalTabs.reset(modal);
+    }
 }
 
 function closeSuperClientDisableModal() {

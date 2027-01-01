@@ -11,6 +11,7 @@ async function fetchSnapshotsCount(key) {
 function openVhdCrudModal(key = null) {
     const modal = document.getElementById('vhd-crud-modal');
     modal.style.display = 'flex';
+    if (window.ModalTabs) window.ModalTabs.reset(modal);
 
     if (key && configObj && configObj.image_manager && configObj.image_manager[key] !== undefined) {
         const path = configObj.image_manager[key] || '';
@@ -108,46 +109,48 @@ function deleteVhdMapping(key) {
 async function showVhdSnapshots(imageKey) {
     const modal = document.getElementById('snapshots-modal');
     modal.style.display = 'flex';
+    if (window.ModalTabs) window.ModalTabs.reset(modal);
     document.getElementById('snapshots-modal-title').textContent = `Riwayat Snapshot (${imageKey})`;
 
     const tbody = document.getElementById('snapshots-tbody');
-    tbody.innerHTML = `<tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat snapshot...</td></tr>`;
+    const list = document.getElementById('snapshots-list');
+    const pager = document.getElementById('snapshots-pager');
+    tbody.innerHTML = '<tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat snapshot...</td></tr>';
 
     const data = await apiGet(`/api/vhd/backups?image_key=${encodeURIComponent(imageKey)}`);
-    if (!data || !Array.isArray(data) || data.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Belum ada file snapshot backup untuk image ini.</td></tr>`;
-        return;
-    }
-
-    tbody.innerHTML = '';
-    data.forEach(snap => {
+    const items = (Array.isArray(data) ? data : []);
+    const empty = () => {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Belum ada file snapshot backup untuk image ini.</td></tr>';
+    };
+    const renderRow = (snap) => {
         const row = document.createElement('tr');
-        row.className = "hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80";
+        row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80';
         const displayName = snap.name || (snap.path ? snap.path.split(/[\\/]/).pop() : `Snapshot #${snap.index}`);
         const displaySize = snap.size ? formatBytes(snap.size) : 'Auto Meta';
-        const dateDisplay = snap.date ? `<span class="text-[10px] text-zinc-400 dark:text-zinc-500 block">${snap.date}</span>` : '';
+        const dateDisplay = snap.date ? `<span class="text-[11px] text-zinc-400 dark:text-zinc-500 block">${escapeHtml(snap.date)}</span>` : '';
         const safeImgKey = imageKey.replace(/'/g, "\\'");
         const safeName = displayName.replace(/'/g, "\\'");
-
-        row.innerHTML = `
-            <td class="py-2.5 px-3.5">
-                <div class="font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-
-                    <span>${displayName}</span>
-                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-normal">#${snap.index}</span>
-                </div>
-                <div class="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 max-w-xs mt-0.5 break-words" title="${snap.path}">${snap.path}</div>
-                ${dateDisplay}
-            </td>
-            <td class="py-2.5 px-3.5 font-mono text-[12px] text-zinc-600 dark:text-zinc-400">
-                <span class="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[12px]">${displaySize}</span>
-            </td>
-            <td class="py-2.5 px-3.5 text-right">
-                <button class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-[12px] font-medium hover:border-amber-400 dark:hover:border-amber-600 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer" onclick="restoreSnapshotAction('${safeImgKey}', ${snap.index}, '${safeName}')">⏪ Restore</button>
-            </td>
-        `;
-        tbody.appendChild(row);
-    });
+        row.innerHTML = '<td class="py-1.5 px-2 min-w-0"><div class="font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100 break-words">'
+            + escapeHtml(displayName) + ' <span class="text-[11px] text-zinc-400 dark:text-zinc-500 font-normal">#' + snap.index + '</span></div>'
+            + '<div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 break-words">' + escapeHtml(snap.path || '') + '</div>' + dateDisplay + '</td>'
+            + '<td class="py-1.5 px-2 font-mono text-[12px] text-zinc-600 dark:text-zinc-400"><span class="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px]">' + displaySize + '</span></td>'
+            + '<td class="py-1.5 px-2 text-right"><button class="btn-secondary inline-flex items-center justify-center px-2 py-1 text-[11px] font-medium cursor-pointer" onclick="restoreSnapshotAction(\'' + safeImgKey + '\', ' + snap.index + ', \'' + safeName + '\')">Restore</button></td>';
+        return row;
+    };
+    if (window.UIFit && list) {
+        window.UIFit.renderPaged({
+            key: 'snapshots', items, container: list, pager, rowMinHeight: 36, max: 30, empty,
+            render: ({ items: visible }) => {
+                tbody.innerHTML = '';
+                visible.forEach(snap => tbody.appendChild(renderRow(snap)));
+                window.UIFit.watchTables(list);
+            }
+        });
+    } else {
+        tbody.innerHTML = '';
+        if (items.length) items.forEach(snap => tbody.appendChild(renderRow(snap)));
+        else empty();
+    }
 }
 
 function closeSnapshotsModal() {

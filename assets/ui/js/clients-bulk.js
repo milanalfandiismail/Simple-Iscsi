@@ -38,7 +38,7 @@ function openClientBulkEditModal() {
         '<div class="grid grid-cols-1 xl:grid-cols-[170px_1fr_95px] gap-2 items-center py-2 border-b border-zinc-100 dark:border-zinc-800" data-bulk-key="' + f.key + '">'
         + '<label class="flex items-center gap-2 text-[12px] font-medium text-zinc-700 dark:text-zinc-300"><input type="checkbox" data-bulk-toggle class="rounded border-zinc-300 dark:border-zinc-700">' + f.label + '</label>'
         + '<div>' + bulkInputHtml(f) + '</div>'
-        + (f.clearable === false ? '' : '<label class="flex items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-400"><input type="checkbox" data-bulk-clear class="rounded border-zinc-300 dark:border-zinc-700" disabled>Kosongkan</label>')
+        + (f.clearable === false ? '' : '<label class="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400"><input type="checkbox" data-bulk-clear class="rounded border-zinc-300 dark:border-zinc-700" disabled>Kosongkan</label>')
         + '</div>'
     ).join('');
     fields.querySelectorAll('[data-bulk-key]').forEach(row => {        const toggle = row.querySelector('[data-bulk-toggle]');
@@ -57,7 +57,10 @@ function openClientBulkEditModal() {
     });
     attachPxeCombo(fields.querySelector('[data-bulk-key="pxe"] input[data-bulk-input]'));
     const modal = document.getElementById('client-bulk-edit-modal');
-    if (modal) modal.style.display = 'flex';
+    if (modal) {
+        modal.style.display = 'flex';
+        if (window.ModalTabs) window.ModalTabs.reset(modal);
+    }
 }
 
 function closeClientBulkEditModal() {

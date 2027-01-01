@@ -84,7 +84,7 @@
     opacity: 1;
   }
 
-  /* No-truncate: long paths/IDs wrap instead of clipping */
+  /* Long paths/IDs wrap instead of clipping */
   table th,
   table td {
     overflow-wrap: anywhere;

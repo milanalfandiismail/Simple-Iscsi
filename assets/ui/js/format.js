@@ -102,8 +102,8 @@ function showToast(message, type = 'info', title = null) {
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     toast.innerHTML = '<span class="mt-1 h-2 w-2 shrink-0 rounded-full ' + (dots[type] || dots.info) + '"></span>'
         + '<div class="min-w-0 flex-1"><div class="font-medium leading-4">' + escapeHtml(title || titles[type] || titles.info) + '</div>'
-        + '<div class="mt-0.5 text-[10px] leading-4 text-zinc-500 dark:text-zinc-400 break-words">' + escapeHtml(message == null ? '' : String(message)) + '</div></div>'
-        + '<button type="button" class="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[12px] leading-none cursor-pointer" data-toast-close aria-label="Tutup">×</button>';
+        + '<div class="mt-0.5 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400 break-words">' + escapeHtml(message == null ? '' : String(message)) + '</div></div>'
+        + '<button type="button" class="shrink-0 text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100 text-[11px] leading-none cursor-pointer" data-toast-close>Tutup</button>';
 
     const remove = () => {
         toast.classList.remove('show');

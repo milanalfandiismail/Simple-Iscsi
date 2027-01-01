@@ -29,7 +29,7 @@ function updateCcbootStatus(state) {
     };
     const [label, color] = map[state] || ['Mati', 'text-zinc-500'];
     el.textContent = label;
-    el.className = `text-[10px] ${color}`;
+    el.className = `text-[11px] ${color}`;
 }
 
 async function refreshServiceBindings() {

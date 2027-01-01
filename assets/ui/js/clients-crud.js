@@ -1,6 +1,7 @@
 async function openClientCrudModal(client = null) {
     const modal = document.getElementById('client-crud-modal');
     modal.style.display = 'flex';
+    if (window.ModalTabs) window.ModalTabs.reset(modal);
 
     await populateClientImageDropdown();
     await loadTftpFolders();
