@@ -19,14 +19,8 @@ impl DhcpServer {
         let socket = UdpSocket::from_std(sock.into())?;
         let socket_arc = Arc::new(socket);
 
-        // Dedicated sender socket dengan SO_REUSEADDR & BROADCAST
-        let server_addr = Ipv4Addr::from_str(&current_config.server.address.as_vec().first().cloned().unwrap_or_default())
-            .unwrap_or(Ipv4Addr::UNSPECIFIED);
-
-        let sender = if server_addr.is_unspecified() {
-            info!("DHCP Server: Alamat server 0.0.0.0. Menggunakan receiver socket untuk sender.");
-            socket_arc.clone()
-        } else {
+        let sender_ip = crate::netboot::bind_plan::resolve_dhcp_sender_ip(&current_config);
+        let sender = if let Some(server_addr) = sender_ip {
             let sock2 = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
             sock2.set_reuse_address(true)?;
             sock2.set_broadcast(true)?;
@@ -36,14 +30,17 @@ impl DhcpServer {
                 Ok(_) => {
                     sock2.set_nonblocking(true)?;
                     let s = UdpSocket::from_std(sock2.into())?;
-                    info!("Sender DHCP socket berhasil di-bind ke {}:{}", server_addr, DHCP_SERVER_PORT);
+                    info!("DHCP sender: udp://{}:{}", server_addr, DHCP_SERVER_PORT);
                     Arc::new(s)
                 }
                 Err(e) => {
-                    warn!("Gagal bind dedicated DHCP sender socket ({}:{}): {}. Fallback ke receiver socket.", server_addr, DHCP_SERVER_PORT, e);
+                    warn!("Gagal bind DHCP sender ({}:{}): {}. Fallback receiver socket.", server_addr, DHCP_SERVER_PORT, e);
                     socket_arc.clone()
                 }
             }
+        } else {
+            warn!("DHCP sender: fallback udp://0.0.0.0:67 (server.address wildcard/tidak valid).");
+            socket_arc.clone()
         };
 
         // Parse IPs
@@ -152,7 +149,7 @@ impl DhcpServer {
     }
 
     pub async fn run(self: Arc<Self>, mut shutdown_rx: tokio::sync::broadcast::Receiver<()>) {
-        info!("Memulai DHCP Server listener di 0.0.0.0:67...");
+        info!("DHCP listener: {}", crate::netboot::bind_plan::dhcp_bind_summary(&self.config.read()));
         let mut buf = [0u8; 2048];
         
         loop {

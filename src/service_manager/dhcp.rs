@@ -40,7 +40,7 @@ impl ServiceManager {
                 *task_guard = Some(handle);
                 *tx_guard = Some(shutdown_tx);
                 self.set_dhcp_status(ServiceState::Running);
-                info!("✅ DHCP Server berhasil dijalankan di 0.0.0.0:67.");
+                info!("✅ DHCP siap: {}", crate::netboot::bind_plan::dhcp_bind_summary(&self.config.read()));
                 self.start_pxe_http_internal().await;
             }
             Err(e) => {
