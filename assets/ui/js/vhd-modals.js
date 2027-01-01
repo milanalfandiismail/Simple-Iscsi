@@ -125,7 +125,7 @@ async function showVhdSnapshots(imageKey) {
         row.className = "hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80";
         const displayName = snap.name || (snap.path ? snap.path.split(/[\\/]/).pop() : `Snapshot #${snap.index}`);
         const displaySize = snap.size ? formatBytes(snap.size) : 'Auto Meta';
-        const dateDisplay = snap.date ? `<span class="text-[10px] text-zinc-400 dark:text-zinc-500 block">${snap.date}</span>` : '';
+        const dateDisplay = snap.date ? `<span class="text-[10px] text-zinc-400 dark:text-zinc-500 block break-words">${escapeHtml(snap.date)}</span>` : '';
         const safeImgKey = imageKey.replace(/'/g, "\\'");
         const safeName = displayName.replace(/'/g, "\\'");
 
@@ -133,17 +133,17 @@ async function showVhdSnapshots(imageKey) {
             <td class="py-2.5 px-3.5">
                 <div class="font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
 
-                    <span>${displayName}</span>
+                    <span class="break-words">${escapeHtml(displayName)}</span>
                     <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-normal">#${snap.index}</span>
                 </div>
-                <div class="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 max-w-xs mt-0.5 break-words" title="${snap.path}">${snap.path}</div>
+                <div class="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 break-words">${escapeHtml(snap.path || '')}</div>
                 ${dateDisplay}
             </td>
             <td class="py-2.5 px-3.5 font-mono text-[12px] text-zinc-600 dark:text-zinc-400">
                 <span class="inline-flex items-center px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-[12px]">${displaySize}</span>
             </td>
-            <td class="py-2.5 px-3.5 text-right">
-                <button class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-[12px] font-medium hover:border-amber-400 dark:hover:border-amber-600 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer" onclick="restoreSnapshotAction('${safeImgKey}', ${snap.index}, '${safeName}')">⏪ Restore</button>
+            <td class="py-2.5 px-3 text-right">
+                <button class="btn-secondary inline-flex items-center justify-center px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap hover:border-amber-400 dark:hover:border-amber-600 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer" onclick="restoreSnapshotAction('${safeImgKey}', ${snap.index}, '${safeName}')">Restore</button>
             </td>
         `;
         tbody.appendChild(row);

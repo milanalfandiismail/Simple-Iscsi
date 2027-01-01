@@ -1,63 +1,85 @@
-
             <!-- TAB 3: IMAGE MANAGER -->
             <section id="tab-vhd" class="tab-panel w-full">
                 <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
                     <div>
                         <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Image Manager</h1>
-                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi boot image VHD yang terdaftar di config.toml & kelola snapshot restore.</p>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi boot image VHD yang terdaftar di config.toml &amp; kelola snapshot restore.</p>
                     </div>
-                    <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openVhdListModal()">Lihat semua</button><button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal(null)">Tambah VHD Mapping</button></div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" id="vhd-list-all-btn" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="openVhdListModal()">Lihat semua</button>
+                        <button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal(null)">Tambah VHD Mapping</button>
+                    </div>
                 </header>
 
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
-                    <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse table-auto xl:table-fixed">
-                            <colgroup>
-                                <col class="w-[46%] sm:w-[48%] lg:w-[44%] xl:w-[52%]">
-                                <col class="w-[26%] sm:w-[24%] lg:w-[24%] xl:w-[24%]">
-                                <col class="w-[28%] sm:w-[28%] lg:w-[32%] xl:w-[24%] text-right">
-                            </colgroup>
-                            <thead>
-                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2.5 px-3 sm:px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image Key & VHD Path</th>
-                                    <th class="py-2.5 px-3 sm:px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Snapshot Backups</th>
-                                    <th class="py-2.5 px-3 sm:px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="vhds-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr>
-                                    <td colspan="3" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat konfigurasi VHD...</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                <div class="flex flex-wrap items-center gap-1.5 mb-4 sm:mb-5" role="tablist" aria-label="Bagian Image Manager">
+                    <button type="button" class="vhd-tab active btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-vhd-tab="mapping" role="tab" aria-selected="true">VHD Mapping</button>
+                    <button type="button" class="vhd-tab btn-secondary px-3 py-1.5 text-[12px] font-medium cursor-pointer" data-vhd-tab="cache" role="tab" aria-selected="false">Read Cache</button>
+                </div>
+
+                <div class="vhd-panel active" data-vhd-panel="mapping">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">VHD Mapping</h2>
+                                <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pasangan image key dan path file VHD yang dipakai client untuk boot.</p>
+                            </div>
+                        </div>
+                        <div class="w-full rounded-md border border-zinc-200 dark:border-zinc-800">
+                            <table class="w-full table-fixed text-left text-[12px] border-collapse">
+                                <colgroup>
+                                    <col class="w-[42%]">
+                                    <col class="w-[22%]">
+                                    <col class="w-[36%]">
+                                </colgroup>
+                                <thead>
+                                    <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                        <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image Key &amp; VHD Path</th>
+                                        <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Snapshot Backups</th>
+                                        <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vhds-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                    <tr>
+                                        <td colspan="3" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat konfigurasi VHD...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 shadow-2xs">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-                        <div>
-                            <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Per-Image Read Cache</h2>
-                            <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Cache read-only base VHD per image; 0 = nonaktif. Total MB adalah batas memori untuk semua image.</p>
+                <div class="vhd-panel" data-vhd-panel="cache">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 shadow-2xs">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
+                            <div>
+                                <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Per-Image Read Cache</h2>
+                                <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Cache read-only base VHD per image; 0 = nonaktif. Total MB adalah batas memori untuk semua image.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="text-[12px] text-zinc-600 dark:text-zinc-300 whitespace-nowrap" for="image-cache-max-mb">Max total (MB)</label>
+                                <input id="image-cache-max-mb" type="number" min="0" step="1" value="0" class="w-24 px-2.5 py-1.5 text-[12px] font-mono rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+                                <button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="saveImageCacheSettings()">Simpan Cache</button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[12px] text-zinc-600 dark:text-zinc-300 whitespace-nowrap" for="image-cache-max-mb">Max total (MB)</label>
-                            <input id="image-cache-max-mb" type="number" min="0" step="1" value="0" class="w-24 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-[12px]">
-                            <button type="button" class="btn-primary px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="saveImageCacheSettings()">Simpan Cache</button>
+                        <div class="w-full rounded-md border border-zinc-200 dark:border-zinc-800">
+                            <table class="w-full table-fixed text-left text-[12px] border-collapse">
+                                <colgroup>
+                                    <col class="w-[30%]">
+                                    <col class="w-[20%]">
+                                    <col class="w-[50%]">
+                                </colgroup>
+                                <thead>
+                                    <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                        <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image</th>
+                                        <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Read Cache (MB)</th>
+                                        <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Statistik</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="image-cache-rows" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                    <tr><td colspan="3" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat konfigurasi cache...</td></tr>
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
-                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse">
-                            <thead>
-                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
-                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image</th>
-                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Read Cache (MB)</th>
-                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Statistik</th>
-                                </tr>
-                            </thead>
-                            <tbody id="image-cache-rows" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat konfigurasi cache...</td></tr>
-                            </tbody>
-                        </table>
                     </div>
                 </div>
             </section>

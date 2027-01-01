@@ -1,0 +1,19 @@
+.vhd-panel {
+  display: none;
+}
+
+.vhd-panel.active {
+  display: block;
+}
+
+.vhd-tab.active {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.dark .vhd-tab.active {
+  background: #fafafa;
+  border-color: #fafafa;
+  color: #18181b;
+}

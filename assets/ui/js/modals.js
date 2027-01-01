@@ -36,7 +36,7 @@ function openVhdListModal() {
     const rows = entries.map(([key, path]) => {
         const safeKey = String(key).replace(/'/g, "\\'");
         return '<tr><td class="py-2 px-3 min-w-0"><div class="font-mono text-[12px] font-semibold text-zinc-900 dark:text-zinc-100 break-words">' + escapeHtml(key) + '</div><div class="text-[10px] font-mono text-zinc-500 break-words">' + escapeHtml(path) + '</div></td>'
-            + '<td class="py-2 px-3 text-right"><button class="btn-secondary px-2 py-1 text-[12px] cursor-pointer" onclick="openVhdCrudModal(\'' + safeKey + '\')">Edit</button> <button class="btn-primary px-2 py-1 text-[12px] cursor-pointer" onclick="showVhdSnapshots(\'' + safeKey + '\')">Snapshot</button> <button class="btn-danger px-2 py-1 text-[12px] font-medium cursor-pointer" onclick="deleteVhdMapping(\'' + safeKey + '\')">Hapus</button></td></tr>';
+            + '<td class="py-2 px-3"><div class="flex flex-wrap items-center justify-end gap-1.5"><button type="button" class="btn-secondary inline-flex items-center justify-center px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal(\'' + safeKey + '\')">Edit</button><button type="button" class="btn-primary inline-flex items-center justify-center px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="showVhdSnapshots(\'' + safeKey + '\')">Snapshots</button><button type="button" class="btn-danger inline-flex items-center justify-center px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer" onclick="deleteVhdMapping(\'' + safeKey + '\')">Hapus</button></div></td></tr>';
     });
     openListModal('Semua VHD Mapping', entries.length + ' mapping', simpleListTable(['Image & Path', 'Aksi'], rows));
 }
