@@ -12,6 +12,15 @@ function personalDiskRuleRow(rule, idx) {
     </tr>`;
 }
 
+function personalDiskUpdateLetter(letter) {
+    if (!configObj) configObj = {};
+    if (!configObj.personal_disk) configObj.personal_disk = { enabled: false, dir: 'personal_disks', size_gb: 20, client_drive_letter: 'S', lun: 1, rules: [] };
+    const value = String(letter).toUpperCase();
+    configObj.personal_disk.client_drive_letter = value;
+    const driveEl = document.getElementById('personal-disk-drive');
+    if (driveEl) driveEl.textContent = value;
+}
+
 function personalDiskUpdateRule(idx, field, value) {
     if (!configObj) configObj = {};
     if (!configObj.personal_disk) configObj.personal_disk = { enabled: false, dir: 'personal_disks', size_gb: 20, client_drive_letter: 'S', lun: 1, rules: [] };
@@ -41,7 +50,7 @@ async function savePersonalDiskRules(cfg = configObj) {
         personalDiskDirDirty = false;
         const input = document.getElementById('personal-disk-dir-input');
         if (input && cfg.personal_disk) input.value = cfg.personal_disk.dir || '';
-        showToast('Rule Personal Disk tersimpan', 'success');
+        showToast('Pengaturan Personal Disk tersimpan', 'success');
         await loadPersonalDiskStatus();
     } else {
         showToast((res && res.message) || 'Gagal menyimpan rule', 'error');

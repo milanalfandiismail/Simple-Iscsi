@@ -41,6 +41,19 @@ function renderPersonalDiskRules() {
     if (enabledEl) enabledEl.textContent = pd.enabled ? 'Aktif' : 'Nonaktif';
     const dirEl = document.getElementById('personal-disk-dir-input');
     if (dirEl && !personalDiskDirDirty) dirEl.value = pd.dir || '';
+    const letterSel = document.getElementById('personal-disk-letter-select');
+    if (letterSel) {
+        if (!letterSel.options.length) {
+            for (let code = 68; code <= 90; code++) {
+                const ch = String.fromCharCode(code);
+                const opt = document.createElement('option');
+                opt.value = ch;
+                opt.textContent = ch + ':';
+                letterSel.appendChild(opt);
+            }
+        }
+        letterSel.value = (pd.client_drive_letter || 'S').toUpperCase();
+    }
     const driveEl = document.getElementById('personal-disk-drive');
     if (driveEl) driveEl.textContent = pd.client_drive_letter || '-';
 }

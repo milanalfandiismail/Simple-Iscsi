@@ -43,6 +43,13 @@
                             <button type="button" id="personal-disk-pick-dir-btn" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="pickPersonalDiskDir()">Pilih Folder</button>
                         </div>
                     </div>
+                    <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <label for="personal-disk-letter-select" class="text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">Huruf Drive Client</label>
+                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                            <select id="personal-disk-letter-select" aria-label="Huruf drive Personal Disk di client" class="px-2.5 py-1.5 text-[12px] font-mono rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none" onchange="personalDiskUpdateLetter(this.value)"></select>
+                            <span class="text-[10px] text-zinc-500 dark:text-zinc-400">Berlaku setelah client restart.</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
