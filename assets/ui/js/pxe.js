@@ -146,7 +146,7 @@ async function pickTftpFolderAction() {
 function deleteTftpFolderAction(folderName) {
     showConfirmModal('Hapus Folder TFTP', `Yakin ingin menghapus folder TFTP '${folderName}'?`, async () => {
         const res = await apiPost('/api/system/tftp_folders/delete', { name: folderName });
-        if (res && res.status === 'ok') {
+        if (res && (res.status === 'ok' || res.success === true)) {
             showToast(`Folder TFTP '${folderName}' berhasil dihapus`, 'success');
             loadTftpFolders();
         } else {

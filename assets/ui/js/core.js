@@ -97,6 +97,7 @@ function switchTab(tabId, btnEl = null) {
     } else {
         stopPersonalDiskPolling();
     }
+    if (tabId === 'dhcp') refreshServiceStatus();
 }
 
 async function loadLogs(force = false) {
