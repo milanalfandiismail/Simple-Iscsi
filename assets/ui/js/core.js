@@ -49,9 +49,6 @@ function initTheme() {
 }
 
 // Navigation Tabs Controller
-let logsPollingTimer = null;
-let logsText = '';
-
 function switchTab(tabId, btnEl = null) {
     activeTab = tabId;
 
@@ -94,45 +91,6 @@ function switchTab(tabId, btnEl = null) {
     } else {
         stopPersonalDiskPolling();
     }
-}
-
-async function loadLogs(force = false) {
-    if (!force && activeTab !== 'logs') return;
-    const level = document.getElementById('logs-level')?.value || 'all';
-    const data = await apiGet('/api/logs?lines=400&level=' + encodeURIComponent(level));
-    if (!data) return;
-    const lines = Array.isArray(data.lines) ? data.lines : [];
-    logsText = lines.join('\n');
-    const pre = document.getElementById('logs-pre');
-    if (pre) {
-        pre.textContent = logsText || '(log kosong)';
-        const auto = document.getElementById('logs-autoscroll');
-        if (auto && auto.checked) pre.scrollTop = pre.scrollHeight;
-    }
-    const pathEl = document.getElementById('logs-path');
-    if (pathEl) pathEl.textContent = data.path || '-';
-    const sizeEl = document.getElementById('logs-size');
-    if (sizeEl) sizeEl.textContent = formatBytes(data.size || 0);
-    const countEl = document.getElementById('logs-count');
-    if (countEl) countEl.textContent = lines.length + ' baris';
-}
-
-function startLogsPolling() {
-    if (logsPollingTimer) return;
-    loadLogs(true);
-    logsPollingTimer = setInterval(() => loadLogs(), 2000);
-}
-
-function stopLogsPolling() {
-    if (logsPollingTimer) {
-        clearInterval(logsPollingTimer);
-        logsPollingTimer = null;
-    }
-}
-
-function copyLogs() {
-    if (!logsText) return;
-    navigator.clipboard.writeText(logsText).then(() => showToast('Log disalin', 'success')).catch(() => showToast('Gagal menyalin log', 'error'));
 }
 
 function closeMobileNav() {
