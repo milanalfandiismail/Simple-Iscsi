@@ -14,6 +14,7 @@ function initStatsStream() {
                     updateServiceCard('iscsi', { enabled: false, port: 0 });
                     updateServiceCard('dhcp', { enabled: false, port: 0 });
                     updateServiceCard('tftp', { enabled: false, port: 0 });
+                    updateServiceCard('ccboot_cmd', { enabled: false, port: 0 });
                 }
             }
         } catch (e) {
@@ -23,6 +24,7 @@ function initStatsStream() {
                 updateServiceCard('iscsi', { enabled: false, port: 0 });
                 updateServiceCard('dhcp', { enabled: false, port: 0 });
                 updateServiceCard('tftp', { enabled: false, port: 0 });
+                updateServiceCard('ccboot_cmd', { enabled: false, port: 0 });
             }
         }
 
@@ -65,6 +67,7 @@ function handleStatsData(data) {
         updateServiceCard('iscsi', data.services.iscsi);
         updateServiceCard('dhcp', data.services.dhcp);
         updateServiceCard('tftp', data.services.tftp);
+        if (data.services.ccboot_cmd) updateServiceCard('ccboot_cmd', data.services.ccboot_cmd);
     }
 
     // 2. Active Connections Counter

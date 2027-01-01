@@ -47,6 +47,8 @@ pub fn get_stats_payload(config: &SharedConfig, stats: &Arc<ServerStats>) -> ser
     let dhcp_enabled = config_guard.dhcp.as_ref().map(|d| d.enabled).unwrap_or(false);
     let tftp_enabled = config_guard.dhcp.as_ref().map(|d| d.enabled && !d.tftp_dir.is_empty()).unwrap_or(false);
     let iscsi_port = config_guard.server.port;
+    let ccboot_enabled = config_guard.ccboot_cmd.enabled;
+    let ccboot_port = config_guard.ccboot_cmd.port;
 
     json!({
         "total_connections": stats.total_connections.load(std::sync::atomic::Ordering::Relaxed),
@@ -66,7 +68,8 @@ pub fn get_stats_payload(config: &SharedConfig, stats: &Arc<ServerStats>) -> ser
         "services": {
             "iscsi": { "enabled": true, "port": iscsi_port },
             "dhcp": { "enabled": dhcp_enabled, "port": 67 },
-            "tftp": { "enabled": tftp_enabled, "port": 69 }
+            "tftp": { "enabled": tftp_enabled, "port": 69 },
+            "ccboot_cmd": { "enabled": ccboot_enabled, "port": ccboot_port }
         }
     })
 }
@@ -92,5 +95,23 @@ pub async fn handle_sse_stream(mut socket: TcpStream, config: SharedConfig, stat
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+
+    #[test]
+    fn stats_payload_memuat_status_ccboot_port() {
+        let mut cfg = Config::default();
+        cfg.ccboot_cmd.enabled = true;
+        cfg.ccboot_cmd.port = 1000;
+        let shared = SharedConfig::new(cfg);
+        let stats = Arc::new(ServerStats::default());
+        let v = get_stats_payload(&shared, &stats);
+        assert_eq!(v["services"]["ccboot_cmd"]["enabled"], true);
+        assert_eq!(v["services"]["ccboot_cmd"]["port"], 1000);
     }
 }
