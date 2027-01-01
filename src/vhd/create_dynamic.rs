@@ -13,16 +13,18 @@ impl VhdBackend {
 
         let mut header = vec![0u8; 1024];
         header[0..8].copy_from_slice(b"cxsparse");
+        header[8..16].copy_from_slice(&0xFFFFFFFFFFFFFFFFu64.to_be_bytes());
         header[16..24].copy_from_slice(&table_offset.to_be_bytes());
+        header[24..28].copy_from_slice(&0x00010000u32.to_be_bytes());
         header[28..32].copy_from_slice(&max_table_entries.to_be_bytes());
         header[32..36].copy_from_slice(&vhd_block_size.to_be_bytes());
-        let header_checksum = calculate_vhd_checksum(&header, 12);
-        header[12..16].copy_from_slice(&header_checksum.to_be_bytes());
+        let header_checksum = calculate_vhd_checksum(&header, 36);
+        header[36..40].copy_from_slice(&header_checksum.to_be_bytes());
 
         let mut footer = vec![0u8; 512];
         footer[0..8].copy_from_slice(b"conectix");
         footer[8..12].copy_from_slice(&0x00000002u32.to_be_bytes());
-        footer[12..16].copy_from_slice(&0x01000000u32.to_be_bytes());
+        footer[12..16].copy_from_slice(&0x00010000u32.to_be_bytes());
         footer[16..24].copy_from_slice(&512u64.to_be_bytes());
         footer[40..48].copy_from_slice(&current_size.to_be_bytes());
         footer[48..56].copy_from_slice(&current_size.to_be_bytes());

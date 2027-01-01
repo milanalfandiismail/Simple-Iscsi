@@ -74,7 +74,7 @@ fn prepare_child(config: &Config, image_key: &str, child: &str, parent: &str, mo
     if let Some(p) = Path::new(child).parent() { std::fs::create_dir_all(p).map_err(|e| e.to_string())?; }
     let _ = std::fs::remove_file(child);
     let _ = std::fs::remove_file(child_meta_path(child));
-    VhdBackend::create_differencing(parent, child).map_err(|e| format!("gagal membuat Child Image {}: {}", child, e))?;
+    VhdBackend::create_differencing_mountable(parent, child).map_err(|e| format!("gagal membuat Child Image {}: {}", child, e))?;
     let mount = temp_mount(config, image_key);
     let attach = mounter.attach(Path::new(child), &mount);
     if let Err(e) = attach {

@@ -36,6 +36,7 @@ pub fn calculate_vhd_checksum(data: &[u8], checksum_offset: usize) -> u32 {
 
 mod open;
 mod create_diff;
+mod create_diff_mountable;
 mod create_dynamic;
 mod read;
 mod write;
