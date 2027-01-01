@@ -87,7 +87,8 @@ pub fn expand_source_path(mount: &Path, source: &str, profile: Option<&str>) -> 
 
 pub fn junction_target(drive: &str, destination: &str) -> Result<String, String> {
     let letter = drive.trim().to_uppercase();
-    if letter.len() != 1 || !letter.chars().next().unwrap().is_ascii_uppercase() || letter == "C" {
+    let valid = letter.len() == 1 && ('D'..='Z').contains(&letter.chars().next().unwrap());
+    if !valid {
         return Err(format!("drive Personal Disk tidak valid: {}", drive));
     }
     let dest = normalize_destination(destination)?;

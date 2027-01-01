@@ -22,6 +22,9 @@ fn expand_dan_profil_user() {
     assert!(is_user_scoped_source("%LOCALAPPDATA%\\x"));
     assert!(!is_user_scoped_source("%PROGRAMDATA%\\x"));
     assert_eq!(junction_target("s", "ShaderCache/AMD/DxCache").unwrap(), "S:\\ShaderCache\\AMD\\DxCache");
+    assert_eq!(junction_target("E", "ShaderCache/AMD/DxCache").unwrap(), "E:\\ShaderCache\\AMD\\DxCache");
+    assert!(junction_target("C", "ShaderCache/AMD/DxCache").is_err());
+    assert!(junction_target("A", "ShaderCache/AMD/DxCache").is_err());
     let _ = std::fs::remove_dir_all(&mount);
 }
 
@@ -32,7 +35,7 @@ fn inject_membuat_junction_dan_remove_aman() {
         std::fs::create_dir_all(mount.join("Users").join(u)).unwrap();
     }
     let mut cfg = PersonalDiskConfig::default();
-    cfg.client_drive_letter = "S".into();
+    cfg.client_drive_letter = "E".into();
     cfg.rules = vec![
         ShaderCacheRule { name: "DX".into(), source_path: "%LOCALAPPDATA%\\AMD\\DxCache".into(), destination: "ShaderCache\\AMD\\DxCache".into() },
         ShaderCacheRule { name: "PD".into(), source_path: "%PROGRAMDATA%\\Vendor\\Cache".into(), destination: "ShaderCache\\Vendor".into() },
@@ -42,6 +45,7 @@ fn inject_membuat_junction_dan_remove_aman() {
     let link = expand_source_path(&mount, "%LOCALAPPDATA%\\AMD\\DxCache", Some("Alice")).unwrap();
     let target = std::fs::read_link(&link).unwrap().to_string_lossy().to_string();
     assert!(target.contains("ShaderCache"), "target: {}", target);
+    assert!(target.to_uppercase().starts_with("E:"), "target: {}", target);
     assert!(std::fs::symlink_metadata(mount.join("ProgramData").join("Vendor").join("Cache")).is_ok());
 
     let saved = temp_dir("pd_saved");
