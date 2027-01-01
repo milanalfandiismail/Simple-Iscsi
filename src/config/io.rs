@@ -90,6 +90,10 @@ pub fn load_config(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
         error!("image_cache tidak valid: {}", e);
         return Err(e.into());
     }
+    if let Err(e) = validate_personal_disk(&config.personal_disk) {
+        error!("personal_disk tidak valid: {}", e);
+        return Err(e.into());
+    }
 
     Ok(config)
 }

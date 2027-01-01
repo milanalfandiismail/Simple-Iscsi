@@ -54,14 +54,18 @@ mod gamedisk;
 mod io;
 mod clients;
 mod clients_io;
+mod personal_disk;
 
 pub use types::*;
 pub use gamedisk::*;
 pub use io::*;
 pub use clients::*;
 pub use clients_io::*;
+pub use personal_disk::*;
 
 #[cfg(test)]
 mod tests_core;
 #[cfg(test)]
 mod tests_clients;
+#[cfg(test)]
+mod tests_personal_disk;

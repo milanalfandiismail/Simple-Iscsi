@@ -16,6 +16,8 @@ pub struct Config {
     pub ccboot_cmd: CcbootCmdConfig,
     #[serde(default)]
     pub image_cache: ImageCacheConfig,
+    #[serde(default)]
+    pub personal_disk: PersonalDiskConfig,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone, Default)]

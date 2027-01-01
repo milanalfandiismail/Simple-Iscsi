@@ -101,6 +101,7 @@ mod tests {
             dhcp: None,
             ccboot_cmd: Default::default(),
             image_cache: Default::default(),
+            personal_disk: Default::default(),
         };
         let shared = SharedConfig::new(config);
         let response = get_writeback_files(&shared);
