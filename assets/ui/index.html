@@ -245,17 +245,17 @@
 
             <!-- TAB 3: IMAGE MANAGER -->
             <section id="tab-vhd" class="tab-panel w-full">
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
+                <header class="ui-page-header">
                     <div>
-                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Image Manager</h1>
-                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi boot image VHD yang terdaftar di config.toml & kelola snapshot restore.</p>
+                        <h1 class="ui-page-title">Image Manager</h1>
+                        <p class="ui-page-desc">Konfigurasi boot image VHD yang terdaftar di config.toml & kelola snapshot restore.</p>
                     </div>
                     <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openVhdListModal()">Lihat semua</button><button class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="openVhdCrudModal(null)">Tambah VHD Mapping</button></div>
                 </header>
 
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
-                    <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse table-auto xl:table-fixed">
+                <div class="ui-card ui-card-pad mb-5 sm:mb-6">
+                    <div class="ui-table-wrap w-full">
+                        <table class="ui-table border-collapse table-auto xl:table-fixed">
                             <colgroup>
                                 <col class="w-[46%] sm:w-[48%] lg:w-[44%] xl:w-[52%]">
                                 <col class="w-[26%] sm:w-[24%] lg:w-[24%] xl:w-[24%]">
@@ -270,14 +270,14 @@
                             </thead>
                             <tbody id="vhds-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                                 <tr>
-                                    <td colspan="3" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat konfigurasi VHD...</td>
+                                    <td colspan="3" class="ui-empty">Memuat konfigurasi VHD...</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 shadow-2xs">
+                <div class="ui-card ui-card-pad">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                         <div>
                             <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Per-Image Read Cache</h2>
@@ -289,8 +289,8 @@
                             <button type="button" class="btn-primary px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="saveImageCacheSettings()">Simpan Cache</button>
                         </div>
                     </div>
-                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse">
+                    <div class="ui-table-wrap w-full">
+                        <table class="ui-table border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Image</th>
@@ -299,7 +299,7 @@
                                 </tr>
                             </thead>
                             <tbody id="image-cache-rows" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat konfigurasi cache...</td></tr>
+                                <tr><td colspan="3" class="ui-empty">Memuat konfigurasi cache...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -308,10 +308,10 @@
 
         <!-- PERSONAL DISK & SHADER CACHE -->
         <section id="tab-personal-disk" class="tab-panel space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="ui-page-header">
                 <div>
-                    <h1 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Personal Disk</h1>
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
+                    <h1 class="ui-page-title">Personal Disk</h1>
+                    <p class="ui-page-desc">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="personal-disk-template-btn" class="btn btn-secondary" onclick="createPersonalDiskTemplate()">Buat Template</button>
@@ -320,7 +320,7 @@
                 </div>
             </div>
 
-            <div class="card p-4 space-y-2">
+            <div class="card ui-card-pad space-y-2">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                     <div><span class="text-zinc-500">Status:</span> <span id="personal-disk-enabled-status" class="font-medium">-</span></div>
                     <div><span class="text-zinc-500">Folder:</span> <span id="personal-disk-dir" class="font-mono break-all">-</span></div>
@@ -330,13 +330,13 @@
                 <div class="text-[11px] text-zinc-500">Sync: <span id="personal-disk-sync-status" class="font-medium">-</span></div>
             </div>
 
-            <div class="card p-4 space-y-3">
+            <div class="card ui-card-pad space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
+                    <h2 class="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
                     <button type="button" id="personal-disk-add-rule-btn" class="btn btn-secondary" onclick="addPersonalDiskRule()">Tambah Rule</button>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="data-table w-full text-[11px]">
+                <div class="ui-table-wrap">
+                    <table class="data-table ui-table w-full">
                         <thead>
                             <tr>
                                 <th class="text-left">Nama</th>
@@ -351,10 +351,10 @@
                 <p class="text-[10px] text-zinc-500">Folder rule bersifat additive: menambah rule tidak menghapus folder atau cache lama.</p>
             </div>
 
-            <div class="card p-4 space-y-3">
-                <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
-                <div class="overflow-x-auto">
-                    <table class="data-table w-full text-[11px]">
+            <div class="card ui-card-pad space-y-3">
+                <h2 class="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
+                <div class="ui-table-wrap">
+                    <table class="data-table ui-table w-full">
                         <thead>
                             <tr>
                                 <th class="text-left">Client</th>
@@ -372,9 +372,11 @@
 
             <!-- TAB 4: DISK MANAGEMENT -->
             <section id="tab-disk-mgmt" class="tab-panel w-full">
-                <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
-                    <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Disk Management</h1>
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
+                <header class="ui-page-header">
+                    <div>
+                        <h1 class="ui-page-title">Disk Management</h1>
+                        <p class="ui-page-desc">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
+                    </div>
                 </header>
 
                 <!-- Dynamic Disk Grid -->
@@ -385,7 +387,7 @@
                 <!-- Storage Parameters & SCSI Disk Identity 2-Column Grid -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
                     <!-- Card 1: Global Storage Parameters -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col justify-between">
                         <div>
                             <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
@@ -413,7 +415,7 @@
                     </div>
 
                     <!-- Card 2: Identitas & Vendor SCSI Disk -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5">
                                 <div class="flex items-center gap-2">
@@ -488,7 +490,7 @@
                 </div>
 
                 <!-- Active Writeback Files Manager Card -->
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
+                <div class="ui-card ui-card-pad mb-5 sm:mb-6">
                     <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between gap-2">
                         <div>
                             <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Active Writeback Files</h2>
@@ -496,8 +498,8 @@
                         </div>
                         <span class="text-[12px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
                     </div>
-                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse">
+                    <div class="ui-table-wrap w-full">
+                        <table class="ui-table border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
@@ -505,7 +507,7 @@
                                 </tr>
                             </thead>
                             <tbody id="writeback-files-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Memuat writeback...</td></tr>
+                                <tr><td colspan="2" class="ui-empty">Memuat writeback...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -514,10 +516,10 @@
 
             <!-- TAB 5: CENTRAL SETTINGS -->
             <section id="tab-dhcp" class="tab-panel w-full">
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
+                <header class="ui-page-header">
                     <div>
-                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Pengaturan Sentral</h1>
-                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
+                        <h1 class="ui-page-title">Pengaturan Sentral</h1>
+                        <p class="ui-page-desc">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
                     </div>
                     <div class="flex items-center gap-2.5 shrink-0">
                         <button type="button" onclick="saveConfigJson(event)" class="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium shadow-2xs whitespace-nowrap cursor-pointer"> Simpan Konfigurasi</button>
@@ -526,7 +528,7 @@
 
                 <form id="settings-form" onsubmit="saveConfigJson(event)" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
                     <!-- CARD 1: Server & iSCSI Daemon -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col justify-between">
                         <div>
                             <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
@@ -567,7 +569,7 @@
                     </div>
 
                     <!-- CARD 2: DHCP Server Configuration -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
@@ -635,7 +637,7 @@
                     </div>
 
                     <!-- CARD 3: TFTP Service & Boot Files -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col justify-between">
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
@@ -658,7 +660,7 @@
                     </div>
 
                     <!-- CARD 4: TFTP Bootloader Folders Manager -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
@@ -672,8 +674,8 @@
                             <p id="tftp-folder-hint" class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
                                 Folder harus di dalam TFTP root: -
                             </p>
-                            <div class="overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                                <table class="w-full text-left text-[12px] border-collapse">
+                            <div class="ui-table-wrap w-full">
+                                <table class="ui-table border-collapse">
                                     <thead>
                                         <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                             <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th>
@@ -682,7 +684,7 @@
                                     </thead>
                                     <tbody id="tftp-folders-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                                         <tr>
-                                            <td colspan="2" class="py-6 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat folder TFTP...</td>
+                                            <td colspan="2" class="ui-empty">Memuat folder TFTP...</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -695,10 +697,10 @@
 
             <!-- TAB: LOGS -->
             <section id="tab-logs" class="tab-panel w-full">
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-4">
+                <header class="ui-page-header">
                     <div>
-                        <h1 class="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Logs</h1>
-                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Hanya INFO penting: PC connect, VHD dibuat, service restart, warning/error.</p>
+                        <h1 class="ui-page-title">Logs</h1>
+                        <p class="ui-page-desc">Hanya INFO penting: PC connect, VHD dibuat, service restart, warning/error.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="logs-level" class="px-2.5 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300">
@@ -716,7 +718,7 @@
                     <span id="logs-size">-</span>
                     <span id="logs-count">-</span>
                 </div>
-                <pre id="logs-pre" class="bg-zinc-950 text-emerald-400 border border-zinc-800 rounded-lg p-3 sm:p-4 text-[12px] leading-5 font-mono overflow-auto h-[60vh] whitespace-pre-wrap break-words">Memuat log...</pre>
+                <pre id="logs-pre" class="bg-zinc-950 text-emerald-400 border border-zinc-800 rounded-xl p-3 sm:p-4 text-[12.5px] leading-6 font-mono overflow-auto h-[60vh] whitespace-pre-wrap break-words">Memuat log...</pre>
             </section>
 
             <footer class="mt-8 pt-6 pb-6 border-t border-zinc-200 dark:border-zinc-800 text-center text-[10px] text-zinc-500 dark:text-zinc-400 space-y-1">

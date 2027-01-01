@@ -1,10 +1,10 @@
 
         <!-- PERSONAL DISK & SHADER CACHE -->
         <section id="tab-personal-disk" class="tab-panel space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="ui-page-header">
                 <div>
-                    <h1 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Personal Disk</h1>
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
+                    <h1 class="ui-page-title">Personal Disk</h1>
+                    <p class="ui-page-desc">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="personal-disk-template-btn" class="btn btn-secondary" onclick="createPersonalDiskTemplate()">Buat Template</button>
@@ -13,7 +13,7 @@
                 </div>
             </div>
 
-            <div class="card p-4 space-y-2">
+            <div class="card ui-card-pad space-y-2">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                     <div><span class="text-zinc-500">Status:</span> <span id="personal-disk-enabled-status" class="font-medium">-</span></div>
                     <div><span class="text-zinc-500">Folder:</span> <span id="personal-disk-dir" class="font-mono break-all">-</span></div>
@@ -23,13 +23,13 @@
                 <div class="text-[11px] text-zinc-500">Sync: <span id="personal-disk-sync-status" class="font-medium">-</span></div>
             </div>
 
-            <div class="card p-4 space-y-3">
+            <div class="card ui-card-pad space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
+                    <h2 class="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
                     <button type="button" id="personal-disk-add-rule-btn" class="btn btn-secondary" onclick="addPersonalDiskRule()">Tambah Rule</button>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="data-table w-full text-[11px]">
+                <div class="ui-table-wrap">
+                    <table class="data-table ui-table w-full">
                         <thead>
                             <tr>
                                 <th class="text-left">Nama</th>
@@ -44,10 +44,10 @@
                 <p class="text-[10px] text-zinc-500">Folder rule bersifat additive: menambah rule tidak menghapus folder atau cache lama.</p>
             </div>
 
-            <div class="card p-4 space-y-3">
-                <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
-                <div class="overflow-x-auto">
-                    <table class="data-table w-full text-[11px]">
+            <div class="card ui-card-pad space-y-3">
+                <h2 class="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
+                <div class="ui-table-wrap">
+                    <table class="data-table ui-table w-full">
                         <thead>
                             <tr>
                                 <th class="text-left">Client</th>

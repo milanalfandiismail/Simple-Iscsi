@@ -1,9 +1,9 @@
 // Personal Disk sync status and client list
 function personalDiskStatusLabel(status) {
-    if (status === 'synced') return { text: 'Tersinkron', cls: 'text-emerald-600 dark:text-emerald-400' };
-    if (status === 'skipped_online') return { text: 'Online â€” lewati', cls: 'text-amber-600 dark:text-amber-400' };
-    if (status === 'error') return { text: 'Error', cls: 'text-rose-600 dark:text-rose-400' };
-    if (status === 'active') return { text: 'Online', cls: 'text-sky-600 dark:text-sky-400' };
+    if (status === 'synced') return { text: 'Tersinkron', cls: 'ui-badge bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800' };
+    if (status === 'skipped_online') return { text: 'Online — lewati', cls: 'ui-badge bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800' };
+    if (status === 'error') return { text: 'Error', cls: 'ui-badge bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800' };
+    if (status === 'active') return { text: 'Online', cls: 'ui-badge bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-800' };
     return { text: '-', cls: 'text-zinc-500' };
 }
 
@@ -52,7 +52,7 @@ function renderPersonalDiskStatus(data) {
                 <td>${c.active ? 'Online' : 'Offline'}</td>
                 <td><span class="${label.cls}">${label.text}</span>${msg}</td>
             </tr>`;
-        }).join('') : '<tr><td colspan="5" class="text-zinc-500 py-2">Belum ada client.</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="ui-empty">Belum ada client.</td></tr>';
     }
     if (sync.running && activeTab === 'personal-disk') startPersonalDiskPolling();
     else stopPersonalDiskPolling();
