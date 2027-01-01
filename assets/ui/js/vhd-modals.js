@@ -1,13 +1,3 @@
-async function fetchSnapshotsCount(key) {
-    const el = document.getElementById(`snapshots-count-${key}`);
-    const data = await apiGet(`/api/vhd/backups?image_key=${encodeURIComponent(key)}`);
-    if (data && Array.isArray(data) && el) {
-        el.textContent = `${data.length} snapshots`;
-    } else if (el) {
-        el.textContent = '0 snapshots';
-    }
-}
-
 function openVhdCrudModal(key = null) {
     const modal = document.getElementById('vhd-crud-modal');
     modal.style.display = 'flex';
