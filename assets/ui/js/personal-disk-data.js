@@ -15,7 +15,7 @@ function renderPersonalDiskRules() {
     const rules = Array.isArray(pd.rules) ? pd.rules : [];
     body.innerHTML = rules.length
         ? rules.map((rule, idx) => personalDiskRuleRow(rule, idx)).join('')
-        : '<tr><td colspan="4" class="ui-empty">Belum ada rule.</td></tr>';
+        : '<tr><td colspan="4" class="text-zinc-500 py-2">Belum ada rule.</td></tr>';
     const enabledEl = document.getElementById('personal-disk-enabled-status');
     if (enabledEl) enabledEl.textContent = pd.enabled ? 'Aktif' : 'Nonaktif';
     const dirEl = document.getElementById('personal-disk-dir');

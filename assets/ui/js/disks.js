@@ -121,7 +121,7 @@ function renderDiskGrid(drives) {
         };
 
         const card = document.createElement('div');
-        card.className = `ui-card ui-card-pad flex flex-col justify-between transition-colors ${roleConfig.cardBorder}`;
+        card.className = `bg-white dark:bg-zinc-900 border rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs transition-colors ${roleConfig.cardBorder}`;
 
         card.innerHTML = `
             <div>

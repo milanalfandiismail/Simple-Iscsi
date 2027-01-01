@@ -55,7 +55,7 @@ function renderImageCacheSettings() {
     if (maxEl) maxEl.value = (configObj && configObj.image_cache && configObj.image_cache.max_total_mb) || 0;
     const images = Object.keys((configObj && configObj.image_manager) || {});
     if (images.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" class="ui-empty">Belum ada image VHD.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Belum ada image VHD.</td></tr>';
         return;
     }
     const targets = getImageCacheTargetMap();

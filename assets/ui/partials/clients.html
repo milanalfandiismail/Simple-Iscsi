@@ -2,10 +2,10 @@
 
             <!-- TAB 2: KLIEN MANAGER -->
                         <section id="tab-clients" class="tab-panel w-full">
-                <header class="ui-page-header shrink-0">
+                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-4 shrink-0">
                     <div>
-                        <h1 class="ui-page-title">Klien Manager</h1>
-                        <p class="ui-page-desc">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
+                        <h1 class="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Klien Manager</h1>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <div class="relative">
@@ -20,7 +20,7 @@
                     </div>
                 </header>
 
-                <div id="client-selection-toolbar" class="ui-card flex flex-wrap items-center gap-2 mb-3 px-3 py-2 shrink-0">
+                <div id="client-selection-toolbar" class="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 shrink-0">
                     <span id="client-selection-count" class="text-[12px] font-medium text-zinc-700 dark:text-zinc-300">0 klien dipilih</span>
                     <div class="flex-1"></div>
                     <button id="btn-client-bulk-edit" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="openClientBulkEditModal()">Edit massal</button>
@@ -28,9 +28,9 @@
                     <button id="btn-client-bulk-clear" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="clearClientSelection()">Batal</button>
                 </div>
 
-                                <div class="ui-card overflow-hidden">
-                    <div id="clients-table-wrap" class="ui-table-wrap w-full">
-                        <table id="clients-table" class="ui-table min-w-max table-auto text-left border-collapse">
+                                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
+                    <div id="clients-table-wrap" class="w-full overflow-x-auto">
+                        <table id="clients-table" class="w-full min-w-max table-auto text-left text-[12px] border-collapse">
                             <thead class="bg-zinc-50 dark:bg-zinc-900/95 border-b border-zinc-200 dark:border-zinc-800">
                                 <tr>
                                     <th class="py-2 px-3 text-center"><input type="checkbox" id="clients-select-all" onchange="toggleSelectAllClients(this.checked)" aria-label="Pilih semua klien" class="rounded border-zinc-300 dark:border-zinc-700"></th>
@@ -53,7 +53,7 @@
                                 </tr>
                             </thead>
                             <tbody id="clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="17" class="ui-empty">Memuat daftar klien...</td></tr>
+                                <tr><td colspan="17" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat daftar klien...</td></tr>
                             </tbody>
                         </table>
                     </div>

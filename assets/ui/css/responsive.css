@@ -1,25 +1,55 @@
-/* Layout-only responsive rules — typography floor stays >=12px */
+/* Responsive compact typography — desktop >=1280px unchanged */
 @media (max-width: 1279px) {
-  main { padding: 20px; }
-  table th, table td { padding: 8px 10px; }
+  .text-\[14px\] {
+    font-size: 13px !important;
+  }
+  .text-\[12px\] {
+    font-size: 11px !important;
+  }
+  .text-\[10px\] {
+    font-size: 10px !important;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    font-size: 11px !important;
+    padding-top: 0.375rem !important;
+    padding-bottom: 0.375rem !important;
+  }
 }
 
 @media (max-width: 767px) {
-  main { padding: 14px; }
-  .ui-page-header { gap: 10px; padding-bottom: 14px; margin-bottom: 16px; }
-  .ui-card-pad { padding: 14px; }
-  .ui-table-wrap, .overflow-x-auto { -webkit-overflow-scrolling: touch; }
-  .ui-table th, .ui-table td { padding: 9px 10px; }
-  .modal-backdrop { padding: 10px; }
-  .modal-backdrop > div { width: 100%; max-height: 92vh; }
-  .toast-container { bottom: 12px; right: 12px; }
-  .btn-primary, .btn-secondary, .btn-danger { min-height: 38px; }
-  .nav-item { padding-top: 10px; padding-bottom: 10px; }
+  .text-\[14px\] {
+    font-size: 12px !important;
+  }
+  .text-\[12px\] {
+    font-size: 10px !important;
+  }
+  .text-\[10px\] {
+    font-size: 9px !important;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    font-size: 10px !important;
+    padding: 0.25rem 0.5rem !important;
+    min-height: 28px;
+  }
+  table th,
+  table td {
+    padding: 0.375rem 0.5rem !important;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 10px !important;
+  }
 }
 
-@media (max-width: 480px) {
-  .grid-cols-2 { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
-  table { min-width: 560px; }
-  #tab-dashboard table, #tab-vhd table { min-width: 0; }
-  .modal-backdrop > div { padding: 14px; }
+@media (max-width: 380px) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    padding: 0.1875rem 0.375rem !important;
+  }
 }

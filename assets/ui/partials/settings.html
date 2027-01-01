@@ -1,10 +1,10 @@
 
             <!-- TAB 5: CENTRAL SETTINGS -->
             <section id="tab-dhcp" class="tab-panel w-full">
-                <header class="ui-page-header">
+                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
                     <div>
-                        <h1 class="ui-page-title">Pengaturan Sentral</h1>
-                        <p class="ui-page-desc">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Pengaturan Sentral</h1>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
                     </div>
                     <div class="flex items-center gap-2.5 shrink-0">
                         <button type="button" onclick="saveConfigJson(event)" class="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium shadow-2xs whitespace-nowrap cursor-pointer"> Simpan Konfigurasi</button>
@@ -13,7 +13,7 @@
 
                 <form id="settings-form" onsubmit="saveConfigJson(event)" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
                     <!-- CARD 1: Server & iSCSI Daemon -->
-                    <div class="ui-card ui-card-pad flex flex-col justify-between">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
@@ -54,7 +54,7 @@
                     </div>
 
                     <!-- CARD 2: DHCP Server Configuration -->
-                    <div class="ui-card ui-card-pad flex flex-col justify-between">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
@@ -122,7 +122,7 @@
                     </div>
 
                     <!-- CARD 3: TFTP Service & Boot Files -->
-                    <div class="ui-card ui-card-pad flex flex-col justify-between">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
@@ -145,7 +145,7 @@
                     </div>
 
                     <!-- CARD 4: TFTP Bootloader Folders Manager -->
-                    <div class="ui-card ui-card-pad flex flex-col justify-between">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                 <div class="flex items-center gap-2">
@@ -159,8 +159,8 @@
                             <p id="tftp-folder-hint" class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
                                 Folder harus di dalam TFTP root: -
                             </p>
-                            <div class="ui-table-wrap w-full">
-                                <table class="ui-table border-collapse">
+                            <div class="overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
+                                <table class="w-full text-left text-[12px] border-collapse">
                                     <thead>
                                         <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                             <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th>
@@ -169,7 +169,7 @@
                                     </thead>
                                     <tbody id="tftp-folders-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                                         <tr>
-                                            <td colspan="2" class="ui-empty">Memuat folder TFTP...</td>
+                                            <td colspan="2" class="py-6 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat folder TFTP...</td>
                                         </tr>
                                     </tbody>
                                 </table>

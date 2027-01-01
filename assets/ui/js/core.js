@@ -29,13 +29,11 @@ function initTheme() {
         if (theme === 'dark') {
             document.documentElement.classList.add('dark');
             document.body.classList.add('dark');
-            const label = document.getElementById('theme-toggle-label');
-            if (label) label.textContent = 'Mode Terang'; else btn.textContent = 'Mode Terang';
+            btn.textContent = 'Mode Terang';
         } else {
             document.documentElement.classList.remove('dark');
             document.body.classList.remove('dark');
-            const label = document.getElementById('theme-toggle-label');
-            if (label) label.textContent = 'Mode Gelap'; else btn.textContent = 'Mode Gelap';
+            btn.textContent = 'Mode Gelap';
         }
     };
 
@@ -72,18 +70,22 @@ function switchTab(tabId, btnEl = null) {
         btnEl = document.querySelector(`.nav-item[onclick*="'${tabId}'"]`);
     }
 
-    // 3. Toggle active nav item + aria-current
+    // 3. Toggle nav item styles (Shadcn Zinc Monochrome)
     document.querySelectorAll('.nav-item').forEach(btn => {
-        btn.classList.remove('active');
-        btn.removeAttribute('aria-current');
+        btn.classList.remove('active', 'bg-zinc-100', 'dark:bg-zinc-900', 'text-zinc-900', 'dark:text-zinc-50', 'border', 'border-zinc-200', 'dark:border-zinc-800', 'font-medium', 'shadow-2xs');
+        btn.classList.add('text-zinc-600', 'dark:text-zinc-400', 'hover:bg-zinc-100/70', 'dark:hover:bg-zinc-900/60', 'hover:text-zinc-900', 'dark:hover:text-zinc-100');
     });
+
     if (btnEl) {
-        btnEl.classList.add('active');
-        btnEl.setAttribute('aria-current', 'page');
+        btnEl.classList.add('active', 'bg-zinc-100', 'dark:bg-zinc-900', 'text-zinc-900', 'dark:text-zinc-50', 'border', 'border-zinc-200', 'dark:border-zinc-800', 'font-medium', 'shadow-2xs');
+        btnEl.classList.remove('text-zinc-600', 'dark:text-zinc-400', 'hover:bg-zinc-100/70', 'dark:hover:bg-zinc-900/60', 'hover:text-zinc-900', 'dark:hover:text-zinc-100');
     }
 
     // 4. Auto close mobile drawer if open
-    if (window.innerWidth < 1024) toggleMobileNav(false);
+    const navContainer = document.getElementById('sidebar-nav');
+    if (window.innerWidth < 1024 && navContainer && !navContainer.classList.contains('hidden')) {
+        navContainer.classList.add('hidden');
+    }
 
     if (tabId === 'logs') {
         startLogsPolling();
@@ -136,18 +138,11 @@ function copyLogs() {
     navigator.clipboard.writeText(logsText).then(() => showToast('Log disalin', 'success')).catch(() => showToast('Gagal menyalin log', 'error'));
 }
 
-function toggleMobileNav(forceOpen) {
+function toggleMobileNav() {
     const navContainer = document.getElementById('sidebar-nav');
-    if (!navContainer) return;
-    const isOpen = typeof forceOpen === 'boolean' ? forceOpen : navContainer.classList.contains('hidden');
-    navContainer.classList.toggle('hidden', !isOpen);
-    navContainer.classList.toggle('flex', isOpen);
-    document.getElementById('mobile-nav-backdrop')?.classList.toggle('hidden', !isOpen);
-    document.getElementById('mobile-menu-btn')?.setAttribute('aria-expanded', String(isOpen));
+    if (navContainer) {
+        navContainer.classList.toggle('hidden');
+    }
 }
-
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') toggleMobileNav(false);
-});
 
 // Initial Data Loader

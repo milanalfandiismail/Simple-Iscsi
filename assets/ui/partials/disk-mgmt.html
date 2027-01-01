@@ -1,11 +1,9 @@
 
             <!-- TAB 4: DISK MANAGEMENT -->
             <section id="tab-disk-mgmt" class="tab-panel w-full">
-                <header class="ui-page-header">
-                    <div>
-                        <h1 class="ui-page-title">Disk Management</h1>
-                        <p class="ui-page-desc">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
-                    </div>
+                <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
+                    <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Disk Management</h1>
+                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Klik partisi disk untuk mengalokasikan fungsi booting, writeback cache, atau gamedisk.</p>
                 </header>
 
                 <!-- Dynamic Disk Grid -->
@@ -16,7 +14,7 @@
                 <!-- Storage Parameters & SCSI Disk Identity 2-Column Grid -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
                     <!-- Card 1: Global Storage Parameters -->
-                    <div class="ui-card ui-card-pad flex flex-col justify-between">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
 
@@ -44,7 +42,7 @@
                     </div>
 
                     <!-- Card 2: Identitas & Vendor SCSI Disk -->
-                    <div class="ui-card ui-card-pad flex flex-col justify-between">
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
                         <div>
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5">
                                 <div class="flex items-center gap-2">
@@ -119,7 +117,7 @@
                 </div>
 
                 <!-- Active Writeback Files Manager Card -->
-                <div class="ui-card ui-card-pad mb-5 sm:mb-6">
+                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
                     <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between gap-2">
                         <div>
                             <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Active Writeback Files</h2>
@@ -127,8 +125,8 @@
                         </div>
                         <span class="text-[12px] font-mono text-zinc-500 dark:text-zinc-400">Fisik: <span id="wb-files-physical">0 B</span></span>
                     </div>
-                    <div class="ui-table-wrap w-full">
-                        <table class="ui-table border-collapse">
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
                             <thead>
                                 <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
                                     <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File</th>
@@ -136,7 +134,7 @@
                                 </tr>
                             </thead>
                             <tbody id="writeback-files-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="2" class="ui-empty">Memuat writeback...</td></tr>
+                                <tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Memuat writeback...</td></tr>
                             </tbody>
                         </table>
                     </div>
