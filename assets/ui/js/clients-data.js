@@ -48,18 +48,18 @@ function getMergedDashboardClients() {
 
 const CLIENT_COLUMN_DEFS = [
     { key: 'ip', label: 'IP Address', defaultOn: true },
-    { key: 'read', label: 'Read I/O', defaultOn: true },
-    { key: 'write', label: 'Write I/O', defaultOn: true },
-    { key: 'wb_gamedisk', label: 'WB GameDisk', defaultOn: true },
-    { key: 'wb_imagedisk', label: 'WB ImageDisk', defaultOn: true },
-    { key: 'mac', label: 'MAC Address', defaultOn: true },
-    { key: 'gateway', label: 'Gateway', defaultOn: true },
-    { key: 'dns', label: 'DNS', defaultOn: true },
-    { key: 'next_server', label: 'Next Server', defaultOn: true },
+    { key: 'read', label: 'Read I/O', defaultOn: false },
+    { key: 'write', label: 'Write I/O', defaultOn: false },
+    { key: 'wb_gamedisk', label: 'WB GameDisk', defaultOn: false },
+    { key: 'wb_imagedisk', label: 'WB ImageDisk', defaultOn: false },
+    { key: 'mac', label: 'MAC Address', defaultOn: false },
+    { key: 'gateway', label: 'Gateway', defaultOn: false },
+    { key: 'dns', label: 'DNS', defaultOn: false },
+    { key: 'next_server', label: 'Next Server', defaultOn: false },
     { key: 'pxe', label: 'PXE', defaultOn: true },
     { key: 'image', label: 'Image', defaultOn: true },
     { key: 'driver', label: 'Driver', defaultOn: true },
-    { key: 'cache', label: 'Cache', defaultOn: true },
+    { key: 'cache', label: 'Cache', defaultOn: false },
     { key: 'uptime', label: 'Uptime', defaultOn: true }
 ];
 
@@ -67,7 +67,7 @@ function initClientPreferences() {
     clientColumns = {};
     CLIENT_COLUMN_DEFS.forEach(d => clientColumns[d.key] = d.defaultOn);
     try {
-        const saved = JSON.parse(localStorage.getItem('simpleiscsi.clientColumns.v1') || '{}');
+        const saved = JSON.parse(localStorage.getItem('simpleiscsi.clientColumns.v2') || '{}');
         CLIENT_COLUMN_DEFS.forEach(d => {
             if (typeof saved[d.key] === 'boolean') clientColumns[d.key] = saved[d.key];
         });
@@ -77,7 +77,7 @@ function initClientPreferences() {
 }
 
 function saveClientColumns() {
-    localStorage.setItem('simpleiscsi.clientColumns.v1', JSON.stringify(clientColumns));
+    localStorage.setItem('simpleiscsi.clientColumns.v2', JSON.stringify(clientColumns));
 }
 
 
@@ -156,7 +156,8 @@ function clientManagerCells(c, statsInfo, speedInfo) {
         + `<td class="client-col-image py-2 px-3 whitespace-nowrap font-mono">${escapeHtml(c.image_manager || 'Gamedisk')}</td>`
         + `<td class="client-col-driver py-2 px-3 whitespace-nowrap">${driver}</td>`
         + `<td class="client-col-cache py-2 px-3 whitespace-nowrap">${renderCacheBadge(c)}</td>`
-        + `<td class="client-col-uptime py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-uptime">${statsInfo.active ? formatDuration(statsInfo.uptime_secs) : 'Offline'}</span></td>`;
+        + `<td class="client-col-uptime py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-uptime">${statsInfo.active ? formatDuration(statsInfo.uptime_secs) : 'Offline'}</span></td>`
+        + `<td class="client-col-actions py-2 px-3">${clientCompactActions(c)}</td>`;
 }
 
 function getClientByMac(mac) {

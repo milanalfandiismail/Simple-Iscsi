@@ -50,6 +50,7 @@ async function openClientCrudModal(client = null) {
         delBtn.disabled = false;
         delBtn.classList.remove('opacity-40', 'cursor-not-allowed', 'pointer-events-none');
     }
+    if (typeof renderClientRuntimeDetails === 'function') renderClientRuntimeDetails(client);
 }
 
 function closeClientCrudModal() {

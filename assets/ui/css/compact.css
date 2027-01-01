@@ -1,0 +1,101 @@
+.ui-main {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  padding: 0.75rem;
+}
+.tab-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.compact-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.compact-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.compact-table th,
+.compact-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: middle;
+  padding: 0.3rem 0.45rem;
+  line-height: 1.3;
+}
+.compact-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-zinc-50, #fafafa);
+}
+.dark .compact-table thead th {
+  background: var(--color-zinc-900, #18181b);
+}
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.compact-table .btn-primary,
+.compact-table .btn-secondary,
+.compact-table .btn-danger {
+  padding: 0.2rem 0.45rem;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.compact-modal {
+  width: 100%;
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.clients-scroll {
+  max-height: calc(100vh - 250px);
+  min-height: 320px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+#clients-table-wrap {
+  overflow-x: hidden !important;
+}
+#clients-table {
+  table-layout: fixed;
+}
+.compact-card {
+  border: 1px solid var(--color-zinc-200, #e4e4e7);
+  border-radius: 0.375rem;
+  padding: 0.5rem;
+  background: #fff;
+}
+.dark .compact-card {
+  border-color: var(--color-zinc-800, #27272a);
+  background: rgba(24, 24, 27, 0.7);
+}
+@media (min-width: 640px) {
+  .ui-main { padding: 1rem; }
+}
+@media (min-width: 768px) {
+  .ui-main { padding: 1rem 1.1rem; }
+  .compact-table th,
+  .compact-table td { padding: 0.34rem 0.5rem; }
+}
+@media (min-width: 1024px) {
+  .ui-main { padding: 1.1rem 1.25rem; }
+}
+@media (min-width: 1280px) {
+  .ui-main { padding: 1.25rem 1.5rem; }
+}
+@media (min-width: 1536px) {
+  .ui-main { padding: 1.4rem 1.75rem; }
+}

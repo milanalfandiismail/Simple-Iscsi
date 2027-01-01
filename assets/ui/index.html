@@ -65,7 +65,7 @@
         </aside>
 
         <!-- MAIN VIEW CANVAS -->
-        <main class="flex-1 p-3.5 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 w-full min-w-0 overflow-x-hidden">
+        <main class="ui-main flex-1 min-w-0">
 
             <!-- TAB 1: DASHBOARD -->
             <section id="tab-dashboard" class="tab-panel active w-full">
@@ -83,7 +83,7 @@
                 </header>
 
                 <!-- Service Status Cards Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-4 sm:mb-5">
                     <!-- iSCSI Card -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
                         <div class="min-w-0">
@@ -92,7 +92,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="iscsi-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('iscsi')" data-service="iscsi" title="Restart iSCSI Daemon" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('iscsi')" data-service="iscsi" title="Restart iSCSI Daemon" class="px-2 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[11px] border border-zinc-200 dark:border-zinc-800 cursor-pointer whitespace-nowrap">Restart</button>
                         </div>
                     </div>
 
@@ -104,7 +104,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="dhcp-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('dhcp')" data-service="dhcp" title="Restart DHCP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('dhcp')" data-service="dhcp" title="Restart DHCP Server" class="px-2 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[11px] border border-zinc-200 dark:border-zinc-800 cursor-pointer whitespace-nowrap">Restart</button>
                         </div>
                     </div>
 
@@ -116,7 +116,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="tftp-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('tftp')" data-service="tftp" title="Restart TFTP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('tftp')" data-service="tftp" title="Restart TFTP Server" class="px-2 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[11px] border border-zinc-200 dark:border-zinc-800 cursor-pointer whitespace-nowrap">Restart</button>
                         </div>
                     </div>
 
@@ -128,7 +128,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="ccboot_cmd-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('ccboot_cmd')" data-service="ccboot_cmd" title="Restart CCBoot Command" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('ccboot_cmd')" data-service="ccboot_cmd" title="Restart CCBoot Command" class="px-2 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[11px] border border-zinc-200 dark:border-zinc-800 cursor-pointer whitespace-nowrap">Restart</button>
                         </div>
                     </div>
                 </div>
@@ -217,8 +217,8 @@
                 </div>
 
                                 <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
-                    <div id="clients-table-wrap" class="w-full overflow-x-auto">
-                        <table id="clients-table" class="w-full min-w-max table-auto text-left text-[12px] border-collapse">
+                    <div id="clients-table-wrap" class="hidden md:block w-full compact-scroll clients-scroll rounded-lg border border-zinc-200 dark:border-zinc-800">
+                        <table id="clients-table" class="compact-table text-left text-[12px]">
                             <thead class="bg-zinc-50 dark:bg-zinc-900/95 border-b border-zinc-200 dark:border-zinc-800">
                                 <tr>
                                     <th class="py-2 px-3 text-center"><input type="checkbox" id="clients-select-all" onchange="toggleSelectAllClients(this.checked)" aria-label="Pilih semua klien" class="rounded border-zinc-300 dark:border-zinc-700"></th>
@@ -238,13 +238,15 @@
                                     <th data-client-col="driver" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Driver</th>
                                     <th data-client-col="cache" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Cache</th>
                                     <th data-client-col="uptime" class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Uptime</th>
+                                    <th class="py-2 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="17" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat daftar klien...</td></tr>
+                                <tr><td colspan="18" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat daftar klien...</td></tr>
                             </tbody>
                         </table>
                     </div>
+                    <div id="clients-cards" class="md:hidden space-y-2"></div>
                 </div>
             </section>
 
@@ -772,8 +774,9 @@
 
     <!-- MODAL CRUD KLIEN -->
     <div id="client-crud-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 compact-modal max-w-2xl w-full shadow-xl my-auto">
             <h2 id="client-modal-title" class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">Form Data Klien</h2>
+            <div id="client-runtime-details" class="hidden mb-4"></div>
             <form id="client-crud-form" onsubmit="saveClientAction(event)" class="space-y-4">
                 <input type="hidden" id="client-old-mac">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
@@ -1213,9 +1216,11 @@
     <script src="js/stats.js"></script>
     <script src="js/clients-data.js"></script>
     <script src="js/clients-selection.js"></script>
+    <script src="js/clients-compact.js"></script>
     <script src="js/clients-table.js"></script>
     <script src="js/clients-bulk.js"></script>
     <script src="js/modals.js"></script>
+    <script src="js/client-runtime.js"></script>
     <script src="js/clients-crud.js"></script>
     <script src="js/clients-json.js"></script>
     <script src="js/images.js"></script>
