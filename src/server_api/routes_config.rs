@@ -66,6 +66,9 @@ pub(super) async fn handle(
                 cfg.writeback.writeback_dirs.len(),
                 cfg.dhcp.as_ref().map(|d| d.enabled).unwrap_or(false)
             );
+            if let Err(e) = crate::config::validate_personal_disk(&cfg.personal_disk) {
+                return Some(json_response(400, "Bad Request", &json!({"status":"error","message":e})));
+            }
             let toml_str = match toml::to_string(&cfg) {
                 Ok(s) => s,
                 Err(e) => {

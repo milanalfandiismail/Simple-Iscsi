@@ -9,6 +9,12 @@ pub(super) fn handle(
     stats: &Arc<ServerStats>,
 ) -> Option<String> {
     let resp = match (method, path) {
+        ("GET", "/api/personal-disks")
+        | ("POST", "/api/personal-disks/template")
+        | ("POST", "/api/personal-disks/sync") => {
+            crate::api::routes_personal_disk::handle(method, path, config).unwrap_or_default()
+        }
+
         ("GET", "/api/clients") => {
             crate::api::routes_client::get_clients()
         }
