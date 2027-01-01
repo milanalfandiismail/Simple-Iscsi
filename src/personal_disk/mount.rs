@@ -7,21 +7,16 @@ pub trait VhdMounter: Send + Sync {
     fn create_and_format(&self, vhd: &Path, size_gb: u64, mount_point: &Path) -> Result<(), String>;
 }
 
-pub fn attach_script(vhd: &Path, mount_point: &Path) -> String {
-    format!(
-        "select vdisk file=\"{}\"\nattach vdisk\nselect partition 1\nassign mount=\"{}\"\n",
-        vhd.display(),
-        mount_point.display()
-    )
+pub fn attach_script(vhd: &Path) -> String {
+    format!("select vdisk file=\"{}\"\nattach vdisk\n", vhd.display())
 }
 
-pub fn create_script(vhd: &Path, size_gb: u64, mount_point: &Path) -> String {
+pub fn create_script(vhd: &Path, size_gb: u64) -> String {
     format!(
-        "create vdisk file=\"{}\" maximum={} type=expandable\nselect vdisk file=\"{}\"\nattach vdisk\nconvert gpt\ncreate partition primary\nformat fs=ntfs quick label=PERSONAL\nselect volume 1\nassign mount=\"{}\"\n",
+        "create vdisk file=\"{}\" maximum={} type=expandable\nselect vdisk file=\"{}\"\nattach vdisk\nconvert gpt\ncreate partition primary\nformat fs=ntfs quick label=PERSONAL\n",
         vhd.display(),
         size_gb * 1024,
-        vhd.display(),
-        mount_point.display()
+        vhd.display()
     )
 }
 
@@ -34,7 +29,12 @@ pub struct DiskpartMounter;
 impl VhdMounter for DiskpartMounter {
     fn attach(&self, vhd: &Path, mount_point: &Path) -> Result<(), String> {
         std::fs::create_dir_all(mount_point).map_err(|e| format!("gagal membuat mount point: {}", e))?;
-        run_diskpart(&attach_script(vhd, mount_point))
+        run_diskpart(&attach_script(vhd))?;
+        if let Err(e) = assign_mount(vhd, mount_point) {
+            let _ = run_diskpart(&detach_script(vhd));
+            return Err(e);
+        }
+        Ok(())
     }
 
     fn detach(&self, vhd: &Path) -> Result<(), String> {
@@ -43,8 +43,35 @@ impl VhdMounter for DiskpartMounter {
 
     fn create_and_format(&self, vhd: &Path, size_gb: u64, mount_point: &Path) -> Result<(), String> {
         std::fs::create_dir_all(mount_point).map_err(|e| format!("gagal membuat mount point: {}", e))?;
-        run_diskpart(&create_script(vhd, size_gb, mount_point))
+        run_diskpart(&create_script(vhd, size_gb))?;
+        if let Err(e) = assign_mount(vhd, mount_point) {
+            let _ = run_diskpart(&detach_script(vhd));
+            return Err(e);
+        }
+        Ok(())
     }
+}
+
+fn ps_quote(value: &str) -> String {
+    value.replace('\'', "''")
+}
+
+fn assign_mount(vhd: &Path, mount_point: &Path) -> Result<(), String> {
+    let script = format!(
+        "$ErrorActionPreference='Stop'; $img = Get-DiskImage -ImagePath '{}' -ErrorAction Stop; $disk = $img | Get-Disk; $part = Get-Partition -DiskNumber $disk.Number | Sort-Object PartitionNumber | Select-Object -Last 1; Add-PartitionAccessPath -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber -AccessPath '{}'",
+        ps_quote(&vhd.to_string_lossy()),
+        ps_quote(&mount_point.to_string_lossy())
+    );
+    let output = Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
+        .output()
+        .map_err(|e| format!("gagal menjalankan powershell: {}", e))?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    Err(format!("gagal assign mount: {}\n{}\n{}", output.status, stdout.trim(), stderr.trim()))
 }
 
 fn run_diskpart(script: &str) -> Result<(), String> {
