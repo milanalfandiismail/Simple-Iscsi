@@ -22,29 +22,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // Theme Controller (Light / Dark Mode)
 function initTheme() {
-    const btn = document.getElementById('theme-toggle-btn');
-    if (!btn) return;
+    const desktopBtn = document.getElementById('theme-toggle-btn');
+    const mobileBtn = document.getElementById('theme-toggle-btn-mobile');
+    const btns = [desktopBtn, mobileBtn].filter(Boolean);
+    if (!btns.length) return;
 
     const applyTheme = (theme) => {
-        if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-            document.body.classList.add('dark');
-            btn.textContent = 'Mode Terang';
-        } else {
-            document.documentElement.classList.remove('dark');
-            document.body.classList.remove('dark');
-            btn.textContent = 'Mode Gelap';
-        }
+        const dark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        document.body.classList.toggle('dark', dark);
+        if (desktopBtn) desktopBtn.textContent = dark ? 'Mode Terang' : 'Mode Gelap';
+        if (mobileBtn) mobileBtn.setAttribute('aria-label', dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
     };
 
     const savedTheme = localStorage.getItem('theme') || 'light';
     applyTheme(savedTheme);
 
-    btn.addEventListener('click', () => {
-        const isDark = document.documentElement.classList.contains('dark');
-        const nextTheme = isDark ? 'light' : 'dark';
-        localStorage.setItem('theme', nextTheme);
-        applyTheme(nextTheme);
+    btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const nextTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            localStorage.setItem('theme', nextTheme);
+            applyTheme(nextTheme);
+        });
     });
 }
 
@@ -62,7 +61,6 @@ function switchTab(tabId, btnEl = null) {
     const activePanel = document.getElementById(`tab-${tabId}`);
     if (activePanel) {
         activePanel.classList.add('active');
-        window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
     // 2. Identify active button if not provided directly
@@ -82,10 +80,7 @@ function switchTab(tabId, btnEl = null) {
     }
 
     // 4. Auto close mobile drawer if open
-    const navContainer = document.getElementById('sidebar-nav');
-    if (window.innerWidth < 1024 && navContainer && !navContainer.classList.contains('hidden')) {
-        navContainer.classList.add('hidden');
-    }
+    closeMobileNav();
 
     if (tabId === 'logs') {
         startLogsPolling();
@@ -138,11 +133,28 @@ function copyLogs() {
     navigator.clipboard.writeText(logsText).then(() => showToast('Log disalin', 'success')).catch(() => showToast('Gagal menyalin log', 'error'));
 }
 
+function closeMobileNav() {
+    const navContainer = document.getElementById('sidebar-nav');
+    const overlay = document.getElementById('mobile-nav-overlay');
+    const btn = document.getElementById('mobile-menu-btn');
+    if (navContainer) navContainer.classList.add('hidden');
+    if (overlay) overlay.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
 function toggleMobileNav() {
     const navContainer = document.getElementById('sidebar-nav');
-    if (navContainer) {
-        navContainer.classList.toggle('hidden');
-    }
+    const overlay = document.getElementById('mobile-nav-overlay');
+    const btn = document.getElementById('mobile-menu-btn');
+    if (!navContainer) return;
+    const willOpen = navContainer.classList.contains('hidden');
+    navContainer.classList.toggle('hidden', !willOpen);
+    if (overlay) overlay.classList.toggle('hidden', !willOpen);
+    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
 }
+
+window.addEventListener('resize', () => {
+    if (window.innerWidth >= 1024) closeMobileNav();
+});
 
 // Initial Data Loader

@@ -36,7 +36,8 @@
     position: fixed;
     inset: 0;
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     background-color: rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(4px);
     z-index: 9999;
@@ -81,23 +82,6 @@
   .toast-msg.show {
     transform: translateX(0);
     opacity: 1;
-  }
-
-  /* shortcut: mobile < lg is not optimized; breakpoints are lg/xl/2xl only. */
-  /* Client table: vertical scroll only, no horizontal */
-  @media (min-width: 1024px) {
-    #tab-clients.active {
-      display: block;
-      height: auto;
-    }
-    #clients-table-wrap {
-      overflow-x: auto;
-      overflow-y: visible;
-    }
-    #clients-table th,
-    #clients-table td {
-      overflow: visible;
-    }
   }
 
   /* No-truncate: long paths/IDs wrap instead of clipping */
