@@ -112,6 +112,7 @@ html.dark .ui-table-wrap { border-color: #27272a; }
 html.dark .ui-table th { background: #18181b; border-color: #27272a; color: #a1a1aa; }
 html.dark .ui-table tbody tr { border-color: #27272a; }
 html.dark .ui-table tbody tr:hover { background: #18181b; }
+.ui-stat-value { font-size: 26px !important; line-height: 1.15 !important; font-weight: 700; letter-spacing: -0.02em; }
 .ui-empty { padding: 32px 16px; text-align: center; color: #71717a; font-size: 13px; }
 .ui-badge {
   display: inline-flex;

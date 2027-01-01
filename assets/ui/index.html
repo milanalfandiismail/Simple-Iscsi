@@ -16,64 +16,71 @@
 
     <!-- App Layout Container -->
     <div class="flex flex-col lg:flex-row min-h-screen w-full">
-
         <!-- SIDEBAR NAVIGATION -->
-        <aside class="w-full lg:w-56 xl:w-64 bg-white dark:bg-zinc-950 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-zinc-800 flex flex-col justify-between shrink-0 sticky top-0 z-40 lg:h-screen transition-colors">
-
-            <!-- Brand & Navigation List -->
+        <aside class="w-full lg:w-64 bg-white dark:bg-zinc-950 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-zinc-800 flex flex-col justify-between shrink-0 sticky top-0 z-40 lg:h-screen transition-colors">
             <div class="p-4 sm:p-5 lg:p-4 xl:p-5">
-                <!-- Brand Header -->
-                <div class="flex items-center justify-between pb-3.5 sm:pb-4 border-b border-zinc-100 dark:border-zinc-800/80 mb-4 sm:mb-5">
-                    <div>
-                        <span class="font-bold text-[12px] text-zinc-900 dark:text-zinc-50 tracking-tight block leading-tight">Simple Iscsi</span>
-                        <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">v1.0</span>
+                <div class="flex items-center justify-between pb-4 border-b border-zinc-100 dark:border-zinc-800/80 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 font-bold text-sm">SI</span>
+                        <div>
+                            <span class="font-bold text-[15px] text-zinc-900 dark:text-zinc-50 tracking-tight block leading-tight">Simple Iscsi</span>
+                            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">Diskless Control</span>
+                        </div>
                     </div>
-
-                    <!-- Mobile Menu Button -->
-                    <button type="button" id="mobile-menu-btn" class="lg:hidden p-1.5 rounded-md text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition" onclick="toggleMobileNav()">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    <button type="button" id="mobile-menu-btn" aria-label="Buka navigasi" aria-expanded="false" class="lg:hidden p-2 rounded-lg text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition" onclick="toggleMobileNav()">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     </button>
                 </div>
 
-                <!-- Nav Tabs -->
-                <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-1 text-[12px] font-medium">
-                    <button class="nav-item active px-3 py-2 rounded-md text-left transition-all bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-800 font-medium" onclick="switchTab('dashboard', this)"><span>Dashboard</span>
+                <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-0.5 text-[13px] font-medium">
+                    <div class="ui-sidebar-label">Monitoring</div>
+                    <button class="nav-item active flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('dashboard', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 13h6V4H4v9Zm10 7h6V11h-6v9ZM4 20h6v-4H4v4Zm10-13h6V4h-6v3Z"/></svg><span>Dashboard</span>
                     </button>
-                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('clients', this)"><span>Klien Manager</span>
+                    <button class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('clients', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1m7-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 9v-1a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Klien Manager</span>
                     </button>
-                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('vhd', this)"><span>Image Manager</span>
+                    <div class="ui-sidebar-label">Penyimpanan</div>
+                    <button class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('vhd', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7c0 1.66 3.58 3 8 3s8-1.34 8-3-3.58-3-8-3-8 1.34-8 3Zm0 0v10c0 1.66 3.58 3 8 3s8-1.34 8-3V7m-16 5c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Image Manager</span>
                     </button>
-                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('personal-disk', this)"><span>Personal Disk</span>
+                    <button class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('personal-disk', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg><span>Personal Disk</span>
                     </button>
-                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('disk-mgmt', this)"><span>Disk Management</span>
+                    <button class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('disk-mgmt', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Zm4 5h8M8 14h8"/></svg><span>Disk Management</span>
                     </button>
-                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('dhcp', this)"><span>Pengaturan Sentral</span>
+                    <div class="ui-sidebar-label">Jaringan &amp; Sistem</div>
+                    <button class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('dhcp', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.3 4.3a1 1 0 0 1 1.7 0l5.2 9A1 1 0 0 1 16.4 15H5.6a1 1 0 0 1-.8-1.7l5.5-9ZM12 9v3m0 2.5h.01"/></svg><span>Pengaturan Sentral</span>
                     </button>
-                    <button class="nav-item px-3 py-2 rounded-md text-left transition-all text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-900/60 hover:text-zinc-900 dark:hover:text-zinc-100" onclick="switchTab('logs', this)"><span>Logs</span>
+                    <button class="nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-left" onclick="switchTab('logs', this)">
+                        <svg class="ui-nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 9h8m-8 4h8m-8 4h5M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/></svg><span>Logs</span>
                     </button>
                 </nav>
             </div>
 
-            <!-- Footer: Theme Toggle & Status Indicator -->
             <div class="p-4 sm:p-5 lg:p-4 xl:p-5 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-col gap-2.5">
-                <button type="button" id="theme-toggle-btn" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-[12px] font-medium rounded-md bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors">Mode Gelap
+                <button type="button" id="theme-toggle-btn" aria-label="Ganti mode tema" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-[13px] font-medium rounded-lg bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.36 6.36-.7-.7M6.34 6.34l-.7-.7m12.72 0-.7.7M6.34 17.66l-.7.7M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+                    <span id="theme-toggle-label">Mode Gelap</span>
                 </button>
-                <div class="flex items-center text-[10px] text-zinc-500 dark:text-zinc-400 font-mono px-0.5">
-                    <span id="engine-status-indicator" class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live API</span>
+                <div class="flex items-center text-[12px] text-zinc-500 dark:text-zinc-400 font-mono px-0.5">
+                    <span id="engine-status-indicator" class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live API</span>
                 </div>
             </div>
         </aside>
-
+        <div id="mobile-nav-backdrop" class="hidden fixed inset-0 bg-black/40 z-30 lg:hidden" onclick="toggleMobileNav(false)"></div>
         <!-- MAIN VIEW CANVAS -->
         <main class="flex-1 p-3.5 sm:p-5 lg:p-6 xl:p-8 2xl:p-10 w-full min-w-0 overflow-x-hidden">
 
             <!-- TAB 1: DASHBOARD -->
             <section id="tab-dashboard" class="tab-panel active w-full">
                 <!-- Header -->
-                <header class="pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <header class="ui-page-header">
                     <div>
-                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Dashboard Overview</h1>
-                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pantau performa live iSCSI, DHCP, TFTP, dan aktivitas I/O diskless real-time.</p>
+                        <h1 class="ui-page-title">Dashboard Overview</h1>
+                        <p class="ui-page-desc">Pantau performa live iSCSI, DHCP, TFTP, dan aktivitas I/O diskless real-time.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="restartAllServicesAction()" id="btn-restart-all-services" class="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium shadow-2xs transition-all cursor-pointer">
@@ -85,72 +92,72 @@
                 <!-- Service Status Cards Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-5 sm:mb-6">
                     <!-- iSCSI Card -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
+                    <div class="ui-card ui-card-pad flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">iSCSI Daemon</h3>
-                            <p id="iscsi-port-info" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                            <h3 class="font-semibold text-[15px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">iSCSI Daemon</h3>
+                            <p id="iscsi-port-info" class="ui-muted font-mono">Port: ...</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="iscsi-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('iscsi')" data-service="iscsi" title="Restart iSCSI Daemon" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('iscsi')" data-service="iscsi" title="Restart iSCSI Daemon" class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-[12px] cursor-pointer" aria-label="Restart iSCSI Daemon">↻</button>
                         </div>
                     </div>
 
                     <!-- DHCP Card -->
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs">
+                    <div class="ui-card ui-card-pad flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">DHCP Server</h3>
-                            <p id="dhcp-port-info" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                            <h3 class="font-semibold text-[15px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">DHCP Server</h3>
+                            <p id="dhcp-port-info" class="ui-muted font-mono break-words">Port: ...</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="dhcp-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('dhcp')" data-service="dhcp" title="Restart DHCP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('dhcp')" data-service="dhcp" title="Restart DHCP Server" class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-[12px] cursor-pointer" aria-label="Restart iSCSI Daemon">↻</button>
                         </div>
                     </div>
 
                     <!-- TFTP Card -->
                     <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-4.5 flex items-center justify-between gap-3 shadow-2xs sm:col-span-2 lg:col-span-1">
                         <div class="min-w-0">
-                            <h3 class="font-medium text-[14px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">TFTP Server</h3>
-                            <p id="tftp-port-info" class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Port: ...</p>
+                            <h3 class="font-semibold text-[15px] text-zinc-900 dark:text-zinc-50 mb-0.5 break-words">TFTP Server</h3>
+                            <p id="tftp-port-info" class="ui-muted font-mono break-words">Port: ...</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <span class="pill-status text-[12px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 whitespace-nowrap" id="tftp-status-pill"> Offline</span>
-                            <button onclick="restartServiceAction('tftp')" data-service="tftp" title="Restart TFTP Server" class="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-md transition text-[12px] border border-zinc-200 dark:border-zinc-800 cursor-pointer">↻</button>
+                            <button onclick="restartServiceAction('tftp')" data-service="tftp" title="Restart TFTP Server" class="btn-secondary inline-flex items-center justify-center px-2.5 py-1 text-[12px] cursor-pointer" aria-label="Restart iSCSI Daemon">↻</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Stats Counters Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col gap-1">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Active Connections</span>
-                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-conns">0</span>
+                        <span class="ui-stat-value font-mono text-zinc-900 dark:text-zinc-50" id="stat-conns">0</span>
                     </div>
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col gap-1">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Configured PCs</span>
-                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-total-pcs">0</span>
+                        <span class="ui-stat-value font-mono text-zinc-900 dark:text-zinc-50" id="stat-total-pcs">0</span>
                     </div>
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col gap-1">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">ImageDisk Write</span>
-                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-id-write">0 B</span>
+                        <span class="ui-stat-value font-mono text-zinc-900 dark:text-zinc-50" id="stat-id-write">0 B</span>
                         <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-id-read">0 B</span></span>
                     </div>
-                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col gap-1 shadow-2xs">
+                    <div class="ui-card ui-card-pad flex flex-col gap-1">
                         <span class="text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">GameDisk Write</span>
-                        <span class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50 font-mono" id="stat-gd-write">0 B</span>
+                        <span class="ui-stat-value font-mono text-zinc-900 dark:text-zinc-50" id="stat-gd-write">0 B</span>
                         <span class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">Read: <span id="stat-gd-read">0 B</span></span>
                     </div>
                 </div>
 
                 <!-- Real-time IO Clients Table Card -->
-                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
+                <div class="ui-card ui-card-pad mb-5 sm:mb-6">
                     <div class="pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3.5 flex items-center justify-between">
                         <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50">Daftar Penggunaan I/O Klien</h2>
                         <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" onclick="openDashboardClientsList()">Lihat semua</button><span class="text-[12px] text-zinc-400 dark:text-zinc-500 font-mono">Live Monitoring</span></div>
                     </div>
-                    <div class="w-full overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
-                        <table class="w-full text-left text-[12px] border-collapse table-auto lg:table-fixed">
+                    <div class="ui-table-wrap w-full">
+                        <table class="ui-table border-collapse table-auto lg:table-fixed">
                             <colgroup>
                                 <col class="w-[18%] sm:w-[16%] lg:w-[14%] xl:w-[14%]">
                                 <col class="w-[32%] sm:w-[32%] lg:w-[32%] xl:w-[32%]">
@@ -167,7 +174,7 @@
                             </thead>
                             <tbody id="dashboard-clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                                 <tr>
-                                    <td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat data klien...</td>
+                                    <td colspan="4" class="ui-empty">Memuat data klien...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -178,10 +185,10 @@
 
             <!-- TAB 2: KLIEN MANAGER -->
                         <section id="tab-clients" class="tab-panel w-full">
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-4 shrink-0">
+                <header class="ui-page-header shrink-0">
                     <div>
-                        <h1 class="text-[14px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Klien Manager</h1>
-                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
+                        <h1 class="ui-page-title">Klien Manager</h1>
+                        <p class="ui-page-desc">Kelola clients.toml. Ctrl+click untuk pilih, drag dari checkbox untuk range, klik baris untuk edit.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <div class="relative">
@@ -196,7 +203,7 @@
                     </div>
                 </header>
 
-                <div id="client-selection-toolbar" class="flex items-center gap-2 mb-3 px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 shrink-0">
+                <div id="client-selection-toolbar" class="ui-card flex flex-wrap items-center gap-2 mb-3 px-3 py-2 shrink-0">
                     <span id="client-selection-count" class="text-[12px] font-medium text-zinc-700 dark:text-zinc-300">0 klien dipilih</span>
                     <div class="flex-1"></div>
                     <button id="btn-client-bulk-edit" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="openClientBulkEditModal()">Edit massal</button>
@@ -204,9 +211,9 @@
                     <button id="btn-client-bulk-clear" disabled class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="clearClientSelection()">Batal</button>
                 </div>
 
-                                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
-                    <div id="clients-table-wrap" class="w-full overflow-x-auto">
-                        <table id="clients-table" class="w-full min-w-max table-auto text-left text-[12px] border-collapse">
+                                <div class="ui-card overflow-hidden">
+                    <div id="clients-table-wrap" class="ui-table-wrap w-full">
+                        <table id="clients-table" class="ui-table min-w-max table-auto text-left border-collapse">
                             <thead class="bg-zinc-50 dark:bg-zinc-900/95 border-b border-zinc-200 dark:border-zinc-800">
                                 <tr>
                                     <th class="py-2 px-3 text-center"><input type="checkbox" id="clients-select-all" onchange="toggleSelectAllClients(this.checked)" aria-label="Pilih semua klien" class="rounded border-zinc-300 dark:border-zinc-700"></th>
@@ -229,7 +236,7 @@
                                 </tr>
                             </thead>
                             <tbody id="clients-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                                <tr><td colspan="17" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat daftar klien...</td></tr>
+                                <tr><td colspan="17" class="ui-empty">Memuat daftar klien...</td></tr>
                             </tbody>
                         </table>
                     </div>

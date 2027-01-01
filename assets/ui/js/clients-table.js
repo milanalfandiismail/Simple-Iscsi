@@ -62,7 +62,7 @@ function renderDashboardClientsTable() {
     const all = getMergedDashboardClients();
     renderedDashboardIps = all.map(c => c.ip);
     if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien terdaftar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="ui-empty">Belum ada klien terdaftar.</td></tr>';
         const totalPcsEl = document.getElementById('stat-total-pcs');
         if (totalPcsEl) totalPcsEl.textContent = 0;
         return;
@@ -93,7 +93,7 @@ function renderClientsManagerTable() {
     Array.from(selectedClientMacs).forEach(m => { if (!macs.has(m)) selectedClientMacs.delete(m); });
 
     if (all.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" class="py-8 px-5 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="15" class="ui-empty">Belum ada klien. Klik Tambah Klien untuk memulai.</td></tr>';
         updateClientSelectionUI();
         return;
     }
