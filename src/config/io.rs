@@ -94,6 +94,14 @@ pub fn load_config(path: &str) -> Result<Config, Box<dyn std::error::Error>> {
         error!("personal_disk tidak valid: {}", e);
         return Err(e.into());
     }
+    if config.personal_disk.enabled {
+        let letter = config.personal_disk.client_drive_letter.trim();
+        if gamedisk_drive_letters.contains(letter) {
+            let msg = format!("personal_disk.client_drive_letter bertabrakan dengan gamedisk {}", letter);
+            error!("{}", msg);
+            return Err(msg.into());
+        }
+    }
 
     Ok(config)
 }

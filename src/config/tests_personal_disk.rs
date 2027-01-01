@@ -59,6 +59,43 @@ fn personal_disk_menolak_rule_berbahaya_dan_duplikat() {
     assert!(validate_personal_disk(&c).is_err());
 }
 
+#[test]
+fn personal_disk_huruf_d_z_valid_dan_invalid_ditolak() {
+    let mut c = PersonalDiskConfig::default();
+    for letter in ["D", "E", "F", "G", "H", "S", "Z"] {
+        c.client_drive_letter = letter.into();
+        assert!(validate_personal_disk(&c).is_ok(), "huruf {} harus valid", letter);
+    }
+    for letter in ["A", "B", "C", "s", "SS", ""] {
+        c.client_drive_letter = letter.into();
+        assert!(validate_personal_disk(&c).is_err(), "huruf {} harus ditolak", letter);
+    }
+}
+
+#[test]
+fn personal_disk_bentrok_huruf_gamedisk_ditolak_saat_enabled() {
+    let mut cfg = Config::default();
+    cfg.personal_disk.enabled = true;
+    cfg.personal_disk.client_drive_letter = "D".into();
+    cfg.gamedisk.push(GamediskConfig {
+        physical_disk: "\\\\.\\PhysicalDrive99".into(),
+        volume: None,
+        block_size: 4096,
+        vendor_id: "RUSTISCS".into(),
+        product_id: "GameDisk".into(),
+        product_revision: "1.00".into(),
+        serial: None,
+        client_drive_letter: Some("D".into()),
+    });
+    let path = std::env::temp_dir().join(format!("pd_collision_{}.toml", uuid::Uuid::new_v4()));
+    std::fs::write(&path, toml::to_string(&cfg).unwrap()).unwrap();
+    assert!(load_config(path.to_str().unwrap()).is_err());
+    cfg.personal_disk.enabled = false;
+    std::fs::write(&path, toml::to_string(&cfg).unwrap()).unwrap();
+    assert!(load_config(path.to_str().unwrap()).is_ok());
+    let _ = std::fs::remove_file(path);
+}
+
 
 #[test]
 fn personal_disk_enabled_default_false_dan_terbaca_dari_json() {

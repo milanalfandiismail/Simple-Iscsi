@@ -110,12 +110,12 @@ pub fn validate_personal_disk(cfg: &PersonalDiskConfig) -> Result<(), String> {
     if cfg.size_gb == 0 {
         return Err("personal_disk.size_gb harus > 0".into());
     }
-    let letter = cfg.client_drive_letter.trim().to_uppercase();
+    let letter = cfg.client_drive_letter.trim();
     if letter.len() != 1 {
         return Err("personal_disk.client_drive_letter harus satu huruf".into());
     }
     let ch = letter.chars().next().unwrap();
-    if !ch.is_ascii_uppercase() || ch == 'C' {
+    if !('D'..='Z').contains(&ch) {
         return Err("personal_disk.client_drive_letter tidak valid".into());
     }
     if cfg.lun == 0 || cfg.lun > 15 {
