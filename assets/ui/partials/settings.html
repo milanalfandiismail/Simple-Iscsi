@@ -1,53 +1,181 @@
 
             <!-- TAB 5: CENTRAL SETTINGS -->
             <section id="tab-dhcp" class="tab-panel w-full">
-                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-zinc-800 mb-2 shrink-0">
-                    <div class="min-w-0"><h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Pengaturan Sentral</h1><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p></div>
-                    <button type="button" onclick="saveConfigJson(event)" class="btn-primary inline-flex items-center justify-center gap-1.5 px-3 py-1 text-[12px] font-medium shadow-2xs shrink-0 cursor-pointer">Simpan Konfigurasi</button>
+                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
+                    <div>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Pengaturan Sentral</h1>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Konfigurasi daemon iSCSI, DHCP server, multi-NIC load balancing, dan folder bootloader TFTP.</p>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <button type="button" onclick="saveConfigJson(event)" class="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium shadow-2xs whitespace-nowrap cursor-pointer"> Simpan Konfigurasi</button>
+                    </div>
                 </header>
-                <div class="flex flex-wrap items-center gap-1 pb-1.5 mb-2 border-b border-zinc-200 dark:border-zinc-800 shrink-0" role="tablist" aria-label="Bagian pengaturan">
-                    <button type="button" class="settings-tab active btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" data-settings-tab="server" role="tab">Server</button>
-                    <button type="button" class="settings-tab btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" data-settings-tab="dhcp" role="tab">DHCP &amp; TFTP</button>
-                    <button type="button" class="settings-tab btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" data-settings-tab="ccboot" role="tab">CCBoot</button>
-                    <button type="button" class="settings-tab btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" data-settings-tab="tftp" role="tab">TFTP Folders</button>
-                </div>
-                <form id="settings-form" onsubmit="saveConfigJson(event)" class="flex flex-col flex-1 min-h-0 gap-2">
-                    <div class="settings-panel active flex flex-col flex-1 min-h-0 gap-2" data-settings-panel="server"><div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 shadow-2xs">
-<div class="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 mb-2"><h2 class="text-[12px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Server &amp; iSCSI Daemon</h2><button type="button" data-service="iscsi" onclick="restartServiceAction('iscsi')" class="btn-secondary px-2 py-1 text-[11px] font-medium cursor-pointer">Restart iSCSI</button></div>
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 text-[12px]">
-<div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Listen IP Address</label><select id="set-server-address" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></select></div>
-<div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Port Server</label><select id="set-server-port" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"><option value="3260">3260 (standar)</option><option value="3300">3300 (default)</option></select></div>
-<div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">iSCSI Target IQN Prefix</label><input type="text" id="set-gamedisk-iqn" placeholder="iqn.2024-01.com.tmdebug:gamedisks" required class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div>
-<div class="sm:col-span-2 xl:col-span-3 flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-2 py-1.5"><div class="min-w-0"><div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCacheX Client Cache</div><div class="text-[11px] text-zinc-500 dark:text-zinc-400">Default off. Boot driver CCBootPNPX tetap aktif.</div></div><input type="checkbox" id="global-ccachex-enabled" class="rounded border-zinc-300 dark:border-zinc-700 shrink-0"></div>
-</div></div></div>
-                    <div class="settings-panel flex-col flex-1 min-h-0 gap-2" data-settings-panel="dhcp"><div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 shadow-2xs">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 mb-2">
-<h2 class="text-[12px] font-bold text-zinc-900 dark:text-zinc-50 m-0">DHCP Server Configuration</h2>
-<div class="flex flex-wrap items-center justify-end gap-1.5">
-<button type="button" data-service="dhcp" onclick="restartServiceAction('dhcp')" class="btn-secondary px-2 py-1 text-[11px] font-medium cursor-pointer">Restart DHCP</button>
-<label class="flex items-center gap-1 text-[11px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"><input type="checkbox" id="set-dhcp-auto-add" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"><span>Auto-Add</span></label>
-<label class="flex items-center gap-1 text-[11px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"><input type="checkbox" id="set-dhcp-rename-boot" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"><span>Rename in Booting</span></label>
-<label class="flex items-center gap-1 text-[11px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"><input type="checkbox" id="set-dhcp-enabled" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700"><span>Aktif</span></label>
-</div></div>
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 text-[12px]">
-<div class="sm:col-span-2 xl:col-span-3"><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">IP Server DHCP (Next Server)</label><select id="set-dhcp-next" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></select><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">IP Server perespons DHCP &amp; PXE Boot klien (pilih dari daftar NIC).</p></div>
-<div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Start IP Pool</label><input type="text" id="set-dhcp-start-ip" placeholder="10.10.10.100" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div><div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">End IP Pool</label><input type="text" id="set-dhcp-end-ip" placeholder="10.10.10.250" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div><div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Subnet Mask</label><input type="text" id="set-dhcp-mask" placeholder="255.255.255.0" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div><div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Gateway (Router)</label><input type="text" id="set-dhcp-gateway" placeholder="10.10.10.1" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div><div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">DNS Server</label><input type="text" id="set-dhcp-dns" placeholder="8.8.8.8" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div>
-<div class="sm:col-span-2 xl:col-span-3"><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Load Balancing NIC IPs</label><div class="flex gap-2 mb-1.5"><select id="add-nic-ip-input" class="flex-1 min-w-0 px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></select><button type="button" class="btn-primary px-2.5 py-1 text-[12px] font-medium shadow-2xs shrink-0 cursor-pointer" onclick="addNicIpAction()">Add</button></div><div id="nic-ips-list-container" class="border border-zinc-200 dark:border-zinc-800 rounded-md bg-zinc-50/50 dark:bg-zinc-950/50 p-1.5 flex flex-wrap gap-1.5 text-[12px]"><span class="text-zinc-500 dark:text-zinc-400 text-center text-[12px] py-1 w-full">Belum ada IP ditambahkan.</span></div></div>
-</div></div></div>
-                    <div class="settings-panel flex-col flex-1 min-h-0 gap-2" data-settings-panel="ccboot"><div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 shadow-2xs">
-<div class="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 mb-2"><h2 class="text-[12px] font-bold text-zinc-900 dark:text-zinc-50 m-0">CCBoot Command (Port 1000)</h2><div class="flex items-center gap-2"><span id="ccboot-cmd-status" class="text-[11px] text-zinc-500">Mati</span><button type="button" data-service="ccboot_cmd" onclick="restartServiceAction('ccboot_cmd')" class="btn-secondary px-2 py-1 text-[11px] font-medium cursor-pointer">Restart CCBoot</button></div></div>
-<div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-2 py-1.5"><div class="min-w-0"><div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">Aktifkan CCBoot Command</div><div class="text-[11px] text-zinc-500 dark:text-zinc-400">Layanan CCBootClient TCP port 1000. Default off.</div></div><input type="checkbox" id="global-ccboot-cmd-enabled" class="rounded border-zinc-300 dark:border-zinc-700 shrink-0"></div>
-</div></div>
-                    <div class="settings-panel flex-col flex-1 min-h-0 gap-2" data-settings-panel="tftp"><div class="flex flex-col flex-1 min-h-0 gap-2">
-<div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 shadow-2xs shrink-0">
-<div class="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 mb-2"><h2 class="text-[12px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Service &amp; Bootloader</h2><button type="button" data-service="tftp" onclick="restartServiceAction('tftp')" class="btn-secondary px-2 py-1 text-[11px] font-medium cursor-pointer">Restart TFTP</button></div>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px]"><div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">TFTP Root Directory</label><input type="text" id="set-tftp-dir" placeholder="pxe" readonly title="Ubah lewat config.toml [dhcp] tftp_dir" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/70 text-zinc-500 dark:text-zinc-400 focus:outline-none cursor-not-allowed"></div><div><label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Default PXE Bootloader</label><input type="text" id="set-pxe-default" autocomplete="off" placeholder="sb-custom" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none"></div></div>
-</div>
-<div class="flex flex-col flex-1 min-h-0 bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 shadow-2xs">
-<div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 mb-1.5 shrink-0"><div class="min-w-0"><h2 class="text-[12px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Folders Manager</h2><p id="tftp-folder-hint" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-normal">Folder harus di dalam TFTP root: -</p></div><div class="flex flex-wrap items-center gap-1.5 shrink-0"><button type="button" class="btn-secondary px-2.5 py-1 text-[12px] font-medium cursor-pointer" onclick="openTftpListModal()">Lihat semua</button><button type="button" class="btn-primary px-2.5 py-1 text-[12px] font-medium cursor-pointer" onclick="pickTftpFolderAction()">Pilih Folder</button></div></div>
-<div id="tftp-folders-list" class="fit-list w-full rounded-md border border-zinc-200 dark:border-zinc-800"><table id="tftp-folders-table" class="w-full fit-table fit-card-table text-left text-[12px] border-collapse"><colgroup><col class="w-[78%]"><col class="w-[22%]"></colgroup><thead class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800"><tr><th class="py-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th><th class="py-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th></tr></thead><tbody id="tftp-folders-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"><tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat folder TFTP...</td></tr></tbody></table></div>
-<div id="tftp-folders-pager" class="fit-pager shrink-0"></div>
-</div>
-</div></div>
+
+                <form id="settings-form" onsubmit="saveConfigJson(event)" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2 gap-4 mb-5 sm:mb-6">
+                    <!-- CARD 1: Server & iSCSI Daemon -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+
+                                <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">Server & iSCSI Daemon</h2>
+                            </div>
+                            <div class="space-y-3.5 text-[12px]">
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Listen IP Address</label>
+                                    <select id="set-server-address" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Port Server</label>
+                                    <select id="set-server-port" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"><option value="3260">3260 (standar)</option><option value="3300">3300 (default)</option></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">iSCSI Target IQN Prefix</label>
+                                    <input type="text" id="set-gamedisk-iqn" placeholder="iqn.2024-01.com.tmdebug:gamedisks" required class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                </div>
+                                <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
+                                    <div>
+                                        <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCacheX Client Cache</div>
+                                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Default off. Boot driver CCBootPNPX tetap aktif.</div>
+                                    </div>
+                                    <input type="checkbox" id="global-ccachex-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
+                                </div>
+                                <div class="flex items-center justify-between gap-3 border border-zinc-200 dark:border-zinc-800 rounded-md px-3 py-2">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <div class="text-[12px] font-medium text-zinc-800 dark:text-zinc-200">CCBoot Command (Port 1000)</div>
+                                            <span id="ccboot-cmd-status" class="text-[10px] text-zinc-500">Mati</span>
+                                        </div>
+                                        <div class="text-[10px] text-zinc-500 dark:text-zinc-400">Layanan CCBootClient TCP port 1000. Default off.</div>
+                                    </div>
+                                    <input type="checkbox" id="global-ccboot-cmd-enabled" class="rounded border-zinc-300 dark:border-zinc-700">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: DHCP Server Configuration -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <div class="flex items-center gap-2">
+
+                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">DHCP Server Configuration</h2>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-end gap-2">
+                                    <button type="button" data-service="dhcp" onclick="restartServiceAction('dhcp')" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer">Restart DHCP</button>
+                                    <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Auto-Add: Klien baru yang belum terdaftar otomatis ditambahkan ke clients.toml">
+                                        <input type="checkbox" id="set-dhcp-auto-add" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
+                                        <span>Auto-Add</span>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300" title="Rename in Booting: Klien baru otomatis masuk menu Rename in Booting">
+                                        <input type="checkbox" id="set-dhcp-rename-boot" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
+                                        <span>Rename in Booting</span>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-[12px] font-medium cursor-pointer m-0 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300">
+                                        <input type="checkbox" id="set-dhcp-enabled" class="w-3.5 h-3.5 rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 focus:ring-0">
+                                        <span>Aktif</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="space-y-3.5 text-[12px]">
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">IP Server DHCP (Next Server)</label>
+                                    <select id="set-dhcp-next" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
+                                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 leading-normal">IP Server perespons DHCP & PXE Boot klien (pilih dari daftar NIC).</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Start IP Pool</label>
+                                        <input type="text" id="set-dhcp-start-ip" placeholder="10.10.10.100" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">End IP Pool</label>
+                                        <input type="text" id="set-dhcp-end-ip" placeholder="10.10.10.250" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Subnet Mask</label>
+                                        <input type="text" id="set-dhcp-mask" placeholder="255.255.255.0" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Gateway (Router)</label>
+                                        <input type="text" id="set-dhcp-gateway" placeholder="10.10.10.1" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">DNS Server</label>
+                                    <input type="text" id="set-dhcp-dns" placeholder="8.8.8.8" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                </div>
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Load Balancing NIC IPs</label>
+                                    <div class="flex gap-2 mb-2">
+                                        <select id="add-nic-ip-input" class="flex-1 min-w-0 px-3 py-1.5 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors"></select>
+                                        <button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium shadow-2xs shrink-0 cursor-pointer" onclick="addNicIpAction()"> Add</button>
+                                    </div>
+                                    <div id="nic-ips-list-container" class="border border-zinc-200 dark:border-zinc-800 rounded-md bg-zinc-50/50 dark:bg-zinc-950/50 p-2 flex flex-col gap-1.5 text-[12px]">
+                                        <span class="text-zinc-500 dark:text-zinc-400 text-center text-[12px] py-1">Belum ada IP ditambahkan.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: TFTP Service & Boot Files -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <div class="flex items-center gap-2">
+
+                                    <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Service & Bootloader</h2>
+                                </div>
+                                <button type="button" data-service="tftp" onclick="restartServiceAction('tftp')" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap cursor-pointer">Restart TFTP</button>
+                            </div>
+                            <div class="space-y-3.5 text-[12px]">
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">TFTP Root Directory</label>
+                                    <input type="text" id="set-tftp-dir" placeholder="pxe" readonly title="Ubah lewat config.toml [dhcp] tftp_dir" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/70 text-zinc-500 dark:text-zinc-400 focus:outline-none cursor-not-allowed">
+                                </div>
+                                <div>
+                                    <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Default PXE Bootloader</label>
+                                    <input type="text" id="set-pxe-default" autocomplete="off" placeholder="sb-custom" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: TFTP Bootloader Folders Manager -->
+                    <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between shadow-2xs">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                                <div class="flex items-center gap-2">
+
+                                    <div>
+                                        <h2 class="text-[14px] font-bold text-zinc-900 dark:text-zinc-50 m-0">TFTP Folders Manager</h2>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2"><button type="button" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="openTftpListModal()">Lihat semua</button><button type="button" class="btn-primary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 cursor-pointer" onclick="pickTftpFolderAction()">Pilih Folder</button></div>
+                            </div>
+                            <p id="tftp-folder-hint" class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-3 leading-normal">
+                                Folder harus di dalam TFTP root: -
+                            </p>
+                            <div class="overflow-visible rounded-md border border-zinc-200 dark:border-zinc-800">
+                                <table class="w-full text-left text-[12px] border-collapse">
+                                    <thead>
+                                        <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                            <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama Folder</th>
+                                            <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tftp-folders-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                        <tr>
+                                            <td colspan="2" class="py-6 px-5 text-center text-zinc-500 dark:text-zinc-400">Memuat folder TFTP...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </form>
+
             </section>

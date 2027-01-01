@@ -109,7 +109,7 @@ function renderNicIpsList(nicIps) {
         tag.className = "flex items-center justify-between px-2.5 py-1 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800";
         tag.innerHTML = `
             <span class="font-mono text-[12px] text-zinc-900 dark:text-zinc-100">${ip}</span>
-            <button type="button" class="btn-danger px-2 py-0.5 text-[11px] font-medium cursor-pointer" onclick="removeNicIpAction('${ip}')">Hapus</button>
+            <button type="button" class="btn-danger px-1.5 py-0.5 text-[12px] font-medium cursor-pointer" onclick="removeNicIpAction('${ip}')" title="Hapus IP" aria-label="Hapus IP">✕</button>
         `;
         container.appendChild(tag);
     });

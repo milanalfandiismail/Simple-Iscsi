@@ -7,7 +7,6 @@ function openPartitionModal(letter, currentRole) {
     const physicalDisk = drive.physical_disk || '';
     const modal = document.getElementById('partition-modal');
     modal.style.display = 'flex';
-    if (window.ModalTabs) window.ModalTabs.reset(modal);
     document.getElementById('partition-modal-desc').textContent = `Pilih fungsi atau lepas alokasi untuk Drive ${letter}.`;
     const mountInput = document.getElementById('partition-mount-point');
     mountInput.value = letter;

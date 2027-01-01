@@ -125,10 +125,10 @@ function dashboardClientCells(c, statsInfo) {
     const isSuper = configObj && configObj.windows && configObj.windows.super_client_ip === c.ip;
     const superBadge = isSuper ? ' <span class="inline-flex items-center text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
 
-    return `<td data-label="Status" class="py-1 px-2 whitespace-nowrap">${status}</td>`
-        + `<td data-label="Hostname" class="py-1.5 px-2 min-w-0 font-medium text-zinc-900 dark:text-zinc-100 break-words">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
-        + `<td data-label="IP Address" class="py-1.5 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.ip || '-')}</td>`
-        + `<td data-label="MAC Address" class="py-1.5 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.mac || '-')}</td>`;
+    return `<td class="py-2 px-2 whitespace-nowrap">${status}</td>`
+        + `<td class="py-2 px-2 min-w-0 font-medium text-zinc-900 dark:text-zinc-100 break-words">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
+        + `<td class="py-2 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.ip || '-')}</td>`
+        + `<td class="py-2 px-2 min-w-0 font-mono text-zinc-700 dark:text-zinc-300 break-words">${escapeHtml(c.mac || '-')}</td>`;
 }
 
 function clientManagerCells(c, statsInfo, speedInfo) {
@@ -139,24 +139,24 @@ function clientManagerCells(c, statsInfo, speedInfo) {
     const isSuper = configObj && configObj.windows && configObj.windows.super_client_ip === c.ip;
     const superBadge = isSuper ? ' <span class="inline-flex items-center text-[12px] font-medium px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 ml-1">Super</span>' : '';
     const driver = c.driver === 'ccboot' ? 'CCBoot' : 'Native';
-    const td = (label, cls, content) => `<td data-label="${label}" class="${cls} py-1.5 px-2 min-w-0 break-words">${content}</td>`;
-    return `<td data-label="" data-select-cell class="py-1.5 px-2 text-center"><input type="checkbox" data-client-select="${escapeHtml(c.mac)}" ${selected ? 'checked' : ''} aria-label="Pilih ${escapeHtml(c.hostname || c.ip)}" class="rounded border-zinc-300 dark:border-zinc-700"></td>`
-        + td('Status', 'client-col-status whitespace-nowrap', status)
-        + td('Nama', 'client-col-name font-medium text-zinc-900 dark:text-zinc-100', escapeHtml(c.hostname || c.ip) + superBadge)
-        + td('IP Address', 'client-col-ip font-mono text-zinc-700 dark:text-zinc-300', escapeHtml(c.ip || '-'))
-        + td('Read I/O', 'client-col-read font-mono text-zinc-700 dark:text-zinc-300', '<span class="client-read-total">' + formatBytes(statsInfo.bytes_read) + '</span> - <span class="client-read-speed">' + formatSpeed(speedInfo.readSpeed) + '</span><div class="text-[11px] text-zinc-400">GD <span class="client-read-gd">' + formatBytes(statsInfo.gamedisk_bytes_read || 0) + '</span> - ID <span class="client-read-id">' + formatBytes(statsInfo.imagedisk_bytes_read || 0) + '</span></div>')
-        + td('Write I/O', 'client-col-write font-mono text-zinc-700 dark:text-zinc-300', '<span class="client-write-total">' + formatBytes(statsInfo.bytes_written) + '</span> - <span class="client-write-speed">' + formatSpeed(speedInfo.writeSpeed) + '</span><div class="text-[11px] text-zinc-400">GD <span class="client-write-gd">' + formatBytes(statsInfo.gamedisk_bytes_written || 0) + '</span> - ID <span class="client-write-id">' + formatBytes(statsInfo.imagedisk_bytes_written || 0) + '</span></div>')
-        + td('WB GameDisk', 'client-col-wb_gamedisk font-mono text-zinc-700 dark:text-zinc-300', '<span class="client-wb-gamedisk">' + escapeHtml((statsInfo.gamedisk_writeback_paths || []).join(', ') || '-') + '</span>')
-        + td('WB ImageDisk', 'client-col-wb_imagedisk font-mono text-zinc-700 dark:text-zinc-300', '<span class="client-wb-imagedisk">' + escapeHtml(statsInfo.imagedisk_writeback_path || '-') + '</span>')
-        + td('MAC Address', 'client-col-mac font-mono text-zinc-700 dark:text-zinc-300', escapeHtml(c.mac || '-'))
-        + td('Gateway', 'client-col-gateway font-mono text-zinc-700 dark:text-zinc-300', escapeHtml(c.gateway || '-'))
-        + td('DNS', 'client-col-dns font-mono text-zinc-700 dark:text-zinc-300', escapeHtml(c.dns || '-'))
-        + td('Next Server', 'client-col-next_server font-mono text-zinc-700 dark:text-zinc-300', escapeHtml(c.next_server || '-'))
-        + td('PXE', 'client-col-pxe', escapeHtml(c.pxe || 'Default'))
-        + td('Image', 'client-col-image font-mono', escapeHtml(c.image_manager || 'Gamedisk'))
-        + td('Driver', 'client-col-driver', driver)
-        + td('Cache', 'client-col-cache', renderCacheBadge(c))
-        + td('Uptime', 'client-col-uptime font-mono text-zinc-700 dark:text-zinc-300', '<span class="client-uptime">' + (statsInfo.active ? formatDuration(statsInfo.uptime_secs) : 'Offline') + '</span>');
+
+    return `<td data-select-cell class="py-2 px-3 text-center"><input type="checkbox" data-client-select="${escapeHtml(c.mac)}" ${selected ? 'checked' : ''} aria-label="Pilih ${escapeHtml(c.hostname || c.ip)}" class="rounded border-zinc-300 dark:border-zinc-700"></td>`
+        + `<td class="client-col-status py-2 px-3 whitespace-nowrap">${status}</td>`
+        + `<td class="client-col-name py-2 px-3 whitespace-nowrap font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(c.hostname || c.ip)}${superBadge}</td>`
+        + `<td class="client-col-ip py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.ip || '-')}</td>`
+        + '<td class="client-col-read py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-read-total">' + formatBytes(statsInfo.bytes_read) + '</span> - <span class="client-read-speed">' + formatSpeed(speedInfo.readSpeed) + '</span><div class="text-[10px] text-zinc-400">GD <span class="client-read-gd">' + formatBytes(statsInfo.gamedisk_bytes_read || 0) + '</span> - ID <span class="client-read-id">' + formatBytes(statsInfo.imagedisk_bytes_read || 0) + '</span></div></td>'
+        + '<td class="client-col-write py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-write-total">' + formatBytes(statsInfo.bytes_written) + '</span> - <span class="client-write-speed">' + formatSpeed(speedInfo.writeSpeed) + '</span><div class="text-[10px] text-zinc-400">GD <span class="client-write-gd">' + formatBytes(statsInfo.gamedisk_bytes_written || 0) + '</span> - ID <span class="client-write-id">' + formatBytes(statsInfo.imagedisk_bytes_written || 0) + '</span></div></td>'
+        + '<td class="client-col-wb_gamedisk py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-wb-gamedisk">' + escapeHtml((statsInfo.gamedisk_writeback_paths || []).join(', ') || '-') + '</span></td>'
+        + '<td class="client-col-wb_imagedisk py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-wb-imagedisk">' + escapeHtml(statsInfo.imagedisk_writeback_path || '-') + '</span></td>'
+        + `<td class="client-col-mac py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.mac || '-')}</td>`
+        + `<td class="client-col-gateway py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.gateway || '-')}</td>`
+        + `<td class="client-col-dns py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.dns || '-')}</td>`
+        + `<td class="client-col-next_server py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300">${escapeHtml(c.next_server || '-')}</td>`
+        + `<td class="client-col-pxe py-2 px-3 whitespace-nowrap">${escapeHtml(c.pxe || 'Default')}</td>`
+        + `<td class="client-col-image py-2 px-3 whitespace-nowrap font-mono">${escapeHtml(c.image_manager || 'Gamedisk')}</td>`
+        + `<td class="client-col-driver py-2 px-3 whitespace-nowrap">${driver}</td>`
+        + `<td class="client-col-cache py-2 px-3 whitespace-nowrap">${renderCacheBadge(c)}</td>`
+        + `<td class="client-col-uptime py-2 px-3 whitespace-nowrap font-mono text-zinc-700 dark:text-zinc-300"><span class="client-uptime">${statsInfo.active ? formatDuration(statsInfo.uptime_secs) : 'Offline'}</span></td>`;
 }
 
 function getClientByMac(mac) {

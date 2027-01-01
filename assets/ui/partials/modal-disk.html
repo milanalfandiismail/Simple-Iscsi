@@ -1,77 +1,173 @@
-    <div id="snapshots-modal" class="modal-backdrop p-3 sm:p-4">
-        <div class="fit-modal-panel max-w-2xl w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 sm:p-4 shadow-xl overflow-hidden">
-            <div class="flex items-start justify-between gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800 mb-2 shrink-0">
-                <div class="min-w-0"><h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight" id="snapshots-modal-title">Riwayat Snapshot VHD</h2><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pilih salah satu snapshot untuk me-restore state boot disk VHD.</p></div>
-                <button type="button" class="btn-secondary px-2.5 py-1 text-[11px] font-medium cursor-pointer shrink-0" onclick="closeSnapshotsModal()">Tutup</button>
-            </div>
-            <div class="fit-modal-body flex flex-col gap-1 min-h-0">
-                <div id="snapshots-list" class="fit-list w-full rounded-md border border-zinc-200 dark:border-zinc-800">
-                    <table class="w-full fit-table fit-card-table text-left text-[12px] border-collapse">
-                        <thead class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800"><tr><th class="py-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File Snapshot</th><th class="py-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Ukuran</th><th class="py-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th></tr></thead>
-                        <tbody id="snapshots-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80"><tr><td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat data snapshot...</td></tr></tbody>
-                    </table>
+    <div id="snapshots-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 lg:p-7 max-w-2xl w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto">
+            <div class="flex items-center justify-between pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 sm:mb-5">
+                <div>
+                    <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight" id="snapshots-modal-title">Riwayat Snapshot VHD</h2>
+                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Pilih salah satu snapshot untuk me-restore state boot disk VHD.</p>
                 </div>
-                <div id="snapshots-pager" class="fit-pager shrink-0"></div>
+                <button type="button" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-1 text-[14px] cursor-pointer" onclick="closeSnapshotsModal()">×</button>
             </div>
-            <div class="flex justify-end pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800 shrink-0"><button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="closeSnapshotsModal()">Tutup</button></div>
-        </div>
-    </div>
 
-    <div id="partition-modal" class="modal-backdrop p-3 sm:p-4">
-        <div class="fit-modal-panel max-w-md w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 sm:p-4 shadow-xl overflow-hidden">
-            <div class="flex items-start justify-between gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800 mb-2 shrink-0">
-                <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Alokasikan Partisi Disk</h2>
-                <button type="button" class="btn-secondary px-2.5 py-1 text-[11px] font-medium cursor-pointer" onclick="closePartitionModal()">Tutup</button>
+            <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800 mb-5">
+                <table class="w-full text-left text-[12px] border-collapse">
+                    <thead>
+                        <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                            <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">File Snapshot</th>
+                            <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Ukuran</th>
+                            <th class="py-2.5 px-3.5 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="snapshots-tbody" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                        <tr>
+                            <td colspan="3" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400">Memuat data snapshot...</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <div class="fit-modal-body flex flex-col gap-2 min-h-0">
-                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed shrink-0" id="partition-modal-desc">Pilih fungsi atau lepas alokasi untuk partisi disk.</p>
-                <input type="hidden" id="partition-mount-point">
-                <div class="space-y-1.5">
-                    <label class="flex items-start gap-2 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer"><input type="radio" name="partition-role" value="boot" onchange="updatePartitionDriveField()" class="mt-0.5 accent-zinc-900 dark:accent-zinc-100"><span class="min-w-0"><span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 block">Image Disk (Base OS Image)</span><span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menyimpan direktori master image boot OS diskless</span></span></label>
-                    <label class="flex items-start gap-2 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer"><input type="radio" name="partition-role" value="writeback" onchange="updatePartitionDriveField()" class="mt-0.5 accent-zinc-900 dark:accent-zinc-100"><span class="min-w-0"><span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 block">Writeback Cache</span><span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menampung file write diskless klien</span></span></label>
-                    <label class="flex items-start gap-2 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer"><input type="radio" name="partition-role" value="gamedisk" onchange="updatePartitionDriveField()" class="mt-0.5 accent-zinc-900 dark:accent-zinc-100"><span class="min-w-0"><span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 block">Gamedisk Storage Volume</span><span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Pilih volume game (contoh G:). Writeback VHD disimpan di writeback dirs.</span></span></label>
-                    <label class="flex items-start gap-2 p-2 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer"><input type="radio" name="partition-role" value="none" onchange="updatePartitionDriveField()" class="mt-0.5 accent-zinc-900 dark:accent-zinc-100"><span class="min-w-0"><span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 block">Lepas Alokasi (None / Unassigned)</span><span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Hapus seluruh peran yang melekat pada drive ini</span></span></label>
-                </div>
-                <div id="partition-gamedisk-drive-wrap" class="hidden p-2 rounded-md border border-zinc-200 dark:border-zinc-800">
-                    <label class="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-0.5">Client Drive Letter</label>
-                    <input type="text" id="partition-client-drive" maxlength="1" placeholder="D" class="w-full px-2 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none uppercase">
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Huruf D-Z untuk memetakan GameDisk ini ke drive client saat login.</p>
-                </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800 shrink-0">
-                <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="closePartitionModal()">Batal</button>
-                <button type="button" class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="savePartitionRoleAction()">Simpan Alokasi</button>
+
+            <div class="flex justify-end">
+                <button type="button" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeSnapshotsModal()">Tutup</button>
             </div>
         </div>
     </div>
 
-    <div id="confirm-modal" class="modal-backdrop p-3 sm:p-4">
-        <div class="fit-modal-panel max-w-sm w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 shadow-xl text-center overflow-hidden">
-            <div class="fit-modal-body flex flex-col gap-2 min-h-0">
-                <h3 class="font-semibold text-[14px] text-zinc-900 dark:text-zinc-100 tracking-tight" id="confirm-title">Konfirmasi Aksi</h3>
-                <p class="text-[12px] text-zinc-500 dark:text-zinc-400" id="confirm-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+    <!-- MODAL DISK PARTITION ROLE ALLOCATION -->
+    <div id="partition-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-md w-full shadow-xl max-h-[90vh] overflow-y-auto my-auto transition-colors">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                <div class="flex items-center gap-2.5">
+
+                    <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Alokasikan Partisi Disk</h2>
+                </div>
+                <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[14px] p-1 cursor-pointer" onclick="closePartitionModal()">×</button>
             </div>
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-3 mt-2 border-t border-zinc-100 dark:border-zinc-800 shrink-0">
-                <button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="closeConfirmModal(false)">Batal</button>
-                <button type="button" id="btn-confirm-ok" class="inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium rounded-md bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-2xs" onclick="closeConfirmModal(true)">Lanjutkan</button>
+
+            <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mb-4 leading-relaxed" id="partition-modal-desc">Pilih fungsi atau lepas alokasi untuk partisi disk.</p>
+            <input type="hidden" id="partition-mount-point">
+
+                <div class="space-y-2.5 mb-5">
+                    <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
+                        <input type="radio" name="partition-role" value="boot" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <div class="min-w-0">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+
+                                <span>Image Disk (Base OS Image)</span>
+                            </span>
+                            <span class="text-[10px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menyimpan direktori master image boot OS diskless</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
+                        <input type="radio" name="partition-role" value="writeback" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <div class="min-w-0">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+
+                                <span>Writeback Cache</span>
+                            </span>
+                            <span class="text-[10px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Menampung file write diskless klien</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
+                        <input type="radio" name="partition-role" value="gamedisk" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <div class="min-w-0">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+
+                                <span>Gamedisk Storage Volume</span>
+                            </span>
+                            <span class="text-[10px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Pilih volume game (contoh G:). Writeback VHD disimpan di writeback dirs.</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-3 p-3 rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors">
+                        <input type="radio" name="partition-role" value="none" onchange="updatePartitionDriveField()" class="mt-1 accent-zinc-900 dark:accent-zinc-100">
+                        <div class="min-w-0">
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+
+                                <span>Lepas Alokasi (None / Unassigned)</span>
+                            </span>
+                            <span class="text-[10px] text-zinc-500 dark:text-zinc-400 block mt-0.5">Hapus seluruh peran yang melekat pada drive ini</span>
+                        </div>
+                    </label>
+                </div>
+
+            <div id="partition-gamedisk-drive-wrap" class="hidden mb-4 p-3 rounded-md border border-zinc-200 dark:border-zinc-800">
+                <label class="block text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Client Drive Letter</label>
+                <input type="text" id="partition-client-drive" maxlength="1" placeholder="D" class="w-full px-3 py-2 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/60 text-zinc-900 dark:text-zinc-100 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none transition-colors uppercase">
+                <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1.5">Huruf D-Z untuk memetakan GameDisk ini ke drive client saat login.</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3.5 border-t border-zinc-100 dark:border-zinc-800">
+                <button type="button" class="btn-secondary inline-flex items-center justify-center px-3.5 py-2 text-[12px] font-medium cursor-pointer" onclick="closePartitionModal()">Batal</button>
+                <button type="button" class="btn-primary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium shadow-2xs cursor-pointer" onclick="savePartitionRoleAction()">Simpan Alokasi</button>
             </div>
         </div>
     </div>
 
-    <div id="superclient-disable-modal" class="modal-backdrop p-3 sm:p-4" style="display: none;">
-        <div class="fit-modal-panel max-w-md w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 sm:p-4 shadow-xl overflow-hidden">
-            <div class="flex items-start justify-between gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800 mb-2 shrink-0">
-                <div class="min-w-0"><h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Nonaktifkan Super Client</h2><p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono break-words" id="superclient-modal-target">Klien: -</p></div>
-                <button type="button" class="btn-secondary px-2.5 py-1 text-[11px] font-medium cursor-pointer shrink-0" onclick="closeSuperClientDisableModal()">Tutup</button>
+    <!-- MODAL CONFIRMATION DIALOG -->
+    <div id="confirm-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-sm w-full shadow-xl text-center my-auto">
+
+            <h3 class="font-semibold text-[14px] text-zinc-900 dark:text-zinc-100 tracking-tight mb-1" id="confirm-title">Konfirmasi Aksi</h3>
+            <p class="text-[12px] text-zinc-500 dark:text-zinc-400 mb-5" id="confirm-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="flex items-center justify-center gap-2.5">
+                <button type="button" id="btn-confirm-cancel" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeConfirmModal(false)">Batal</button>
+                <button type="button" id="btn-confirm-ok" class="inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium rounded-md bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer shadow-2xs" onclick="closeConfirmModal(true)">Lanjutkan</button>
             </div>
-            <div class="fit-modal-body flex flex-col gap-2 min-h-0">
-                <p class="text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed shrink-0">Pilih tindakan yang ingin dilakukan terhadap perubahan image OS yang dibuat selama sesi Super Client:</p>
-                <div class="space-y-1.5">
-                    <button type="button" class="w-full text-left p-2 rounded-md border border-zinc-200 dark:border-zinc-800 hover:border-emerald-500 bg-zinc-50/40 dark:bg-zinc-950/40 transition-colors cursor-pointer" onclick="handleSuperClientDisableChoice('commit')"><span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 block">Commit (Simpan ke Master VHD)</span><span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5 leading-normal">Gabungkan semua perubahan secara permanen ke Master VHD di background dan nonaktifkan mode Super Client.</span></button>
-                    <button type="button" class="w-full text-left p-2 rounded-md border border-zinc-200 dark:border-zinc-800 hover:border-rose-500 bg-zinc-50/40 dark:bg-zinc-950/40 transition-colors cursor-pointer" onclick="handleSuperClientDisableChoice('discard')"><span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100 block">Discard (Buang Perubahan &amp; Nonaktifkan)</span><span class="text-[11px] text-zinc-500 dark:text-zinc-400 block mt-0.5 leading-normal">Hapus differencing VHD, batalkan seluruh perubahan sementara, dan kembalikan klien ke mode normal.</span></button>
+        </div>
+    </div>
+
+    <!-- MODAL SUPER CLIENT DISABLE ACTION SELECTION -->
+    <div id="superclient-disable-modal" class="modal-backdrop p-3 sm:p-4 md:p-6 overflow-y-auto" style="display: none;">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5 sm:p-6 max-w-md w-full shadow-xl my-auto transition-colors">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                <div class="flex items-center gap-2.5">
+
+                    <div>
+                        <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">Nonaktifkan Super Client</h2>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono" id="superclient-modal-target">Klien: -</p>
+                    </div>
                 </div>
+                <button type="button" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[14px] p-1 cursor-pointer" onclick="closeSuperClientDisableModal()">×</button>
             </div>
-            <div class="flex items-center justify-end gap-2 pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800 shrink-0"><button type="button" class="btn-secondary inline-flex items-center justify-center px-3 py-1.5 text-[12px] font-medium cursor-pointer" onclick="closeSuperClientDisableModal()">Batal</button></div>
+
+            <p class="text-[10px] text-zinc-600 dark:text-zinc-300 mb-4 leading-relaxed">
+                Pilih tindakan yang ingin dilakukan terhadap perubahan image OS yang dibuat selama sesi Super Client:
+            </p>
+
+            <div class="space-y-2.5 mb-5">
+                <!-- Option 1: Commit -->
+                <button type="button" class="w-full group p-3.5 rounded-md border border-zinc-200 dark:border-zinc-800 hover:border-emerald-500 dark:hover:border-emerald-500 bg-zinc-50/40 dark:bg-zinc-950/40 hover:bg-emerald-50/20 dark:hover:bg-emerald-950/20 text-left transition-colors cursor-pointer" onclick="handleSuperClientDisableChoice('commit')">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2">
+
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100">Commit (Simpan ke Master VHD)</span>
+                        </div>
+                        <span class="text-[12px] text-emerald-600 dark:text-emerald-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                    </div>
+                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 leading-normal pl-6">
+                        Gabungkan semua perubahan secara permanen ke Master VHD di background dan nonaktifkan mode Super Client.
+                    </p>
+                </button>
+
+                <!-- Option 2: Discard -->
+                <button type="button" class="w-full group p-3.5 rounded-md border border-zinc-200 dark:border-zinc-800 hover:border-rose-500 dark:hover:border-rose-500 bg-zinc-50/40 dark:bg-zinc-950/40 hover:bg-rose-50/20 dark:hover:bg-rose-950/20 text-left transition-colors cursor-pointer" onclick="handleSuperClientDisableChoice('discard')">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2">
+
+                            <span class="font-medium text-[12px] text-zinc-900 dark:text-zinc-100">Discard (Buang Perubahan & Nonaktifkan)</span>
+                        </div>
+                        <span class="text-[12px] text-rose-600 dark:text-rose-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                    </div>
+                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400 leading-normal pl-6">
+                        Hapus differencing VHD, batalkan seluruh perubahan sementara, dan kembalikan klien ke mode normal.
+                    </p>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3.5 border-t border-zinc-100 dark:border-zinc-800">
+                <button type="button" class="btn-secondary inline-flex items-center justify-center px-4 py-2 text-[12px] font-medium cursor-pointer" onclick="closeSuperClientDisableModal()">Batal</button>
+            </div>
         </div>
     </div>
 

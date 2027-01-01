@@ -76,7 +76,6 @@ function showConfirmModal(title, msg, callback) {
     document.getElementById('confirm-message').textContent = msg;
     confirmCallback = callback;
     modal.style.display = 'flex';
-    if (window.ModalTabs) window.ModalTabs.reset(modal);
 }
 
 function closeConfirmModal(confirmed = false) {

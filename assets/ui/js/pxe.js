@@ -18,7 +18,7 @@ function renderPxeCombo() {
     if (pxeComboIndex >= pxeComboItems.length) pxeComboIndex = pxeComboItems.length - 1;
     pxeComboPanel.innerHTML = pxeComboItems.length
         ? pxeComboItems.map((f, i) => '<div data-pxe-idx="' + i + '" class="px-3 py-1.5 text-[12px] cursor-pointer ' + (i === pxeComboIndex ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800') + '">' + escapeHtml(f) + '</div>').join('')
-        : '<div class="px-3 py-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">Tidak ada folder cocok. Nilai manual tetap dipakai.</div>';
+        : '<div class="px-3 py-1.5 text-[10px] text-zinc-500 dark:text-zinc-400">Tidak ada folder cocok. Nilai manual tetap dipakai.</div>';
 }
 
 function openPxeCombo(input) {
@@ -27,7 +27,7 @@ function openPxeCombo(input) {
     closePxeCombo();
     pxeComboInput = input;
     pxeComboPanel = document.createElement('div');
-    pxeComboPanel.className = 'fixed z-[100] overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg py-1';
+    pxeComboPanel.className = 'fixed z-[100] max-h-56 overflow-auto rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg py-1';
     pxeComboPanel.style.zIndex = '10000';
     const r = input.getBoundingClientRect();
     pxeComboPanel.style.left = r.left + 'px';
@@ -113,33 +113,21 @@ async function loadTftpFolders() {
     }
 
     if (!tbody) return;
-    const list = document.getElementById('tftp-folders-list');
-    const pager = document.getElementById('tftp-folders-pager');
-    const renderRow = (f) => {
+    const visible = tftpFoldersCache.slice(0, 5);
+    if (visible.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada folder bootloader kustom.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = '';
+    visible.forEach(f => {
         const row = document.createElement('tr');
         row.className = 'hover:bg-zinc-50/80 dark:hover:bg-zinc-900/50 border-b border-zinc-100 dark:border-zinc-800/80';
-        row.innerHTML = '<td class="py-1.5 px-2 font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100 break-all">' + escapeHtml(f) + '</td>'
-            + '<td class="py-1.5 px-2 text-right"><button type="button" data-tftp-delete class="btn-danger px-2 py-1 text-[12px] font-medium cursor-pointer">Hapus</button></td>';
+        row.innerHTML = '<td class="py-2 px-4 font-mono text-[12px] font-medium text-zinc-900 dark:text-zinc-100">' + escapeHtml(f) + '</td>'
+            + '<td class="py-2 px-4 text-right"><button type="button" data-tftp-delete class="btn-danger px-2 py-1 text-[12px] font-medium cursor-pointer">Hapus</button></td>';
         row.querySelector('[data-tftp-delete]').addEventListener('click', () => deleteTftpFolderAction(f));
-        return row;
-    };
-    const empty = () => {
-        tbody.innerHTML = '<tr><td colspan="2" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Belum ada folder bootloader kustom.</td></tr>';
-    };
-    if (window.UIFit && list) {
-        window.UIFit.renderPaged({
-            key: 'tftp-folders', items: tftpFoldersCache, container: list, pager, rowMinHeight: 34, max: 30, empty,
-            render: ({ items }) => {
-                tbody.innerHTML = '';
-                items.forEach(f => tbody.appendChild(renderRow(f)));
-                window.UIFit.watchTables(list);
-            }
-        });
-    } else {
-        tbody.innerHTML = '';
-        if (tftpFoldersCache.length) tftpFoldersCache.forEach(f => tbody.appendChild(renderRow(f)));
-        else empty();
-    }
+        tbody.appendChild(row);
+    });
 }
 
 async function pickTftpFolderAction() {

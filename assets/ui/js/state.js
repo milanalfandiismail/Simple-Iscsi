@@ -10,7 +10,6 @@ let activeSessionsMap = new Map();
 let clientSpeedHistory = new Map();
 let availableNetworkIps = [];
 let renderedDashboardIps = [];
-let renderedClientMacs = [];
 let selectedContextClient = null;
 let confirmCallback = null;
 let selectedClientMacs = new Set();

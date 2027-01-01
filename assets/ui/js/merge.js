@@ -47,7 +47,6 @@ function showMergeModal(targetInfo = 'Base OS Image') {
     if (btnText) btnText.textContent = 'Sedang Menggabungkan VHD...';
 
     modal.style.display = 'flex';
-    if (window.ModalTabs) window.ModalTabs.reset(modal);
 }
 
 function updateMergeModal(pct, currentBlock, totalBlocks, msg) {

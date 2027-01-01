@@ -48,6 +48,23 @@ function onClientCacheToggle() {
     if (!enabled) size.value = '0';
 }
 
+async function loadWritebackFiles() {
+    const data = await apiGet('/api/writeback/files');
+    const tbody = document.getElementById('writeback-files-tbody');
+    if (!tbody || !Array.isArray(data)) return;
+    let totalPhysical = 0;
+    const rows = data.map(file => {
+        const physical = Number(file.size || 0);
+        totalPhysical += physical;
+        return '<tr>'
+            + '<td class="py-2 px-3 font-mono text-zinc-800 dark:text-zinc-200 break-all">' + escapeHtml(file.name || '-') + '</td>'
+            + '<td class="py-2 px-3 font-mono text-zinc-700 dark:text-zinc-300 whitespace-nowrap">' + formatBytes(physical) + '</td>'
+            + '</tr>';
+    });
+    tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="2" class="py-6 px-3 text-center text-zinc-500 dark:text-zinc-400">Tidak ada file writeback</td></tr>';
+    const physEl = document.getElementById('wb-files-physical');
+    if (physEl) physEl.textContent = formatBytes(totalPhysical);
+}
 
 function formatBytes(bytes) {
     if (!bytes || bytes === 0) return '0 B';
@@ -102,8 +119,8 @@ function showToast(message, type = 'info', title = null) {
     toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     toast.innerHTML = '<span class="mt-1 h-2 w-2 shrink-0 rounded-full ' + (dots[type] || dots.info) + '"></span>'
         + '<div class="min-w-0 flex-1"><div class="font-medium leading-4">' + escapeHtml(title || titles[type] || titles.info) + '</div>'
-        + '<div class="mt-0.5 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400 break-words">' + escapeHtml(message == null ? '' : String(message)) + '</div></div>'
-        + '<button type="button" class="shrink-0 text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100 text-[11px] leading-none cursor-pointer" data-toast-close>Tutup</button>';
+        + '<div class="mt-0.5 text-[10px] leading-4 text-zinc-500 dark:text-zinc-400 break-words">' + escapeHtml(message == null ? '' : String(message)) + '</div></div>'
+        + '<button type="button" class="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-[12px] leading-none cursor-pointer" data-toast-close aria-label="Tutup">×</button>';
 
     const remove = () => {
         toast.classList.remove('show');
