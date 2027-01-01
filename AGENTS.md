@@ -121,7 +121,8 @@ Arsitektur: server iSCSI (RFC 7143) multi-LUN GameDisk + ImageDisk VHD, dual-lay
 - `src/stats.rs`: `ServerStats` (counter byte `gamedisk_*` & `imagedisk_*`, path writeback aktual).
 
 ### 3. Frontend Dashboard (`assets/ui/`)
-- **Canonical visual reference: `assets/ui/partials/dashboard.html`.** Sebelum membuat tab/komponen UI baru, ikuti struktur header, card, grid, tabel, tipografi, dan warna di file ini.
+- **Canonical visual reference: `assets/ui/partials/dashboard.html`.** Sebelum membuat tab/komponen UI baru, ikuti struktur header, card, grid, tabel, tipografi, dan warna di file ini. Sub-tab memakai tombol `btn-secondary` pil dengan active hitam/putih (class `disk-tab`/`settings-tab`/`pd-tab`), bukan underline; panel non-aktif `display:none`.
+- Personal Disk sync: hanya client `personal_disk_enabled = true` yang diproses; status API/UI `nonaktif`, `not_synced`, `active`, `synced`, `skipped_online`, `error`; `SyncFinishGuard` menjamin state sync berhenti walau panic.
 - Sumber HTML: `assets/ui/partials/*.html` (13 partial) → `npm run build:html` → `assets/ui/index.html` (generated; jangan edit langsung).
 - Logika: `assets/ui/js/*.js` (30 classic script, urutan di `partials/scripts.html`); semua file ≤200 baris, tanpa komentar kode.
 - CSS: `assets/ui/input.css` + `assets/ui/css/{utilities,theme,dark,responsive}.css` → `npm run build:css` → `assets/ui/tailwind.css` (generated).

@@ -7,11 +7,13 @@
 }
 
 .pd-tab.active {
+  background: #18181b;
   border-color: #18181b;
-  color: #18181b;
+  color: #ffffff;
 }
 
 .dark .pd-tab.active {
+  background: #fafafa;
   border-color: #fafafa;
-  color: #fafafa;
+  color: #18181b;
 }

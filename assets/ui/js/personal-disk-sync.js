@@ -1,10 +1,33 @@
 // Personal Disk sync status and client list
+let personalDiskSyncPending = false;
+
 function personalDiskStatusLabel(status) {
     if (status === 'synced') return { text: 'Tersinkron', cls: 'text-emerald-600 dark:text-emerald-400', dot: 'bg-emerald-500' };
     if (status === 'skipped_online') return { text: 'Online (lewati)', cls: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-500' };
     if (status === 'error') return { text: 'Error', cls: 'text-rose-600 dark:text-rose-400', dot: 'bg-rose-500' };
     if (status === 'active') return { text: 'Online', cls: 'text-sky-600 dark:text-sky-400', dot: 'bg-sky-500' };
-    return { text: '-', cls: 'text-zinc-500 dark:text-zinc-400', dot: 'bg-zinc-400' };
+    if (status === 'nonaktif') return { text: 'Nonaktif', cls: 'text-zinc-500 dark:text-zinc-400', dot: 'bg-zinc-400' };
+    return { text: 'Belum disinkronkan', cls: 'text-zinc-500 dark:text-zinc-400', dot: 'bg-zinc-400' };
+}
+
+function personalDiskSyncCounts(results) {
+    const list = Array.isArray(results) ? results : [];
+    return {
+        total: list.length,
+        synced: list.filter(r => r.status === 'synced').length,
+        skipped: list.filter(r => r.status === 'skipped_online').length,
+        errors: list.filter(r => r.status === 'error').length,
+    };
+}
+
+function personalDiskSyncStatusText(sync, template) {
+    if (sync.running) return 'Sedang berjalan...';
+    if (template.running) return 'Menunggu template...';
+    if (template.error) return 'Error: ' + template.error;
+    const counts = personalDiskSyncCounts(sync.results);
+    if (!counts.total) return 'Belum disinkronkan';
+    if (counts.errors > 0) return `Selesai (${counts.total} client, ${counts.errors} error)`;
+    return `Selesai (${counts.total} client)`;
 }
 
 async function loadPersonalDiskStatus() {
@@ -27,7 +50,20 @@ function renderPersonalDiskStatus(data) {
     const sync = data.sync || { running: false, results: [] };
     const busy = !!sync.running || !!template.running;
     const syncEl = document.getElementById('personal-disk-sync-status');
-    if (syncEl) syncEl.textContent = sync.running ? 'Sedang berjalan...' : (template.running ? 'Menunggu template...' : 'Siap');
+    if (syncEl) syncEl.textContent = personalDiskSyncStatusText(sync, template);
+    const syncNote = document.getElementById('personal-disk-sync-note');
+    if (syncNote) {
+        const counts = personalDiskSyncCounts(sync.results);
+        syncNote.textContent = counts.total
+            ? `${counts.synced} tersinkron, ${counts.skipped} dilewati, ${counts.errors} error`
+            : (template.error ? 'Template error: ' + template.error : '');
+    }
+    if (personalDiskSyncPending && !busy) {
+        personalDiskSyncPending = false;
+        const counts = personalDiskSyncCounts(sync.results);
+        if (counts.errors > 0) showToast(`Sync selesai: ${counts.synced} tersinkron, ${counts.skipped} dilewati, ${counts.errors} error`, 'error');
+        else showToast(`Sync selesai: ${counts.total} client diproses`, 'success');
+    }
     const syncBtn = document.getElementById('personal-disk-sync-btn');
     if (syncBtn) syncBtn.disabled = !data.enabled || busy;
     const tplBtn = document.getElementById('personal-disk-template-btn');
@@ -39,7 +75,7 @@ function renderPersonalDiskStatus(data) {
         const rows = Array.isArray(data.clients) ? data.clients : [];
         body.innerHTML = rows.length ? rows.map(c => {
             const res = resultMap[c.client_id];
-            const status = c.last_status || (res && res.status) || '';
+            const status = c.personal_disk_enabled ? (c.last_status || (res && res.status) || 'not_synced') : 'nonaktif';
             const label = personalDiskStatusLabel(status);
             const ip = escapeHtml(c.ip || '');
             const host = escapeHtml(c.hostname || '-');
@@ -84,11 +120,15 @@ function startPersonalDiskPolling() {
 }
 
 async function startPersonalDiskSync() {
+    const btn = document.getElementById('personal-disk-sync-btn');
+    if (btn) btn.disabled = true;
     const res = await apiPost('/api/personal-disks/sync', {});
     if (res && res.status === 'ok') {
+        personalDiskSyncPending = true;
         showToast('Sync Personal Disk dimulai', 'success');
         await loadPersonalDiskStatus();
     } else {
+        if (btn) btn.disabled = false;
         showToast((res && res.message) || 'Gagal memulai sync', 'error');
     }
 }

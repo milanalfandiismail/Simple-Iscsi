@@ -29,18 +29,66 @@ pub struct SyncSnapshot {
     pub results: Vec<SyncResult>,
 }
 
+struct SyncFinishGuard {
+    manager: Arc<PersonalDiskManager>,
+    finished: bool,
+}
+
+impl Drop for SyncFinishGuard {
+    fn drop(&mut self) {
+        if !self.finished {
+            self.manager.finish_sync(vec![SyncResult {
+                client_id: "sync".into(),
+                status: SyncClientStatus::Error,
+                message: Some("Sync terhenti tidak terduga".into()),
+            }]);
+        }
+    }
+}
+
 pub fn spawn_sync(
     cfg: PersonalDiskConfig,
     clients: HashMap<String, ClientConfig>,
     manager: Arc<PersonalDiskManager>,
 ) -> Result<(), String> {
     manager.begin_sync()?;
+    let mgr = Arc::clone(&manager);
     tokio::task::spawn_blocking(move || {
-        super::refresh::refresh_template(&cfg, manager.mounter().as_ref());
-        let results = sync_all(&cfg, &clients, &manager);
-        manager.finish_sync(results);
+        let mut guard = SyncFinishGuard { manager: Arc::clone(&mgr), finished: false };
+        let results = match super::refresh::refresh_template(&cfg, mgr.mounter().as_ref()) {
+            Ok(()) => sync_all(&cfg, &clients, &mgr),
+            Err(e) => error_results(&cfg, &clients, &e),
+        };
+        mgr.finish_sync(results);
+        guard.finished = true;
     });
     Ok(())
+}
+
+fn enabled_items(
+    cfg: &PersonalDiskConfig,
+    clients: &HashMap<String, ClientConfig>,
+) -> Vec<(String, ClientConfig)> {
+    if !cfg.enabled {
+        return Vec::new();
+    }
+    let mut items: Vec<(String, ClientConfig)> = clients.values()
+        .filter(|c| c.personal_disk_enabled)
+        .map(|c| (client_config_id(c), c.clone())).collect();
+    items.sort_by(|a, b| a.0.cmp(&b.0));
+    items
+}
+
+fn error_results(
+    cfg: &PersonalDiskConfig,
+    clients: &HashMap<String, ClientConfig>,
+    message: &str,
+) -> Vec<SyncResult> {
+    enabled_items(cfg, clients).into_iter().map(|(client_id, _)| SyncResult {
+        client_id,
+        status: SyncClientStatus::Error,
+        message: Some(message.to_string()),
+    }).collect()
 }
 
 pub fn sync_all(
@@ -54,21 +102,11 @@ pub fn sync_all(
     let mounter = manager.mounter();
     if !super::template_vhd_path(cfg).exists() {
         if let Err(e) = ensure_template(cfg, mounter.as_ref()) {
-            let mut items: Vec<(String, ClientConfig)> = clients.values()
-                .map(|c| (client_config_id(c), c.clone())).collect();
-            items.sort_by(|a, b| a.0.cmp(&b.0));
-            return items.into_iter().map(|(id, _)| SyncResult {
-                client_id: id,
-                status: SyncClientStatus::Error,
-                message: Some(e.clone()),
-            }).collect();
+            return error_results(cfg, clients, &e);
         }
     }
-    let mut items: Vec<(String, ClientConfig)> = clients.values()
-        .map(|c| (client_config_id(c), c.clone())).collect();
-    items.sort_by(|a, b| a.0.cmp(&b.0));
     let mut results = Vec::new();
-    for (client_id, _) in items {
+    for (client_id, _) in enabled_items(cfg, clients) {
         if manager.is_active(&client_id) {
             results.push(SyncResult {
                 client_id,
@@ -110,75 +148,5 @@ fn sync_one(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::ShaderCacheRule;
-    use std::path::Path;
-    use std::sync::Mutex;
-
-    #[derive(Default)]
-    struct RecordingMounter {
-        attached: Mutex<Vec<PathBuf>>,
-        detached: Mutex<Vec<PathBuf>>,
-    }
-
-    impl VhdMounter for RecordingMounter {
-        fn attach(&self, vhd: &Path, mount: &Path) -> Result<(), String> {
-            std::fs::create_dir_all(mount).map_err(|e| e.to_string())?;
-            self.attached.lock().unwrap().push(vhd.to_path_buf());
-            Ok(())
-        }
-        fn detach(&self, vhd: &Path) -> Result<(), String> {
-            self.detached.lock().unwrap().push(vhd.to_path_buf());
-            Ok(())
-        }
-        fn create_and_format(&self, vhd: &Path, _size: u64, mount: &Path) -> Result<(), String> {
-            std::fs::write(vhd, b"tpl").map_err(|e| e.to_string())?;
-            self.attach(vhd, mount)
-        }
-    }
-
-    fn client(ip: &str, hostname: Option<&str>) -> ClientConfig {
-        ClientConfig {
-            mac: "AA".into(), ip: ip.into(), hostname: hostname.map(|s| s.to_string()),
-            gateway: None, dns: None, pxe: None, bootfile_uefi: None, bootfile_legacy: None,
-            bootfile_ipxe: None, next_server: None, image_manager: None, driver: Default::default(),
-            cache_enabled: false, cache_size_mb: 0, rename_boot: false,
-            personal_disk_enabled: false,
-        }
-    }
-
-    #[test]
-    fn sync_membuat_folder_rule_dan_skip_client_online() {
-        let dir = std::env::temp_dir().join(format!("pd_sync_{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("_template.vhd"), b"tpl").unwrap();
-        let mut cfg = PersonalDiskConfig::default();
-        cfg.enabled = true;
-        cfg.dir = dir.to_string_lossy().to_string();
-        cfg.rules = vec![ShaderCacheRule {
-            name: "DX".into(),
-            source_path: "%LOCALAPPDATA%\\AMD\\DxCache".into(),
-            destination: "ShaderCache\\AMD\\DxCache".into(),
-        }];
-        let mut clients = HashMap::new();
-        let mut c1 = client("10.10.10.24", Some("PC1"));
-        c1.mac = "A".into();
-        clients.insert("A".into(), c1);
-        let mut c2 = client("10.10.10.25", Some("PC2"));
-        c2.mac = "B".into();
-        clients.insert("B".into(), c2);
-        let fake = Arc::new(RecordingMounter::default());
-        let manager = PersonalDiskManager::with_mounter(fake.clone());
-        let _active = manager.begin_session("PC1").unwrap();
-        let results = sync_all(&cfg, &clients, &manager);
-        assert_eq!(results.len(), 2);
-        assert!(results.iter().any(|r| r.client_id == "PC1" && r.status == SyncClientStatus::SkippedOnline));
-        let synced = results.iter().find(|r| r.client_id == "PC2").unwrap();
-        assert_eq!(synced.status, SyncClientStatus::Synced);
-        assert_eq!(fake.attached.lock().unwrap().len(), 1);
-        assert_eq!(fake.detached.lock().unwrap().len(), 1);
-        assert!(dir.join("PC2.vhd").exists());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+#[path = "sync_tests.rs"]
+mod tests;

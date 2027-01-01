@@ -33,7 +33,15 @@ pub fn build_list_json(
         let vhd_size = if vhd_exists { std::fs::metadata(&vhd).ok().map(|m| m.len()) } else { None };
         let active = snapshot.active.get(&client_id).copied().unwrap_or(0) > 0;
         let last = sync.results.iter().rev().find(|r| r.client_id == client_id).map(|r| r.status);
-        let last_status = if active { Some("active".to_string()) } else { last.map(|s| serde_json::to_value(s).ok()).flatten().and_then(|v| v.as_str().map(|x| x.to_string())) };
+        let last_status = if !c.personal_disk_enabled {
+            Some("nonaktif".to_string())
+        } else if active {
+            Some("active".to_string())
+        } else {
+            last.and_then(|s| serde_json::to_value(s).ok())
+                .and_then(|v| v.as_str().map(|x| x.to_string()))
+                .or_else(|| Some("not_synced".to_string()))
+        };
         json!({
             "client_id": client_id,
             "hostname": c.hostname,
@@ -134,6 +142,13 @@ mod tests {
         assert_eq!(v["rules"][0]["destination"], "ShaderCache\\AMD\\DxCache");
         assert_eq!(v["clients"][0]["client_id"], "PC1");
         assert_eq!(v["clients"][0]["personal_disk_enabled"], false);
+        assert_eq!(v["clients"][0]["last_status"], "nonaktif");
+        let mut enabled = client("10.10.10.25", Some("PC2"));
+        enabled.personal_disk_enabled = true;
+        clients.insert("B".into(), enabled);
+        let v: serde_json::Value = serde_json::from_str(&build_list_json(&cfg, &clients, &snapshot, &sync)).unwrap();
+        let pc2 = v["clients"].as_array().unwrap().iter().find(|c| c["client_id"] == "PC2").unwrap();
+        assert_eq!(pc2["last_status"], "not_synced");
         assert_eq!(v["template_exists"], false);
         assert_eq!(v["template"]["running"], false);
         let _ = std::fs::remove_dir_all(&cfg.personal_disk.dir);

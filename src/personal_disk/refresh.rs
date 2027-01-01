@@ -21,13 +21,12 @@ pub fn refresh_vhd(cfg: &PersonalDiskConfig, vhd: &Path, mounter: &dyn VhdMounte
     result.and(detach)
 }
 
-pub fn refresh_template(cfg: &PersonalDiskConfig, mounter: &dyn VhdMounter) {
+pub fn refresh_template(cfg: &PersonalDiskConfig, mounter: &dyn VhdMounter) -> Result<(), String> {
     let template = template_vhd_path(cfg);
     if template.exists() {
-        if let Err(e) = refresh_vhd(cfg, &template, mounter) {
-            tracing::warn!("Gagal refresh rule template Personal Disk: {}", e);
-        }
+        refresh_vhd(cfg, &template, mounter)?;
     }
+    Ok(())
 }
 
 #[cfg(test)]
