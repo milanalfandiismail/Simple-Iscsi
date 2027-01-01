@@ -1,0 +1,19 @@
+.settings-panel {
+  display: none;
+}
+
+.settings-panel.active {
+  display: block;
+}
+
+.settings-tab.active {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.dark .settings-tab.active {
+  background: #fafafa;
+  border-color: #fafafa;
+  color: #18181b;
+}

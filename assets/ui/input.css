@@ -10,6 +10,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @import "./css/utilities.css";
+@import "./css/settings.css";
 @import "./css/theme.css";
 @import "./css/dark.css";
 @import "./css/responsive.css";
