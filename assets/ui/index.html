@@ -299,69 +299,97 @@
                 </div>
             </section>
 
-        <!-- PERSONAL DISK & SHADER CACHE -->
-        <section id="tab-personal-disk" class="tab-panel space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                    <h1 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Personal Disk</h1>
-                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" id="personal-disk-template-btn" class="btn btn-secondary" onclick="createPersonalDiskTemplate()">Buat Template</button>
-                    <button type="button" id="personal-disk-sync-btn" class="btn btn-secondary" onclick="startPersonalDiskSync()">Selaraskan</button>
-                    <button type="button" id="personal-disk-save-rules-btn" class="btn btn-primary" onclick="savePersonalDiskRules()">Simpan Rule</button>
-                </div>
-            </div>
+            <!-- PERSONAL DISK & SHADER CACHE -->
+            <section id="tab-personal-disk" class="tab-panel w-full">
+                <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 sm:pb-5 border-b border-zinc-200 dark:border-zinc-800 mb-5 sm:mb-6">
+                    <div>
+                        <h1 class="text-[14px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Personal Disk</h1>
+                        <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Disk persisten per client untuk Shader Cache dan data pribadi.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" id="personal-disk-template-btn" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="createPersonalDiskTemplate()">Buat Template</button>
+                        <button type="button" id="personal-disk-sync-btn" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" onclick="startPersonalDiskSync()">Selaraskan</button>
+                        <button type="button" id="personal-disk-save-rules-btn" class="btn-primary inline-flex items-center justify-center px-3.5 py-1.5 text-[12px] font-medium shrink-0 whitespace-nowrap cursor-pointer" onclick="savePersonalDiskRules()">Simpan Rule</button>
+                    </div>
+                </header>
 
-            <div class="card p-4 space-y-2">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-                    <div><span class="text-zinc-500">Status:</span> <span id="personal-disk-enabled-status" class="font-medium">-</span></div>
-                    <div><span class="text-zinc-500">Folder:</span> <span id="personal-disk-dir" class="font-mono break-all">-</span></div>
-                    <div><span class="text-zinc-500">Drive Client:</span> <span id="personal-disk-drive" class="font-mono">-</span></div>
+                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
+                    <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-4">
+                        <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Status Personal Disk</h2>
+                        <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono">Persistent Disk</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                        <div class="bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-md p-3">
+                            <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Status</div>
+                            <div id="personal-disk-enabled-status" class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">-</div>
+                        </div>
+                        <div class="bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-md p-3">
+                            <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Drive Client</div>
+                            <div id="personal-disk-drive" class="text-[12px] font-semibold font-mono text-zinc-900 dark:text-zinc-100">-</div>
+                        </div>
+                        <div class="bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-md p-3">
+                            <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Template</div>
+                            <div id="personal-disk-template-status" class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">-</div>
+                        </div>
+                        <div class="bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-md p-3">
+                            <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Sync</div>
+                            <div id="personal-disk-sync-status" class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">-</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-[11px]">
+                        <span class="text-zinc-500 dark:text-zinc-400 shrink-0">Folder:</span>
+                        <span id="personal-disk-dir" class="font-mono break-all text-zinc-700 dark:text-zinc-300">-</span>
+                    </div>
                 </div>
-                <div class="text-[11px] text-zinc-500">Template: <span id="personal-disk-template-status" class="font-medium">-</span></div>
-                <div class="text-[11px] text-zinc-500">Sync: <span id="personal-disk-sync-status" class="font-medium">-</span></div>
-            </div>
 
-            <div class="card p-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
-                    <button type="button" id="personal-disk-add-rule-btn" class="btn btn-secondary" onclick="addPersonalDiskRule()">Tambah Rule</button>
+                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 mb-5 sm:mb-6 shadow-2xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Rule Shader Cache</h2>
+                            <p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">Folder rule bersifat additive: menambah rule tidak menghapus folder atau cache lama.</p>
+                        </div>
+                        <button type="button" id="personal-disk-add-rule-btn" class="btn-secondary px-2.5 py-1.5 text-[12px] font-medium cursor-pointer" onclick="addPersonalDiskRule()">Tambah Rule</button>
+                    </div>
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
+                            <thead>
+                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Nama</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Source Path</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Folder di Personal Disk</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="personal-disk-rules-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                <tr><td colspan="4" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Memuat rule...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="data-table w-full text-[11px]">
-                        <thead>
-                            <tr>
-                                <th class="text-left">Nama</th>
-                                <th class="text-left">Source Path</th>
-                                <th class="text-left">Folder di Personal Disk</th>
-                                <th class="text-left">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="personal-disk-rules-body"></tbody>
-                    </table>
-                </div>
-                <p class="text-[10px] text-zinc-500">Folder rule bersifat additive: menambah rule tidak menghapus folder atau cache lama.</p>
-            </div>
 
-            <div class="card p-4 space-y-3">
-                <h2 class="text-[12px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
-                <div class="overflow-x-auto">
-                    <table class="data-table w-full text-[11px]">
-                        <thead>
-                            <tr>
-                                <th class="text-left">Client</th>
-                                <th class="text-left">Hostname / IP</th>
-                                <th class="text-left">VHD</th>
-                                <th class="text-left">Online</th>
-                                <th class="text-left">Status Sync</th>
-                            </tr>
-                        </thead>
-                        <tbody id="personal-disk-clients-body"></tbody>
-                    </table>
+                <div class="bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 sm:p-5 shadow-2xs">
+                    <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800 mb-3">
+                        <h2 class="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">Client Personal Disk</h2>
+                        <span class="text-[10px] text-zinc-400 dark:text-zinc-500 font-mono">Per Client</span>
+                    </div>
+                    <div class="w-full overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-800">
+                        <table class="w-full text-left text-[12px] border-collapse">
+                            <thead>
+                                <tr class="bg-zinc-50 dark:bg-zinc-900/90 border-b border-zinc-200 dark:border-zinc-800">
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Client</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Hostname / IP</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">VHD</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Online</th>
+                                    <th class="py-2.5 px-3 text-[12px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status Sync</th>
+                                </tr>
+                            </thead>
+                            <tbody id="personal-disk-clients-body" class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                <tr><td colspan="5" class="py-6 px-4 text-center text-zinc-500 dark:text-zinc-400 text-[12px]">Memuat client...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
             <!-- TAB 4: DISK MANAGEMENT -->
             <section id="tab-disk-mgmt" class="tab-panel w-full">
