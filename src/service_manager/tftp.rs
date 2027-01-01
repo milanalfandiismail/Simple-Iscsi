@@ -28,6 +28,7 @@ impl ServiceManager {
         };
         match tftp_result {
             Ok(tftp_server) => {
+                let bound = tftp_server.bound_ips();
                 let handle = tokio::spawn(async move {
                     tftp_server.run(shutdown_rx).await;
                 });
@@ -37,7 +38,7 @@ impl ServiceManager {
                 *task_guard = Some(handle);
                 *tx_guard = Some(shutdown_tx);
                 self.set_tftp_status(ServiceState::Running);
-                info!("✅ TFTP Server berhasil dijalankan di 0.0.0.0:69.");
+                info!("✅ TFTP siap: udp://{}:69", bound.join(", "));
             }
             Err(e) => {
                 error!("❌ Gagal memulai TFTP Server: {}", e);

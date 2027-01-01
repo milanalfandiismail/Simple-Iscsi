@@ -29,29 +29,7 @@ pub(super) fn match_ack(wire: u16, last_acked: u64, last_sent: u64) -> Option<u6
 }
 
 pub(super) fn tftp_listen_ips(config: &SharedConfig) -> Vec<String> {
-    let snapshot = config.read();
-    let mut ips = Vec::new();
-    if let Some(dhcp) = &snapshot.dhcp {
-        if let Some(nics) = &dhcp.nic_ips {
-            for ip in nics {
-                if !ip.is_empty() && ip != "0.0.0.0" && !ips.contains(ip) {
-                    ips.push(ip.clone());
-                }
-            }
-        }
-        if !dhcp.next_server.is_empty() && dhcp.next_server != "0.0.0.0" && !ips.contains(&dhcp.next_server) {
-            ips.push(dhcp.next_server.clone());
-        }
-    }
-    for ip in snapshot.server.address.as_vec() {
-        if !ip.is_empty() && ip != "0.0.0.0" && !ips.contains(&ip) {
-            ips.push(ip);
-        }
-    }
-    if ips.is_empty() {
-        ips.push("0.0.0.0".to_string());
-    }
-    ips
+    crate::netboot::bind_plan::plan_tftp_bind(&config.read()).ips
 }
 
 

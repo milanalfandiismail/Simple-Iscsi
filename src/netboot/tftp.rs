@@ -31,9 +31,12 @@ pub struct TftpServer {
 
 impl TftpServer {
     pub async fn new(config: SharedConfig, lifecycle: Arc<WritebackLifecycle>) -> std::io::Result<Arc<Self>> {
-        let ips = tftp_listen_ips(&config);
+        let plan = crate::netboot::bind_plan::plan_tftp_bind(&config.read());
+        if plan.wildcard {
+            warn!("TFTP: tidak ada IP interface eksplisit; menggunakan fallback 0.0.0.0:69.");
+        }
         let mut sockets = Vec::new();
-        for ip in ips {
+        for ip in plan.ips {
             let addr: SocketAddr = format!("{}:{}", ip, TFTP_PORT).parse().map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
             let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
             sock.set_reuse_address(true)?;
@@ -50,6 +53,7 @@ impl TftpServer {
             sockets.push((ip, Arc::new(socket)));
         }
         if sockets.is_empty() {
+            warn!("TFTP: semua bind IP eksplisit gagal; fallback ke 0.0.0.0:69.");
             let addr: SocketAddr = format!("0.0.0.0:{}", TFTP_PORT).parse().unwrap();
             let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
             sock.set_reuse_address(true)?;
@@ -65,12 +69,16 @@ impl TftpServer {
         }))
     }
 
+    pub fn bound_ips(&self) -> Vec<String> {
+        self.sockets.iter().map(|(ip, _)| ip.clone()).collect()
+    }
+
     pub async fn run(self: Arc<Self>, shutdown_rx: tokio::sync::broadcast::Receiver<()>) {
         let tftp_dir = self.config.read().dhcp.as_ref()
             .map(|d| d.tftp_dir.clone())
             .unwrap_or_else(|| "pxe".to_string());
-        let bind_ips: Vec<String> = self.sockets.iter().map(|(ip, _)| ip.clone()).collect();
-        info!("Memulai TFTP Server listener di {}:69 (dir: {})...", bind_ips.join(", "), tftp_dir);
+        let bind_ips = self.bound_ips();
+        info!("TFTP listener: udp://{}:69 (dir: {})", bind_ips.join(", "), tftp_dir);
         let mut tasks = Vec::new();
         for (local_ip, socket) in &self.sockets {
             let local_ip = local_ip.clone();
