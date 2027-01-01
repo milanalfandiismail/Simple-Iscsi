@@ -1,7 +1,9 @@
 pub mod manager;
 pub mod mount;
 pub mod rules;
+pub mod sync;
 pub mod template;
 pub use mount::*;
 pub use rules::*;
+pub use sync::*;
 pub use template::*;

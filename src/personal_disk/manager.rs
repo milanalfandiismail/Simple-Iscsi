@@ -1,4 +1,5 @@
 use super::mount::{DiskpartMounter, VhdMounter};
+use super::sync::{SyncResult, SyncSnapshot};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 use parking_lot::Mutex;
@@ -13,6 +14,7 @@ struct State {
     active: HashMap<String, u32>,
     mounted: HashSet<String>,
     sync_running: bool,
+    sync_results: Vec<SyncResult>,
 }
 
 #[derive(Clone, Default)]
@@ -104,8 +106,24 @@ impl PersonalDiskManager {
         PersonalDiskSnapshot { active: st.active.clone(), mounted: st.mounted.clone(), sync_running: st.sync_running }
     }
 
-    pub(crate) fn set_sync_running(&self, running: bool) {
-        self.state.lock().sync_running = running;
+    pub fn sync_snapshot(&self) -> SyncSnapshot {
+        let st = self.state.lock();
+        SyncSnapshot { running: st.sync_running, results: st.sync_results.clone() }
+    }
+
+    pub fn begin_sync(&self) -> Result<(), String> {
+        let mut st = self.state.lock();
+        if st.sync_running {
+            return Err("Sync Personal Disk sedang berjalan".into());
+        }
+        st.sync_running = true;
+        Ok(())
+    }
+
+    pub fn finish_sync(&self, results: Vec<SyncResult>) {
+        let mut st = self.state.lock();
+        st.sync_running = false;
+        st.sync_results = results;
     }
 }
 

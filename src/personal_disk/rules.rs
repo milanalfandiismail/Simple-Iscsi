@@ -28,15 +28,19 @@ pub fn sanitize_client_id(raw: &str) -> String {
     }
 }
 
-pub fn resolve_client_id(clients: &HashMap<String, ClientConfig>, ip: &str) -> Option<String> {
-    let client = clients.values().find(|c| c.ip == ip)?;
+pub fn client_config_id(client: &ClientConfig) -> String {
     if let Some(hostname) = client.hostname.as_deref() {
         let trimmed = hostname.trim();
         if !trimmed.is_empty() {
-            return Some(sanitize_client_id(trimmed));
+            return sanitize_client_id(trimmed);
         }
     }
-    Some(sanitize_client_id(&client.mac))
+    sanitize_client_id(&client.mac)
+}
+
+pub fn resolve_client_id(clients: &HashMap<String, ClientConfig>, ip: &str) -> Option<String> {
+    let client = clients.values().find(|c| c.ip == ip)?;
+    Some(client_config_id(client))
 }
 
 pub fn template_vhd_path(cfg: &PersonalDiskConfig) -> PathBuf {
