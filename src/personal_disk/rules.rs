@@ -72,6 +72,7 @@ mod tests {
             cache_enabled: false,
             cache_size_mb: 0,
             rename_boot: false,
+            personal_disk_enabled: false,
         }
     }
 

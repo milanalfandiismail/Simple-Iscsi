@@ -18,6 +18,7 @@ use super::*;
             cache_enabled: true,
             cache_size_mb: 2048,
             rename_boot: false,
+            personal_disk_enabled: false,
         }
     }
 

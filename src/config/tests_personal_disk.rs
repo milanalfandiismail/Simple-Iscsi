@@ -58,3 +58,12 @@ fn personal_disk_menolak_rule_berbahaya_dan_duplikat() {
     c.lun = 0;
     assert!(validate_personal_disk(&c).is_err());
 }
+
+
+#[test]
+fn personal_disk_enabled_default_false_dan_terbaca_dari_json() {
+    let tanpa: ClientConfig = serde_json::from_str(r#"{"mac":"AA","ip":"10.0.0.2"}"#).unwrap();
+    assert!(!tanpa.personal_disk_enabled);
+    let dengan: ClientConfig = serde_json::from_str(r#"{"mac":"AA","ip":"10.0.0.2","personal_disk_enabled":true}"#).unwrap();
+    assert!(dengan.personal_disk_enabled);
+}

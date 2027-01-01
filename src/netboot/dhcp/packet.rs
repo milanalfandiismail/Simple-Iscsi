@@ -74,6 +74,7 @@ impl DhcpServer {
                     cache_enabled: false,
                     cache_size_mb: 0,
                     rename_boot: dhcp.map(|d| d.rename_boot_default).unwrap_or(false),
+                    personal_disk_enabled: false,
                 };
 
                 clients_guard.insert(mac, new_client.clone());

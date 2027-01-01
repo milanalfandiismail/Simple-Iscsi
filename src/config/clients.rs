@@ -47,6 +47,8 @@ pub struct ClientConfig {
     pub cache_size_mb: u32,
     #[serde(default)]
     pub rename_boot: bool,
+    #[serde(default)]
+    pub personal_disk_enabled: bool,
 }
 
 pub fn normalize_cache_size_mb(size: u32) -> Result<u32, String> {

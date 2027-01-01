@@ -18,6 +18,7 @@
             cache_enabled: false,
             cache_size_mb: 0,
             rename_boot: rename,
+            personal_disk_enabled: false,
         }
     }
 

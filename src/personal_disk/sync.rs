@@ -144,6 +144,7 @@ mod tests {
             gateway: None, dns: None, pxe: None, bootfile_uefi: None, bootfile_legacy: None,
             bootfile_ipxe: None, next_server: None, image_manager: None, driver: Default::default(),
             cache_enabled: false, cache_size_mb: 0, rename_boot: false,
+            personal_disk_enabled: false,
         }
     }
 

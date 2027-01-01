@@ -20,6 +20,7 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-cache-enabled').checked = !!client.cache_enabled;
         document.getElementById('client-cache-size-mb').value = client.cache_size_mb || 0;
         document.getElementById('client-rename-boot').checked = !!client.rename_boot;
+        document.getElementById('client-personal-disk-enabled').checked = !!client.personal_disk_enabled;
         onClientDriverChange();
         const delBtn = document.getElementById('btn-client-delete');
         delBtn.style.display = 'inline-flex';
@@ -42,6 +43,7 @@ async function openClientCrudModal(client = null) {
         document.getElementById('client-cache-enabled').checked = false;
         document.getElementById('client-cache-size-mb').value = '0';
         document.getElementById('client-rename-boot').checked = !!(configObj && configObj.dhcp && configObj.dhcp.rename_boot_default);
+        document.getElementById('client-personal-disk-enabled').checked = false;
         onClientDriverChange();
         const delBtn = document.getElementById('btn-client-delete');
         delBtn.style.display = 'none';
@@ -89,7 +91,8 @@ async function saveClientAction(e) {
         next_server: document.getElementById('client-next-server').value.trim(),
         pxe: document.getElementById('client-pxe').value.trim(),
         image_manager: document.getElementById('client-image-manager').value.trim(),
-        rename_boot: document.getElementById('client-rename-boot')?.checked ?? false
+        rename_boot: document.getElementById('client-rename-boot')?.checked ?? false,
+        personal_disk_enabled: document.getElementById('client-personal-disk-enabled')?.checked ?? false
     };
 
     const driver = document.getElementById('client-driver').value;
