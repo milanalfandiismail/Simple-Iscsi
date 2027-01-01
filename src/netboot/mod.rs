@@ -1,3 +1,4 @@
+pub mod bind_plan;
 pub mod dhcp;
 pub mod dhcp_packet;
 pub mod tftp;
