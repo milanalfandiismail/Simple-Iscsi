@@ -1,4 +1,3 @@
-use super::junctions::write_rules_file;
 use super::mount::VhdMounter;
 use super::rules::{folder_rel_path, template_vhd_path};
 use crate::config::PersonalDiskConfig;
@@ -10,7 +9,7 @@ pub fn write_to_mount(cfg: &PersonalDiskConfig, mount: &Path) -> Result<(), Stri
         std::fs::create_dir_all(mount.join(rel))
             .map_err(|e| format!("gagal membuat folder {}: {}", rule.name, e))?;
     }
-    write_rules_file(cfg, mount)
+    Ok(())
 }
 
 pub fn refresh_vhd(cfg: &PersonalDiskConfig, vhd: &Path, mounter: &dyn VhdMounter) -> Result<(), String> {
@@ -48,7 +47,7 @@ mod tests {
     }
 
     #[test]
-    fn refresh_menulis_folder_dan_json() {
+    fn refresh_menulis_folder_rule() {
         let dir = std::env::temp_dir().join(format!("pd_ref_{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let vhd: PathBuf = dir.join("x.vhd");
@@ -60,6 +59,7 @@ mod tests {
             destination: "ShaderCache\\AMD\\DxCache".into(),
         }];
         refresh_vhd(&cfg, &vhd, &Noop).unwrap();
+        assert!(std::fs::metadata(&vhd).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
