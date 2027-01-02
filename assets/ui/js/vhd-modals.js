@@ -77,6 +77,22 @@ async function saveVhdAction(e) {
     showToast('VHD Mapping berhasil disimpan', 'success');
 }
 
+async function clearClientImageReferences(key) {
+    if (typeof clientsObj === 'undefined' || !clientsObj || !Array.isArray(clientsObj.client)) {
+        try { await loadClientsJson(); } catch (e) { return 0; }
+    }
+    if (typeof clientsObj === 'undefined' || !clientsObj || !Array.isArray(clientsObj.client)) return 0;
+    let count = 0;
+    clientsObj.client.forEach(c => {
+        if (c && String(c.image_manager || '') === String(key)) {
+            c.image_manager = '';
+            count++;
+        }
+    });
+    if (count > 0) await saveClientsJson();
+    return count;
+}
+
 function deleteVhdAction() {
     const oldKey = document.getElementById('vhd-old-key').value.trim();
     if (oldKey) deleteVhdMapping(oldKey);
@@ -90,9 +106,13 @@ function deleteVhdMapping(key) {
         if (configObj.image_cache && Array.isArray(configObj.image_cache.targets)) {
             configObj.image_cache.targets = configObj.image_cache.targets.filter(t => !t || t.image !== key);
         }
+        const clearedClients = await clearClientImageReferences(key);
         await saveConfigJsonFull();
         closeVhdCrudModal();
         renderVhdTable();
+        if (clearedClients > 0) {
+            showToast(`${clearedClients} client yang memakai ${key} dialihkan ke Gamedisk`, 'info');
+        }
         const listModal = document.getElementById('list-modal');
         if (listModal && listModal.style.display === 'flex') openVhdListModal();
         showToast('VHD Mapping berhasil dihapus', 'success');
