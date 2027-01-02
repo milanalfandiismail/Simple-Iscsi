@@ -1,4 +1,5 @@
 use super::*;
+use crate::vmdk::VmdkBackend;
 
 impl Backend {
     pub fn new_vhd_diff(child_path: &str, parent_path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
@@ -103,6 +104,7 @@ impl Backend {
             cache: RwLock::new(None),
             image_cache,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+            base_path: None,
         })
     }
 

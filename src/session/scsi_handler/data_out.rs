@@ -25,6 +25,12 @@ impl SessionContext {
                 (u32::from_be_bytes(cdb[2..6].try_into().unwrap()) as u64,
                  u16::from_be_bytes(cdb[7..9].try_into().unwrap()) as u32)
             };
+            if backend.is_iso() && (opcode == 0x28 || opcode == 0x88) {
+                let active_luns: Vec<u8> = self.backends.keys().cloned().collect();
+                let result = crate::scsi_imagedisk::handle_iso_scsi(&cdb, backend.as_ref(), backend.block_size(), &active_luns, lun_id);
+                self.send_scsi_result(&req, result).await?;
+                return Ok(());
+            }
             let total_bytes = (num_blocks as usize) * (backend.block_size() as usize);
             let backend_clone = backend.clone();
             let itt = req.initiator_task_tag;
@@ -57,6 +63,10 @@ impl SessionContext {
 
         // --- WRITE10/16: dispatch to specialized handlers ---
         } else if opcode == 0x2A || opcode == 0x8A {
+            if backend.is_iso() {
+                self.send_scsi_check_condition(req.initiator_task_tag, 0x07, 0x27, 0x00).await?;
+                return Ok(());
+            }
             let lba = if opcode == 0x8A {
                 u64::from_be_bytes(cdb[2..10].try_into().unwrap())
             } else {

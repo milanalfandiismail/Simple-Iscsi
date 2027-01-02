@@ -14,9 +14,13 @@ impl SessionContext {
     ) -> Result<(), std::io::Error> {
         let backend = self.backends.get(&lun_id).unwrap();
         let active_luns: Vec<u8> = self.backends.keys().cloned().collect();
-        let result = scsi_imagedisk::handle_imagedisk_scsi(
-            cdb, backend.as_ref(), backend.block_size(), &active_luns, lun_id,
-        );
+        let result = if backend.is_iso() {
+            scsi_imagedisk::handle_iso_scsi(cdb, backend.as_ref(), backend.block_size(), &active_luns, lun_id)
+        } else {
+            scsi_imagedisk::handle_imagedisk_scsi(
+                cdb, backend.as_ref(), backend.block_size(), &active_luns, lun_id,
+            )
+        };
         self.send_scsi_result(req, result).await
     }
 

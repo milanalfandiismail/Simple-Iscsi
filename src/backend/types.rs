@@ -2,6 +2,9 @@ use super::*;
 
 impl BackendType {
     pub(super) fn read_exact_at(&self, lba: u64, block_size: u64, buf: &mut [u8]) -> io::Result<()> {
+        if let Some(res) = self.read_exact_at_vmdk(lba, block_size, buf) {
+            return res;
+        }
         match self {
             BackendType::RawDisk(ref file) => {
                 let offset = lba * block_size;
@@ -19,15 +22,22 @@ impl BackendType {
                     base.read_bytes_uncached(offset, slice)
                 })
             }
+            BackendType::Vmdk(_) | BackendType::VmdkDiff { .. } | BackendType::VmdkOverlay { .. } | BackendType::IsoFile(_) => {
+                unreachable!()
+            }
         }
     }
 
     pub(super) fn needs_allocation(&self, lba: u64, block_size: u64, buf_len: usize) -> bool {
+        if let Some(v) = self.needs_allocation_vmdk(lba, block_size, buf_len) {
+            return v;
+        }
         match self {
             BackendType::RawDisk(_) => false,
             BackendType::Vhd(ref vhd) => Self::vhd_needs_allocation(vhd, lba, block_size, buf_len),
             BackendType::VhdDiff { ref child, .. } => Self::vhd_needs_allocation(child, lba, block_size, buf_len),
             BackendType::VhdOverlay { .. } => true,
+            BackendType::Vmdk(_) | BackendType::VmdkDiff { .. } | BackendType::VmdkOverlay { .. } | BackendType::IsoFile(_) => unreachable!(),
         }
     }
 
@@ -47,8 +57,12 @@ impl BackendType {
     }
 
     pub(super) fn range_unallocated(&self, lba: u64, block_size: u64, buf_len: usize) -> bool {
+        if let Some(v) = self.range_unallocated_vmdk(lba, block_size, buf_len) {
+            return v;
+        }
         let vhd = match self {
             BackendType::VhdDiff { ref child, .. } => child,
+            BackendType::Vmdk(_) | BackendType::VmdkDiff { .. } | BackendType::VmdkOverlay { .. } | BackendType::IsoFile(_) => unreachable!(),
             _ => return false,
         };
         if vhd.disk_type == 2 || buf_len == 0 {
@@ -69,6 +83,9 @@ impl BackendType {
     }
 
     pub(super) fn write_concurrently(&self, lba: u64, block_size: u64, buf: &[u8]) -> io::Result<()> {
+        if let Some(res) = self.write_concurrently_vmdk(lba, block_size, buf) {
+            return res;
+        }
         match self {
             BackendType::RawDisk(ref file) => {
                 let offset = lba * block_size;
@@ -82,10 +99,14 @@ impl BackendType {
                 child.write_blocks_concurrent( lba, block_size, buf)
             }
             BackendType::VhdOverlay { .. } => Err(io::Error::new(io::ErrorKind::InvalidInput, "overlay requires allocation path")),
+            BackendType::Vmdk(_) | BackendType::VmdkDiff { .. } | BackendType::VmdkOverlay { .. } | BackendType::IsoFile(_) => unreachable!(),
         }
     }
 
     pub(super) fn write_at(&mut self, lba: u64, block_size: u64, buf: &[u8]) -> io::Result<()> {
+        if let Some(res) = self.write_at_vmdk(lba, block_size, buf) {
+            return res;
+        }
         match self {
             BackendType::RawDisk(ref mut file) => {
                 let offset = lba * block_size;
@@ -103,15 +124,20 @@ impl BackendType {
             BackendType::VhdOverlay { ref mut overlay, .. } => {
                 overlay.write_overlay_blocks(lba, block_size, buf)
             }
+            BackendType::Vmdk(_) | BackendType::VmdkDiff { .. } | BackendType::VmdkOverlay { .. } | BackendType::IsoFile(_) => unreachable!(),
         }
     }
 
     pub(super) fn sync(&mut self) -> io::Result<()> {
+        if let Some(res) = self.sync_vmdk() {
+            return res;
+        }
         match self {
             BackendType::RawDisk(ref mut file) => file.sync_all(),
             BackendType::Vhd(ref mut vhd) => vhd.file.sync_all(),
             BackendType::VhdDiff { ref mut child, .. } => child.file.sync_all(),
             BackendType::VhdOverlay { ref mut overlay, .. } => overlay.file.sync_all(),
+            BackendType::Vmdk(_) | BackendType::VmdkDiff { .. } | BackendType::VmdkOverlay { .. } | BackendType::IsoFile(_) => unreachable!(),
         }
     }
 }

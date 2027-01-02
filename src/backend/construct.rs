@@ -1,5 +1,6 @@
 use super::*;
 use super::platform::get_windows_drive_size;
+use crate::vmdk::format::{detect_format, ImageFormat};
 
 impl Backend {
     pub fn with_serial(mut self, serial: Option<String>) -> Self {
@@ -8,6 +9,13 @@ impl Backend {
     }
 
     pub fn new_raw(path: &str, block_size: u64, vendor: &str, product: &str, rev: &str) -> io::Result<Self> {
+        let fmt = detect_format(path);
+        if fmt == ImageFormat::Vmdk {
+            return Self::new_vmdk(path, block_size, vendor, product, rev).map(|b| b.with_base_path(path));
+        }
+        if fmt == ImageFormat::Iso {
+            return Self::new_iso(path, vendor, product, rev);
+        }
         info!("Membuka storage backend raw: {}", path);
         let mut options = std::fs::OpenOptions::new();
         options.read(true).write(true);
@@ -78,6 +86,7 @@ impl Backend {
             cache: RwLock::new(None),
             image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+            base_path: None,
         })
     }
 
@@ -132,6 +141,7 @@ impl Backend {
             cache: RwLock::new(None),
             image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+            base_path: None,
         })
     }
 
@@ -176,6 +186,7 @@ impl Backend {
             cache: RwLock::new(None),
             image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+            base_path: None,
         })
     }
 

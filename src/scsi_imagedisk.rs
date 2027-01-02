@@ -78,6 +78,9 @@ pub fn handle_imagedisk_scsi(
 }
 
 mod inquiry;
+mod iso;
+
+pub use iso::handle_iso_scsi;
 use inquiry::handle_imagedisk_inquiry;
 #[cfg(test)]
 mod tests {

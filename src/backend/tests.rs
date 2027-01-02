@@ -20,6 +20,7 @@ impl Backend {
             cache: RwLock::new(None),
             image_cache: None,
             io_semaphore: Arc::new(tokio::sync::Semaphore::new(32)),
+            base_path: None,
         }
     }
 }

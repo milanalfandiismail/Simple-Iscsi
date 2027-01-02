@@ -34,7 +34,11 @@ impl Session {
             let max_speed = cfg.writeback.max_write_speed_mbps;
             for (lun_id, backend) in gamedisks.iter() {
                 let name = format!("gamedisk_lun{}", lun_id);
-                let wb = GameDiskWriteback::new(&dirs, &self.client_ip, &name, Arc::clone(backend), max_gb, self.is_super, max_speed)?;
+                let wb = if crate::vmdk::format::detect_format(backend.base_path()).is_vmdk() {
+                    crate::writeback_gamedisk_vmdk::new_vmdk(&dirs, &self.client_ip, &name, Arc::clone(backend))?
+                } else {
+                    GameDiskWriteback::new(&dirs, &self.client_ip, &name, Arc::clone(backend), max_gb, self.is_super, max_speed)?
+                };
                 let path = wb.file_path().to_string_lossy().to_string();
                 guard.push_path(&path);
                 self.writeback_paths.push(path);
@@ -58,7 +62,12 @@ impl Session {
                 pd_cfg.enabled, self.is_super,
                 client_cfg.map(|c| c.personal_disk_enabled).unwrap_or(false),
             );
+            let base_path = crate::writeback_super::resolve_base_path(&config_guard, &suffix);
+            let vmdk_mode = crate::vmdk::format::detect_format(&base_path).is_vmdk();
             let init_result = if use_child {
+                if vmdk_mode {
+                    Err("Personal Disk untuk image VMDK belum didukung".to_string())
+                } else {
                 let manager = crate::personal_disk::manager::global();
                 let child_guard = crate::personal_disk::child_manager::begin_child_session(&suffix);
                 let active_others = crate::personal_disk::child_manager::active_count(&suffix).saturating_sub(1);
@@ -71,6 +80,10 @@ impl Session {
                         .map_err(|e| e.to_string()),
                     Err(e) => Err(format!("Child Image gagal disiapkan: {}", e)),
                 }
+                }
+            } else if vmdk_mode {
+                crate::writeback_imagedisk_vmdk::init_child_vmdk(&config_guard, &self.client_ip, &suffix, self.is_super)
+                    .map_err(|e| e.to_string())
             } else {
                 writeback_imagedisk::init_child_vhd(&config_guard, &self.client_ip, &suffix, self.is_super)
                     .map_err(|e| e.to_string())

@@ -59,7 +59,12 @@ pub fn post_superclient_commit(
             }
 
             let base_path = crate::writeback_super::resolve_base_path(&config_ref, &image_key);
-            let super_path = crate::writeback_super::get_super_path(&config_ref, &image_key);
+            let is_vmdk = crate::vmdk::format::detect_format(&base_path).is_vmdk();
+            let super_path = if is_vmdk {
+                crate::writeback_super::get_super_path_vmdk(&config_ref, &image_key)
+            } else {
+                crate::writeback_super::get_super_path(&config_ref, &image_key)
+            };
 
             if crate::writeback_super::super_exists(&super_path) {
                 let config_path = "config.toml".to_string();
@@ -78,7 +83,12 @@ pub fn post_superclient_commit(
                     }).await;
 
                     // 2. Jalankan merge differencing VHD ke Base VHD
-                    match crate::vhd_merge::merge_vhd(super_path.clone(), base_path).await {
+                    let merge_result = if is_vmdk {
+                        crate::vmdk_merge::merge_vmdk(super_path.clone(), base_path).await
+                    } else {
+                        crate::vhd_merge::merge_vhd(super_path.clone(), base_path).await
+                    };
+                    match merge_result {
                         Ok(_) => {
                             crate::cache::image::global_image_cache().invalidate(&img_key_clone);
                             let _ = crate::writeback_super::delete_super(&super_path);

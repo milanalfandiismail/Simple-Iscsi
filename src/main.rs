@@ -2,13 +2,15 @@
 
 mod cli;
 mod backend;
-mod writeback_gamedisk;
+pub mod writeback_gamedisk;
+pub mod writeback_gamedisk_vmdk;
 mod writeback_alloc;
-mod writeback_imagedisk;
+pub mod writeback_imagedisk;
+pub mod writeback_imagedisk_vmdk;
 mod writeback_personal;
 mod writeback_cleanup;
 mod writeback_lifecycle;
-mod writeback_super;
+pub mod writeback_super;
 mod pdu;
 mod cache;
 mod ccboot_cmd;
@@ -22,7 +24,11 @@ mod config;
 mod personal_disk;
 mod pxe_rename;
 mod vhd;
-mod vhd_merge;
+mod vmdk;
+pub mod vmdk_merge;
+#[cfg(test)]
+mod vmdk_merge_tests;
+pub mod vhd_merge;
 mod netboot;
 mod stats;
 mod config_manager;

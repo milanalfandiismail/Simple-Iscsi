@@ -58,6 +58,16 @@ pub fn get_super_path(config: &Config, image_key: &str) -> String {
     format!("{}\\{}_super.vhd", dir.display(), stem)
 }
 
+pub fn get_super_path_vmdk(config: &Config, image_key: &str) -> String {
+    let base_path = resolve_base_path(config, image_key);
+    let path = std::path::Path::new(&base_path);
+    let dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+    let stem = path.file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(image_key);
+    format!("{}\\{}_super.vmdk", dir.display(), stem)
+}
+
 /// Resolve base VHD path dari image_manager config
 pub fn resolve_base_path(config: &Config, image_key: &str) -> String {
     config.image_manager.as_ref()

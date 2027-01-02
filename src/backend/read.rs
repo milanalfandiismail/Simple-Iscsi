@@ -49,7 +49,7 @@ impl Backend {
         let mut data = vec![0u8; PAGE_SIZE];
         let inner = self.inner.read();
         let cache_ok = self.image_cache.is_some()
-            && matches!(inner.backend, BackendType::VhdDiff { parent: Some(_), .. })
+            && matches!(inner.backend, BackendType::VhdDiff { parent: Some(_), .. } | BackendType::VmdkDiff { parent: Some(_), .. })
             && inner.backend.range_unallocated(page_start / self.block_size, self.block_size, valid);
         if cache_ok {
             if let Some(cache) = &self.image_cache {

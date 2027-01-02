@@ -6,7 +6,7 @@ impl Backend {
             return false;
         }
         let inner = self.inner.read();
-        if !matches!(inner.backend, BackendType::VhdDiff { parent: Some(_), .. }) {
+        if !matches!(inner.backend, BackendType::VhdDiff { parent: Some(_), .. } | BackendType::VmdkDiff { parent: Some(_), .. }) {
             return false;
         }
         let start_byte = lba * self.block_size;

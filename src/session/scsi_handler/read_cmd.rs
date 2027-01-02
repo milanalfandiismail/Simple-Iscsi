@@ -19,7 +19,7 @@ impl SessionContext {
             (u32::from_be_bytes(cdb[2..6].try_into().unwrap()) as u64,
              u16::from_be_bytes(cdb[7..9].try_into().unwrap()) as u32)
         };
-        if !backend.all_pages_cached(lba, num_blocks) {
+        if backend.is_iso() || !backend.all_pages_cached(lba, num_blocks) {
             return Ok(false);
         }
         let total_bytes = (num_blocks as usize) * (backend.block_size() as usize);
