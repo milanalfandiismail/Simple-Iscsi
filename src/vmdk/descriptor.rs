@@ -43,7 +43,7 @@ impl Descriptor {
     }
 
     pub fn create_type(&self) -> &str {
-        self.get("createType").unwrap_or("")
+        self.get("createType").map(|v| v.trim_matches('"')).unwrap_or("")
     }
 
     pub fn parent_hint(&self) -> Option<String> {

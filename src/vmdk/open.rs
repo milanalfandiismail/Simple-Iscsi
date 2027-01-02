@@ -9,6 +9,7 @@ pub enum OpenKind {
     Flat { offset: u64, sectors: u64 },
 }
 
+#[derive(Clone)]
 pub struct ParsedOpen {
     pub kind: OpenKind,
     pub header: Option<SparseHeader>,
@@ -22,20 +23,9 @@ pub fn detect(head: &[u8], _len: u64) -> io::Result<ParsedOpen> {
     let hdr = SparseHeader::parse(head)
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "bukan sparse VMDK"))?;
     if hdr.compressed() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "VMDK streamOptimized (terkompresi) belum didukung",
-        ));
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "VMDK streamOptimized (terkompresi) belum didukung"));
     }
-    let capacity = hdr.capacity * VMDK_SECTOR;
-    Ok(ParsedOpen {
-        kind: OpenKind::Sparse,
-        header: Some(hdr),
-        descriptor: None,
-        capacity,
-        parent_hint: None,
-        data_name: None,
-    })
+    Ok(ParsedOpen { kind: OpenKind::Sparse, capacity: hdr.capacity * VMDK_SECTOR, header: Some(hdr), descriptor: None, parent_hint: None, data_name: None })
 }
 
 pub fn try_descriptor(file: &mut File, len: u64, _path: Option<&str>) -> io::Result<Option<ParsedOpen>> {
@@ -45,7 +35,7 @@ pub fn try_descriptor(file: &mut File, len: u64, _path: Option<&str>) -> io::Res
     file.read_exact(&mut buf)?;
     let end = buf.iter().position(|&b| b == 0).unwrap_or(buf.len());
     let text = String::from_utf8_lossy(&buf[..end]).to_string();
-    if !text.contains("createType") && !text.contains("extentDescription") {
+    if !text.contains("createType") && !text.contains("extentDescription") && !text.contains('=') {
         return Ok(None);
     }
     let desc = Descriptor::parse(&text);
@@ -69,7 +59,7 @@ pub fn try_descriptor(file: &mut File, len: u64, _path: Option<&str>) -> io::Res
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "descriptor VMDK tanpa extent"))?;
         (ext.offset, ext.sectors, ext.file.clone(), ext.kind.clone())
     };
-    if ext_kind != "FLAT" {
+    if ext_kind != "FLAT" && ext_kind != "VMFS" && ext_kind != "ZERO" {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             format!("extent VMDK {} belum didukung", ext_kind),
@@ -87,16 +77,24 @@ pub fn try_descriptor(file: &mut File, len: u64, _path: Option<&str>) -> io::Res
     }))
 }
 
+pub fn find_flat_extent(base: &Path, name: Option<&str>) -> io::Result<PathBuf> {
+    let dir = base.parent().unwrap_or_else(|| Path::new("."));
+    let mut cands: Vec<PathBuf> = Vec::new();
+    if let Some(n) = name {
+        cands.push(resolve_sibling(base.to_str(), n));
+        let stem = n.trim_end_matches(".vmdk").trim_end_matches(".VMDK");
+        cands.push(dir.join(format!("{}-flat.vmdk", stem)));
+    }
+    if let Some(stem) = base.file_stem().and_then(|s| s.to_str()) {
+        cands.push(dir.join(format!("{}-flat.vmdk", stem)));
+    }
+    cands.into_iter().find(|p| p.exists())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("flat extent VMDK untuk {} tidak ditemukan", base.display())))
+}
+
 pub fn parse_flat_only(path: &Path) -> io::Result<ParsedOpen> {
     let len = std::fs::metadata(path)?.len();
-    Ok(ParsedOpen {
-        kind: OpenKind::Flat { offset: 0, sectors: len / VMDK_SECTOR },
-        header: None,
-        descriptor: None,
-        capacity: len,
-        parent_hint: None,
-        data_name: None,
-    })
+    Ok(ParsedOpen { kind: OpenKind::Flat { offset: 0, sectors: len / VMDK_SECTOR }, header: None, descriptor: None, capacity: len, parent_hint: None, data_name: None })
 }
 
 fn read_embedded_parent(file: &File, header: Option<&SparseHeader>) -> Option<String> {
@@ -122,8 +120,8 @@ pub fn resolve_sibling(base: Option<&str>, name: &str) -> PathBuf {
 
 pub fn build(file: File, parsed: ParsedOpen, this_path: Option<&str>) -> io::Result<VmdkBackend> {
     let mut flat = false;
-    let mut header_opt = parsed.header;
-    let mut descriptor_opt = parsed.descriptor;
+    let header_opt = parsed.header;
+    let descriptor_opt = parsed.descriptor;
 
     let (grain_size, capacity, gd_offset, gtes_per_gt, num_gtes, flat_offset) = match parsed.kind {
         OpenKind::Sparse => {
@@ -157,8 +155,6 @@ pub fn build(file: File, parsed: ParsedOpen, this_path: Option<&str>) -> io::Res
         }
     }
 
-    let _ = &mut header_opt;
-    let _ = &mut descriptor_opt;
     Ok(VmdkBackend {
         file,
         grain_size,

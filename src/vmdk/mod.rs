@@ -56,6 +56,12 @@ impl VmdkBackend {
     pub fn open_file(mut file: File, path: Option<&str>) -> io::Result<Self> {
         let len = file.metadata()?.len();
         if len < 512 {
+            if let Some(p) = path {
+                let base = Path::new(p);
+                if let Some(parsed) = open::try_descriptor(&mut file, len, path)? {
+                    return attach_flat_extent(parsed, base, path);
+                }
+            }
             return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "VMDK terlalu kecil"));
         }
         let mut head = [0u8; 512];
@@ -66,6 +72,13 @@ impl VmdkBackend {
             return open::build(file, parsed, path);
         }
         if let Some(parsed) = open::try_descriptor(&mut file, len, path)? {
+            if path.is_some() {
+                let base = Path::new(path.unwrap());
+                let _ = &file;
+                if let Ok(b) = attach_flat_extent(parsed.clone(), base, path) {
+                    return Ok(b);
+                }
+            }
             return open::build(file, parsed, path);
         }
         Err(io::Error::new(io::ErrorKind::InvalidData, "format VMDK tidak dikenali"))
@@ -76,6 +89,29 @@ impl VmdkBackend {
         let parsed = open::parse_flat_only(path)?;
         open::build_extent(f, parsed, path)
     }
+}
+
+
+fn attach_flat_extent(
+    parsed: open::ParsedOpen,
+    base: &Path,
+    path: Option<&str>,
+) -> io::Result<VmdkBackend> {
+    let name = parsed.data_name.as_deref();
+    let ext = open::find_flat_extent(base, name)?;
+    let ext_file = open_rw_path(&ext, true)?;
+    let data = open::parse_flat_only(&ext)?;
+    let mut built = open::build_extent(ext_file, data, &ext)?;
+    if let Some(hint) = parsed.parent_hint {
+        let ppath = open::resolve_sibling(path, &hint);
+        if let Ok(pf) = open_rw_path(&ppath, false) {
+            if let Ok(p) = VmdkBackend::open_file(pf, ppath.to_str()) {
+                built.parent_path = Some(ppath.to_string_lossy().to_string());
+                built.parent = Some(Box::new(p));
+            }
+        }
+    }
+    Ok(built)
 }
 
 pub fn open_rw(path: &str, write: bool) -> io::Result<File> {

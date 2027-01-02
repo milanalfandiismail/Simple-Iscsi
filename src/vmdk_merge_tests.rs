@@ -74,4 +74,28 @@ mod tests {
         assert_eq!(g0[0], 0xAA);
         let _ = fs::remove_dir_all(parent.parent().unwrap());
     }
+
+    #[test]
+    fn monolithic_flat_descriptor_plus_extent_reads() {
+        let dir = std::env::temp_dir().join(format!("vmdk_flat_{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let flat = dir.join("base-flat.vmdk");
+        let desc = dir.join("base.vmdk");
+        let sectors = 4096u64;
+        let mut data = vec![0u8; (sectors * 512) as usize];
+        data[0] = 0x5A;
+        data[512 * 10 + 3] = 0x77;
+        fs::write(&flat, &data).unwrap();
+        fs::write(&desc, "# Disk DescriptorFile\nversion=1\nCID=fffffffe\ncreateType=\"monolithicFlat\"\nRW 4096 FLAT \"base-flat.vmdk\" 0\n\n#DDB\nddb.adapterType = \"ide\"\n").unwrap();
+        let b = crate::vmdk::VmdkBackend::open(desc.to_str().unwrap()).unwrap();
+        assert_eq!(b.total_size(), sectors * 512);
+        let mut buf = vec![0u8; 512];
+        b.read_exact_at(0, &mut buf).unwrap();
+        assert_eq!(buf[0], 0x5A);
+        b.read_exact_at(512 * 10, &mut buf).unwrap();
+        assert_eq!(buf[3], 0x77);
+        b.read_exact_at(128 * 512, &mut buf).unwrap();
+        assert!(buf.iter().all(|&x| x == 0));
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
