@@ -3,7 +3,7 @@ use super::*;
 use crate::pdu::{self, Pdu, OP_SCSI_RESP, OP_DATA_IN, OP_R2T, OP_NOP_IN};
 use crate::scsi_gamedisk::ScsiResult;
 use crate::session::{SessionContext, WriterMessage};
-use crate::session::data_in::build_data_in_frame;
+use crate::session::data_in::write_data_in_frame;
 use tokio::io::AsyncWriteExt;
 use tokio::net::tcp::OwnedWriteHalf;
 use std::sync::Arc;
@@ -104,11 +104,9 @@ pub async fn write_message(
                         resp[44..48].copy_from_slice(&(residual as u32).to_be_bytes());
                     }
 
-                    let frame = build_data_in_frame(&bhs, &data[offset..offset + chunk_len], pad, Some(&resp));
-                    write_half.write_all(&frame).await?;
+                    write_data_in_frame(write_half, &bhs, &data[offset..offset + chunk_len], pad, Some(&resp)).await?;
                 } else {
-                    let frame = build_data_in_frame(&bhs, &data[offset..offset + chunk_len], pad, None);
-                    write_half.write_all(&frame).await?;
+                    write_data_in_frame(write_half, &bhs, &data[offset..offset + chunk_len], pad, None).await?;
                 }
 
                 offset += chunk_len;
