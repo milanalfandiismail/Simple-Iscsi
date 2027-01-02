@@ -78,6 +78,12 @@ impl Backend {
         }
         let num = num_blocks.min((self.total_blocks - lba) as u32);
         let actual_len = (num as u64) * bs;
+        if actual_len == 0 {
+            return Ok(());
+        }
+        if actual_len < PAGE_SIZE as u64 && !self.small_read_uses_image_cache(lba, actual_len) {
+            return self.read_small_slices(lba, num, &mut buf[..actual_len as usize]);
+        }
         let attachment = match self.cache_attachment() {
             Some(a) if PAGE_SIZE as u64 % bs == 0 => a,
             _ => {

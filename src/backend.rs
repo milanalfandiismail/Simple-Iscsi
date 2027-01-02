@@ -75,9 +75,12 @@ mod construct;
 mod diff;
 mod read;
 mod read_2;
+mod partial;
 mod write;
 mod platform;
 pub use platform::resolve_volume_physical_path;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod partial_tests;
