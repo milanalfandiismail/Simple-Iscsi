@@ -41,23 +41,23 @@ async function saveVhdAction(e) {
     }
 
     if (!path) {
-        showToast('Path file VHD wajib diisi!', 'error');
+        showToast('Path file image wajib diisi!', 'error');
         return;
     }
 
     // Validasi format path VHD
     const lowerPath = path.toLowerCase();
-    const hasVhdExt = lowerPath.endsWith('.vhd') || lowerPath.endsWith('.vhdx');
+    const hasVhdExt = lowerPath.endsWith('.vhd') || lowerPath.endsWith('.vhdx') || lowerPath.endsWith('.vmdk') || lowerPath.endsWith('.iso');
     const hasPathSep = path.includes('\\') || path.includes('/');
     const hasDriveOrAbsolute = /^[a-zA-Z]:[\\\/]/.test(path) || path.startsWith('\\\\') || path.startsWith('/');
 
     if (!hasVhdExt) {
-        showToast('File VHD harus berakhiran .vhd atau .vhdx!', 'error');
+        showToast('File image harus berakhiran .vhd, .vhdx, .vmdk, atau .iso!', 'error');
         return;
     }
 
     if (!hasPathSep && !hasDriveOrAbsolute) {
-        showToast('Format path tidak valid! Masukkan path lengkap file VHD (contoh: D:\\Images\\Windows10.vhd)', 'error');
+        showToast('Format path tidak valid! Masukkan path lengkap file (contoh: D:\\Images\\Windows10.vmdk)', 'error');
         return;
     }
 
