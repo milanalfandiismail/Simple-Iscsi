@@ -1,6 +1,9 @@
 pub mod image;
 pub mod page;
 pub mod session;
+mod read_lru;
+#[cfg(test)]
+mod read_lru_tests;
 
 pub use image::{global_image_cache, ImageCache, ImageCacheRegistry, ImageCacheStats};
 pub use page::{Page, PAGE_SIZE};

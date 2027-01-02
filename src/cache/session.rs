@@ -1,9 +1,10 @@
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use parking_lot::Mutex;
 
 use super::page::{Page, PAGE_SIZE};
+use super::read_lru::ReadCache;
 
 pub const MAX_READ_PAGES: usize = 320;
 pub const WRITE_LIMIT_PAGES: usize = 320;
@@ -20,11 +21,6 @@ pub struct CacheStats {
     pub flushes: u64,
 }
 
-struct ReadState {
-    pages: HashMap<CacheKey, Page>,
-    order: VecDeque<CacheKey>,
-}
-
 struct WriteEntry {
     page: Page,
     generation: u64,
@@ -38,7 +34,7 @@ struct WriteState {
 }
 
 pub struct SessionCache {
-    read: Mutex<ReadState>,
+    read: ReadCache,
     write: Mutex<WriteState>,
     hits: AtomicU64,
     misses: AtomicU64,
@@ -49,7 +45,7 @@ pub struct SessionCache {
 impl SessionCache {
     pub fn new() -> Self {
         Self {
-            read: Mutex::new(ReadState { pages: HashMap::new(), order: VecDeque::new() }),
+            read: ReadCache::new(),
             write: Mutex::new(WriteState { pages: BTreeMap::new(), last_write: Instant::now(), next_generation: 1 }),
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
@@ -59,39 +55,15 @@ impl SessionCache {
     }
 
     pub fn get_read(&self, disk_id: u64, page: u64) -> Option<Page> {
-        let key = (disk_id, page);
-        let mut st = self.read.lock();
-        let data = st.pages.get(&key).cloned()?;
-        if let Some(pos) = st.order.iter().position(|&k| k == key) {
-            st.order.remove(pos);
-        }
-        st.order.push_back(key);
-        Some(data)
+        self.read.get(disk_id, page)
     }
 
     pub fn put_read(&self, disk_id: u64, page: u64, data: Page) {
-        let key = (disk_id, page);
-        let mut st = self.read.lock();
-        if st.pages.contains_key(&key) {
-            if let Some(pos) = st.order.iter().position(|&k| k == key) {
-                st.order.remove(pos);
-            }
-        } else if st.pages.len() >= MAX_READ_PAGES {
-            if let Some(old) = st.order.pop_front() {
-                st.pages.remove(&old);
-            }
-        }
-        st.pages.insert(key, data);
-        st.order.push_back(key);
+        self.read.put(disk_id, page, data);
     }
 
     pub fn remove_read(&self, disk_id: u64, page: u64) {
-        let key = (disk_id, page);
-        let mut st = self.read.lock();
-        st.pages.remove(&key);
-        if let Some(pos) = st.order.iter().position(|&k| k == key) {
-            st.order.remove(pos);
-        }
+        self.read.remove(disk_id, page);
     }
 
     pub fn get_write(&self, disk_id: u64, page: u64) -> Option<Page> {
