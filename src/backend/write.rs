@@ -46,64 +46,10 @@ impl Backend {
             cache.put_write(disk_id, page_idx, Arc::new(data));
             in_off += len;
             if cache.should_flush() {
-                self.flush_cache_with(cache, disk_id)?;
+                self.schedule_flush(cache, disk_id)?;
             }
         }
         Ok(())
-    }
-
-    pub(super) fn flush_cache_with(&self, cache: &Arc<SessionCache>, disk_id: u64) -> io::Result<()> {
-        let pages = cache.dirty_pages(disk_id);
-        if pages.is_empty() {
-            return Ok(());
-        }
-        let bs = self.block_size;
-        let mut flushed = Vec::with_capacity(pages.len());
-        let mut i = 0usize;
-        while i < pages.len() {
-            let (page_idx, ref data) = pages[i];
-            let page_start = page_idx * PAGE_SIZE as u64;
-            if page_start >= self.total_size {
-                flushed.push(page_idx);
-                i += 1;
-                continue;
-            }
-            let first_len = (self.total_size - page_start).min(PAGE_SIZE as u64) as usize;
-            let mut run_pages = vec![page_idx];
-            let mut run_data = data[..first_len].to_vec();
-            let mut next_page = page_idx + 1;
-            let mut j = i + 1;
-            while j < pages.len() && run_data.len() < 4 * 1024 * 1024 {
-                let (idx, ref page) = pages[j];
-                if idx != next_page {
-                    break;
-                }
-                let start = idx * PAGE_SIZE as u64;
-                if start >= self.total_size {
-                    break;
-                }
-                let len = (self.total_size - start).min(PAGE_SIZE as u64) as usize;
-                run_data.extend_from_slice(&page[..len]);
-                run_pages.push(idx);
-                next_page = idx + 1;
-                j += 1;
-            }
-            let blocks = (run_data.len() as u64 / bs) as u32;
-            if blocks > 0 {
-                self.write_blocks_direct(page_start / bs, blocks, &run_data[..blocks as usize * bs as usize])?;
-            }
-            flushed.extend(run_pages);
-            i = j;
-        }
-        cache.flush_complete(disk_id, &flushed);
-        Ok(())
-    }
-
-    pub fn flush_cache(&self) -> io::Result<()> {
-        match self.cache_attachment() {
-            Some(att) => self.flush_cache_with(&att.cache, att.disk_id),
-            None => Ok(()),
-        }
     }
 
     pub fn write_blocks(&self, lba: u64, num_blocks: u32, buf: &[u8]) -> io::Result<()> {

@@ -25,9 +25,16 @@ struct ReadState {
     order: VecDeque<CacheKey>,
 }
 
+struct WriteEntry {
+    page: Page,
+    generation: u64,
+    flushing: bool,
+}
+
 struct WriteState {
-    pages: BTreeMap<CacheKey, Page>,
+    pages: BTreeMap<CacheKey, WriteEntry>,
     last_write: Instant,
+    next_generation: u64,
 }
 
 pub struct SessionCache {
@@ -43,7 +50,7 @@ impl SessionCache {
     pub fn new() -> Self {
         Self {
             read: Mutex::new(ReadState { pages: HashMap::new(), order: VecDeque::new() }),
-            write: Mutex::new(WriteState { pages: BTreeMap::new(), last_write: Instant::now() }),
+            write: Mutex::new(WriteState { pages: BTreeMap::new(), last_write: Instant::now(), next_generation: 1 }),
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             flushes: AtomicU64::new(0),
@@ -88,12 +95,14 @@ impl SessionCache {
     }
 
     pub fn get_write(&self, disk_id: u64, page: u64) -> Option<Page> {
-        self.write.lock().pages.get(&(disk_id, page)).cloned()
+        self.write.lock().pages.get(&(disk_id, page)).map(|e| e.page.clone())
     }
 
     pub fn put_write(&self, disk_id: u64, page: u64, data: Page) {
         let mut st = self.write.lock();
-        st.pages.insert((disk_id, page), data);
+        let generation = st.next_generation;
+        st.next_generation = st.next_generation.wrapping_add(1).max(1);
+        st.pages.insert((disk_id, page), WriteEntry { page: data, generation, flushing: false });
         st.last_write = Instant::now();
     }
 
@@ -102,27 +111,47 @@ impl SessionCache {
     }
 
     pub fn should_flush(&self) -> bool {
-        self.write.lock().pages.len() >= FLUSH_THRESHOLD_PAGES
+        self.write.lock().pages.values().filter(|e| !e.flushing).count() >= FLUSH_THRESHOLD_PAGES
     }
 
     pub fn should_idle_flush(&self) -> bool {
         let st = self.write.lock();
-        !st.pages.is_empty() && st.last_write.elapsed() >= IDLE_FLUSH
+        st.pages.values().any(|e| !e.flushing) && st.last_write.elapsed() >= IDLE_FLUSH
     }
 
-    pub fn dirty_pages(&self, disk_id: u64) -> Vec<(u64, Page)> {
-        self.write.lock().pages.iter()
-            .filter(|((d, _), _)| *d == disk_id)
-            .map(|((_, idx), page)| (*idx, page.clone()))
-            .collect()
-    }
-
-    pub fn flush_complete(&self, disk_id: u64, pages: &[u64]) {
+    pub fn take_flush_snapshot(&self, disk_id: u64) -> Vec<(u64, Page, u64)> {
         let mut st = self.write.lock();
-        for page in pages {
-            st.pages.remove(&(disk_id, *page));
+        let mut out = Vec::new();
+        for ((d, idx), entry) in st.pages.iter_mut() {
+            if *d == disk_id && !entry.flushing {
+                entry.flushing = true;
+                out.push((*idx, entry.page.clone(), entry.generation));
+            }
+        }
+        out
+    }
+
+    pub fn flush_complete_snapshot(&self, disk_id: u64, entries: &[(u64, u64)]) {
+        let mut st = self.write.lock();
+        for (idx, gen) in entries {
+            let key = (disk_id, *idx);
+            if st.pages.get(&key).map_or(false, |e| e.generation == *gen) {
+                st.pages.remove(&key);
+            }
         }
         self.flushes.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn flush_failed_snapshot(&self, disk_id: u64, entries: &[(u64, u64)]) {
+        let mut st = self.write.lock();
+        for (idx, gen) in entries {
+            let key = (disk_id, *idx);
+            if let Some(e) = st.pages.get_mut(&key) {
+                if e.generation == *gen {
+                    e.flushing = false;
+                }
+            }
+        }
     }
 
     pub fn begin_prefetch(&self, disk_id: u64, page: u64) -> bool {

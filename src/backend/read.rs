@@ -23,7 +23,7 @@ impl Backend {
     }
 
     pub fn attach_cache(&self, cache: Arc<SessionCache>, disk_id: u64) {
-        *self.cache.write() = Some(CacheAttachment { cache, disk_id });
+        *self.cache.write() = Some(CacheAttachment { cache, disk_id, flusher: Arc::new(FlushManager::new()) });
     }
 
     pub(super) fn cache_attachment(&self) -> Option<CacheAttachment> {

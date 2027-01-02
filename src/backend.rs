@@ -11,6 +11,7 @@ use crate::cache::{CacheStats, ImageCache, Page, SessionCache, PAGE_SIZE};
 pub struct CacheAttachment {
     pub cache: Arc<SessionCache>,
     pub disk_id: u64,
+    pub flusher: Arc<FlushManager>,
 }
 
 use crate::vhd::VhdBackend;
@@ -76,11 +77,15 @@ mod diff;
 mod read;
 mod read_2;
 mod partial;
+mod flush;
 mod write;
 mod platform;
 pub use platform::resolve_volume_physical_path;
+pub use flush::FlushManager;
 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod partial_tests;
+#[cfg(test)]
+mod flush_tests;
