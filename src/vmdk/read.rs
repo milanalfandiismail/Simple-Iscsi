@@ -51,7 +51,7 @@ impl VmdkBackend {
         let gd_slot = grain / self.gtes_per_gt.max(1);
         let gt_entry = grain % self.gtes_per_gt.max(1);
         let mut gd_buf = [0u8; 4];
-        let gd_slot_off = self.gd_offset + gd_slot * 512;
+        let gd_slot_off = self.gd_offset + gd_slot * 4;
         match file_read_exact_at(&self.file, gd_slot_off, &mut gd_buf) {
             Ok(()) => {}
             Err(_) => return Ok(None),

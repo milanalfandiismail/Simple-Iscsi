@@ -66,6 +66,8 @@ async function saveVhdAction(e) {
 
     if (oldKey && oldKey !== newKey) {
         delete configObj.image_manager[oldKey];
+        const targets = (configObj.image_cache && configObj.image_cache.targets) || [];
+        targets.forEach(t => { if (t && t.image === oldKey) t.image = newKey; });
     }
     configObj.image_manager[newKey] = path;
 
@@ -85,6 +87,9 @@ function deleteVhdMapping(key) {
 
     showConfirmModal('Hapus VHD Mapping', `Yakin ingin menghapus alias mapping ${key}?`, async () => {
         delete configObj.image_manager[key];
+        if (configObj.image_cache && Array.isArray(configObj.image_cache.targets)) {
+            configObj.image_cache.targets = configObj.image_cache.targets.filter(t => !t || t.image !== key);
+        }
         await saveConfigJsonFull();
         closeVhdCrudModal();
         renderVhdTable();

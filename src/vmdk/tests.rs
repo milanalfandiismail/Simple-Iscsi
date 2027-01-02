@@ -80,3 +80,27 @@ fn differencing_reads_parent_until_written() {
     let _ = fs::remove_file(&parent_p);
     let _ = fs::remove_file(&child_p);
 }
+
+#[test]
+fn sparse_header_matches_vmware_spec_layout() {
+    let p = tmp("spec");
+    let size = 8 * 1024 * 1024u64;
+    create_sparse(&p, size, 128).unwrap();
+    let data = fs::read(&p).unwrap();
+    let h = super::header::SparseHeader::parse(&data[..512]).unwrap();
+    let num_gts = h.num_gts(h.num_gtes_per_gt as u64);
+    let gd_byte = h.gd_offset * 512;
+    assert!(gd_byte + num_gts * 4 <= data.len() as u64, "GD must fit in file");
+    let gt0 = u32::from_le_bytes(data[gd_byte as usize..gd_byte as usize + 4].try_into().unwrap());
+    assert_eq!(gt0, 0);
+    let mut b = VmdkBackend::open(&p).unwrap();
+    b.write_at(0, &vec![0x42u8; 512]).unwrap();
+    drop(b);
+    let data = fs::read(&p).unwrap();
+    let gt_sector = u32::from_le_bytes(data[gd_byte as usize..gd_byte as usize + 4].try_into().unwrap());
+    assert!(gt_sector > 0);
+    let gte = u32::from_le_bytes(data[(gt_sector * 512) as usize..(gt_sector * 512 + 4) as usize].try_into().unwrap());
+    assert!(gte > 0);
+    assert_eq!(data[(gte * 512) as usize], 0x42);
+    let _ = fs::remove_file(&p);
+}

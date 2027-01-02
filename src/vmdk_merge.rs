@@ -19,14 +19,14 @@ fn write_zeros_at(f: &mut File, offset: u64, len: u64) -> io::Result<()> {
 
 fn alloc_grain(f: &mut File, gd_offset: u64, gtes_per_gt: u64, grain: u64) -> io::Result<u64> {
     let gd_slot = grain / gtes_per_gt.max(1);
-    let gd_off = gd_offset + gd_slot * 512;
+    let gd_off = gd_offset + gd_slot * 4;
     let mut gd_buf = [0u8; 4];
     crate::fs_utils::file_read_exact_at(f, gd_off, &mut gd_buf)?;
     let mut gt_sector = u32::from_le_bytes(gd_buf) as u64;
     if gt_sector == 0 {
         let eof = f.metadata()?.len();
         gt_sector = eof / VMDK_SECTOR;
-        f.set_len(eof + VMDK_SECTOR)?;
+        f.set_len(eof + gtes_per_gt * 4)?;
         crate::fs_utils::file_write_all_at(f, gd_off, &(gt_sector as u32).to_le_bytes())?;
     }
     let gte_off = gt_sector * VMDK_SECTOR + (grain % gtes_per_gt.max(1)) * 4;

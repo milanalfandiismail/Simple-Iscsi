@@ -42,8 +42,8 @@ fn build_header(capacity_sectors: u64, grain_sectors: u32, gtes_per_gt: u32) -> 
     let descriptor_size = 20u64 * 512;
     let flags = FLAG_VALID_NEWLINE | FLAG_USE_REDUCED_GD | FLAG_MARKERS;
     let overhead = align512(descriptor_offset * 512 + descriptor_size);
-    let rgd_offset = overhead + 2 * 512;
-    let gd_offset = rgd_offset + num_gts * 512;
+    let rgd_offset = overhead / 512;
+    let gd_offset = (overhead + 2 * 512 + num_gts * 512) / 512;
     SparseHeader {
         magic: *VMDK_MAGIC,
         version: 1,
@@ -70,8 +70,8 @@ fn create_inner(
     let gtes_per_gt: u32 = 512;
     let header = build_header(capacity_sectors, grain_sectors, gtes_per_gt);
     let num_gts = (header.num_gtes() + gtes_per_gt as u64 - 1) / gtes_per_gt as u64;
-    let gd_size = num_gts * 512;
-    let data_start = header.gd_offset + gd_size;
+    let gd_size = num_gts * gtes_per_gt as u64 * 4;
+    let data_start = align512(header.gd_offset * 512 + gd_size);
 
     let mut f = open_rw(path, true)
         .or_else(|_| File::create(path).or_else(|_| open_rw(path, true)))?;

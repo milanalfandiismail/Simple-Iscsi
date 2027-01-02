@@ -14,7 +14,7 @@ impl VmdkBackend {
 
     fn ensure_gt_sector(&mut self, grain: u64, buf: &mut Vec<u8>) -> io::Result<u64> {
         let gd_slot = grain / self.gtes_per_gt.max(1);
-        let gd_off = self.gd_offset + gd_slot * 512;
+        let gd_off = self.gd_offset + gd_slot * 4;
         let mut gd_buf = [0u8; 4];
         file_read_exact_at(&self.file, gd_off, &mut gd_buf)?;
         let gt_sector = u32::from_le_bytes(gd_buf) as u64;
@@ -23,7 +23,8 @@ impl VmdkBackend {
         }
         let eof = alloc_end(&mut self.file)?;
         let new_gt = eof / VMDK_SECTOR;
-        let zeros = vec![0u8; VMDK_SECTOR as usize];
+        let gt_bytes = (self.gtes_per_gt.max(1) * 4) as usize;
+        let zeros = vec![0u8; gt_bytes];
         file_write_all_at(&self.file, eof, &zeros)?;
         let gd_bytes = (new_gt as u32).to_le_bytes();
         file_write_all_at(&self.file, gd_off, &gd_bytes)?;
@@ -44,7 +45,7 @@ impl VmdkBackend {
         file_write_all_at(&self.file, eof, &zeros)?;
         let mut gt_sector = 0u64;
         let gd_slot = grain / self.gtes_per_gt.max(1);
-        let gd_off = self.gd_offset + gd_slot * 512;
+        let gd_off = self.gd_offset + gd_slot * 4;
         let mut gd_buf = [0u8; 4];
         file_read_exact_at(&self.file, gd_off, &mut gd_buf)?;
         gt_sector = u32::from_le_bytes(gd_buf) as u64;
@@ -70,7 +71,7 @@ impl VmdkBackend {
         let zeros = vec![0u8; self.grain_bytes() as usize];
         file_write_all_at(&self.file, eof, &zeros)?;
         let gd_slot = grain / self.gtes_per_gt.max(1);
-        let gd_off = self.gd_offset + gd_slot * 512;
+        let gd_off = self.gd_offset + gd_slot * 4;
         let mut gd_buf = [0u8; 4];
         file_read_exact_at(&self.file, gd_off, &mut gd_buf)?;
         let mut gt_sector = u32::from_le_bytes(gd_buf) as u64;

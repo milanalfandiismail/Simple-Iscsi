@@ -130,6 +130,7 @@ pub fn build(file: File, parsed: ParsedOpen, this_path: Option<&str>) -> io::Res
             let n = h.num_gtes_per_gt.max(1) as u64;
             let cap = h.capacity * VMDK_SECTOR;
             let gd = if h.gd_offset != 0 { h.gd_offset } else { h.rgd_offset + 1024 };
+            let gd = gd * VMDK_SECTOR;
             (g, cap, gd, n, h.num_gtes(), 0u64)
         }
         OpenKind::Flat { offset, sectors } => {
