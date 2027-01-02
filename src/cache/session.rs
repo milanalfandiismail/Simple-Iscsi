@@ -1,9 +1,10 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use parking_lot::Mutex;
 
 use super::page::{Page, PAGE_SIZE};
+use super::prefetch::PrefetchTracker;
 use super::read_lru::ReadCache;
 
 pub const MAX_READ_PAGES: usize = 320;
@@ -39,7 +40,7 @@ pub struct SessionCache {
     hits: AtomicU64,
     misses: AtomicU64,
     flushes: AtomicU64,
-    prefetching: Mutex<HashSet<CacheKey>>,
+    prefetch: PrefetchTracker,
 }
 
 impl SessionCache {
@@ -50,7 +51,7 @@ impl SessionCache {
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             flushes: AtomicU64::new(0),
-            prefetching: Mutex::new(HashSet::new()),
+            prefetch: PrefetchTracker::new(),
         }
     }
 
@@ -126,12 +127,12 @@ impl SessionCache {
         }
     }
 
-    pub fn begin_prefetch(&self, disk_id: u64, page: u64) -> bool {
-        self.prefetching.lock().insert((disk_id, page))
+    pub fn plan_prefetch(&self, disk_id: u64, start_page: u64, end_page: u64, total_pages: u64) -> Vec<u64> {
+        self.prefetch.plan(disk_id, start_page, end_page, total_pages)
     }
 
     pub fn finish_prefetch(&self, disk_id: u64, page: u64) {
-        self.prefetching.lock().remove(&(disk_id, page));
+        self.prefetch.finish(disk_id, page);
     }
 
     pub fn record_hit(&self) {

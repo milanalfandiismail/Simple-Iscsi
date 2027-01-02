@@ -78,6 +78,7 @@ mod read;
 mod read_2;
 mod partial;
 mod flush;
+mod prefetch;
 mod write;
 mod platform;
 pub use platform::resolve_volume_physical_path;

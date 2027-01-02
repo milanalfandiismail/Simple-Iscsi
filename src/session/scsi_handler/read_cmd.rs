@@ -37,10 +37,11 @@ impl SessionContext {
         }
         let buf_len = buf.len() as u64;
         self.stats.cache_hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let start_byte = lba * backend.block_size();
         let end_byte = (lba + num_blocks as u64) * backend.block_size();
         let end_off = end_byte % PAGE_SIZE as u64;
         if end_off == 0 || end_off >= PAGE_SIZE as u64 / 2 {
-            backend.prefetch_next_page(end_byte);
+            backend.prefetch_after_read(start_byte, end_byte);
         }
         self.send_scsi_data_in(req.initiator_task_tag, buf, 0x00, req.expected_data_len).await?;
         self.stats.record_read_for(&self.client_io, self.is_imagedisk, buf_len);

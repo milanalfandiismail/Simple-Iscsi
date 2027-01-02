@@ -1,7 +1,10 @@
 pub mod image;
 pub mod page;
 pub mod session;
+mod prefetch;
 mod read_lru;
+#[cfg(test)]
+mod prefetch_tests;
 #[cfg(test)]
 mod read_lru_tests;
 
